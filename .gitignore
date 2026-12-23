@@ -1,0 +1,23 @@
+# Repository-wide ignores. backend/.gitignore and frontend/.gitignore hold the app-specific rules.
+
+# Dependencies and build output
+node_modules/
+dist/
+target/
+
+# Environment files with real values (commit only *.example templates)
+.env
+.env.local
+.env.*.local
+
+# Runtime data
+backend/uploads/
+
+# Logs
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

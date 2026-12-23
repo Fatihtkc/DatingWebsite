@@ -9,6 +9,16 @@ import com.datingapp.backend.repository.UserRepository;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.security.JwtUtil;
 import com.datingapp.backend.service.UserService;
+import com.datingapp.backend.service.AccountEmailService;
+import com.datingapp.backend.service.MemberVisibilityService;
+import com.datingapp.backend.dto.user.PublicProfileDTO;
+import com.datingapp.backend.exception.FieldValidationException;
+import com.datingapp.backend.validation.Ages;
+import com.datingapp.backend.security.EmailNormalizer;
+import java.time.Clock;
+import java.time.LocalDate;
+import com.datingapp.backend.enums.Role;
+import com.datingapp.backend.exception.InvalidPasswordException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,28 +27,30 @@ import org.locationtech.jts.geom.PrecisionModel;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Point;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.datingapp.backend.dto.JwtResponseDTO;
-import com.datingapp.backend.dto.User.NearbyUserDTO;
-import com.datingapp.backend.dto.User.UserCreateDTO;
-import com.datingapp.backend.dto.User.UserProfileDTO;
-import com.datingapp.backend.dto.User.UserUpdateDTO;
+import com.datingapp.backend.dto.user.NearbyUserDTO;
+import com.datingapp.backend.dto.user.UserCreateDTO;
+import com.datingapp.backend.dto.user.UserProfileDTO;
+import com.datingapp.backend.dto.user.UserUpdateDTO;
 import com.datingapp.backend.exception.InvalidOtpException;
-import com.datingapp.backend.exception.ResourceNotFoundException;
 import com.datingapp.backend.exception.UniqueConstraintViolationException;
 import com.datingapp.backend.exception.UserNotFoundException;
 import com.datingapp.backend.mapper.UserMapper;
 import com.datingapp.backend.service.FileStorageService;
 import com.datingapp.backend.service.RefreshTokenService;
-import com.datingapp.backend.service.UserBlockService;
 import com.datingapp.backend.service.UserImageService;
-import com.datingapp.backend.service.LoginService;
 import com.datingapp.backend.records.BoundingBox;
+import com.datingapp.backend.records.NearbyFilter;
+import com.datingapp.backend.service.FileDeletionService;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -47,22 +59,29 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
+    static final int MIN_NEARBY_DISTANCE_KM = 1;
+    static final int MAX_NEARBY_DISTANCE_KM = 100;
+    static final int COORDINATE_DECIMALS = 3;
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
-    private final UserBlockService userBlockService;
     private final RefreshTokenService refreshTokenService;
-    private final LoginService loginService;
     private final FileStorageService storage;
     private final UserImageRepository userImageRepository;
     private final JwtUtil jwtUtil;
     private final UserImageService userImageService;
     private final EmailVerificationRepository emailVerificationRepository;
+    private final FileDeletionService fileDeletionService;
+    private final AccountEmailService accountEmailService;
+    private final MemberVisibilityService memberVisibilityService;
+    private final com.datingapp.backend.service.AccountDeletionService accountDeletionService;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
     public Page<UserProfileDTO> getAllUsers(Pageable pageable){
-        Page<User> users = userRepository.findAll(pageable);
+        Page<User> users = userRepository.findByDeletedAtIsNull(pageable); // tombstones are not listed (Phase 8)
 
         Map<Long, List<UserImage>> imagesByUserId = userImageService.loadApprovedImages(users.getContent());
 
@@ -70,28 +89,19 @@ public class UserServiceImpl implements UserService {
     }
     
     @Override
+    @Transactional(readOnly = true) // the mapper reads the lazy images collection
     public UserProfileDTO getUserById(Long id){
         User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
         return userMapper.toDTO(user);
     }
 
     @Override
-    public UserProfileDTO getUserById(Long id, Long requesterId){
+    @Transactional(readOnly = true)
+    public PublicProfileDTO getUserById(Long id, Long requesterId){
+        // Unapproved, banned or blocked (either way): 404, the same answer as a missing id.
+        User user = memberVisibilityService.requireVisible(id, requesterId);
 
-        User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
-
-        if (userBlockService.isBlockedBetween(requesterId, id)){
-            throw new UserNotFoundException("User not found with id: " + id);
-        }
-
-        return userMapper.toDTO(user);
-    }
-
-    @Override
-    public UserProfileDTO getUserByEmail(String email, Long requesterId){
-        User user = loginService.findUserByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-        return getUserById(user.getId(), requesterId);
+        return userMapper.toPublicDTO(user);
     }
 
     private User getUserEntityById(Long id){
@@ -99,18 +109,21 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Page<UserProfileDTO> getAllActiveUsers(Pageable pageable){
-        Page<User> users = userRepository.findByApprovedTrueAndBannedFalse(pageable);
+    @Transactional(readOnly = true)
+    public Page<PublicProfileDTO> getVisibleProfiles(Long viewerId, Pageable pageable){
+        Page<User> users = userRepository.findAllVisibleToMember(viewerId, pageable);
 
         Map<Long, List<UserImage>> imagesByUserId = userImageService.loadApprovedImages(users.getContent());
 
-        return users.map(user -> userMapper.toDTO(user, imagesByUserId.getOrDefault(user.getId(), List.of())));
+        return users.map(user -> userMapper.toPublicDTO(user, imagesByUserId.getOrDefault(user.getId(), List.of())));
     }
 
     @Override
     public boolean checkUser(String email, String username){
 
-        if (userRepository.findByEmail(email).isPresent()){
+        // Across users, moderators and managers (S3): a member must never take a staff e-mail. The message does
+        // not say which kind of account has it.
+        if (accountEmailService.isInUse(email)){
             throw new UniqueConstraintViolationException("Email is already in use");
         }
         if (userRepository.findByUsername(username).isPresent()){
@@ -124,7 +137,7 @@ public class UserServiceImpl implements UserService {
     @Transactional 
     public JwtResponseDTO createUser(UserCreateDTO dto){
 
-        String email = dto.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        String email = EmailNormalizer.normalize(dto.getEmail());
         dto.setEmail(email);
 
         EmailVerification verification = emailVerificationRepository
@@ -134,6 +147,11 @@ public class UserServiceImpl implements UserService {
             emailVerificationRepository.delete(verification);
 
             throw new InvalidOtpException("Email verification has expired.");
+        }
+
+        // S4: the DTO's @Adult already refuses this; checked again so no other caller can skip it.
+        if (!Ages.isAdultBirthDate(dto.getBirthDate(), LocalDate.now(clock))){
+            throw new FieldValidationException("birthDate", "You must be at least 18 years old.");
         }
 
         User createdUser = userMapper.toEntity(dto);
@@ -146,11 +164,15 @@ public class UserServiceImpl implements UserService {
 
         userRepository.save(createdUser);
 
+        // Claims the address in account_emails in this transaction: a concurrent signup or staff hire with the
+        // same address (any table) waits here and then fails with 409 (Phase 6b).
+        accountEmailService.register(createdUser.getEmail(), Role.USER, createdUser.getId());
+
         CustomUserDetails userDetails = new CustomUserDetails(
-            createdUser.getId(), createdUser.getEmail(), createdUser.getPassword(), createdUser.getRole(), false);
+            createdUser.getId(), createdUser.getEmail(), createdUser.getPassword(), Role.USER, false, createdUser.getTokenVersion());
 
         String jwt = jwtUtil.generateJwtToken(userDetails);
-        String refreshToken = refreshTokenService.create(userDetails.getUsername());
+        String refreshToken = refreshTokenService.create(userDetails);
 
         emailVerificationRepository.delete(verification);
 
@@ -165,22 +187,17 @@ public class UserServiceImpl implements UserService {
 
         existingUser.setFirstName(dto.getFirstName());
         existingUser.setLastName(dto.getLastName());
-        existingUser.setBirthDate(dto.getBirthDate());
+        // The date of birth is fixed at signup (Phase 6a). Sending it back unchanged, or leaving it out, keeps it;
+        // anything else is refused, so the full-overwrite contract cannot be used to change an age.
+        if (dto.getBirthDate() != null && !dto.getBirthDate().equals(existingUser.getBirthDate())){
+            throw new FieldValidationException("birthDate", "Your date of birth can't be changed.");
+        }
         existingUser.setGender(dto.getGender());
 
         existingUser.setHeight(dto.getHeight());
         existingUser.setBodyType(dto.getBodyType());
 
         existingUser.setLocation(dto.getLocation());
-
-        if (dto.getLatitude() != null || dto.getLongitude() != null){
-
-            if (dto.getLatitude() == null || dto.getLongitude() == null) {
-                throw new IllegalArgumentException("Latitude and longitude must be provided together.");
-            }
-
-            existingUser.setLocationPoint(createLocationPoint(dto.getLongitude(), dto.getLatitude()));
-        }
 
         existingUser.setRelationshipType(dto.getRelationshipType());
         existingUser.setAgePreference(dto.getAgePreference());
@@ -204,24 +221,95 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<NearbyUserDTO> getNearbyUsers(Long requesterId, double latitude, double longitude, double distance, Pageable pageable){
+    public Page<NearbyUserDTO> getNearbyUsers(Long requesterId, int distanceKm, NearbyFilter filter, Pageable pageable){
 
-        BoundingBox bounds = calculateBoundingBox(latitude, longitude, distance);
+        if(distanceKm < MIN_NEARBY_DISTANCE_KM || distanceKm > MAX_NEARBY_DISTANCE_KM){
+            throw new IllegalArgumentException("Invalid distance.");
+        }
 
-        return userRepository.findUsersWithinDistance(
-            requesterId, latitude, longitude, distance, bounds.minLatitude(), bounds.maxLatitude(), bounds.minLongitude()
-            ,bounds.maxLongitude(), bounds.crossesAntimeridian(), bounds.allLongitudes(), pageable
-        ).map(userMapper::toNearbyDTO);
+        NearbyFilter applied = filter != null ? filter : NearbyFilter.NONE;
+        checkAge(applied.minAge(), "minAge");
+        checkAge(applied.maxAge(), "maxAge");
+        if(applied.minAge() != null && applied.maxAge() != null && applied.minAge() > applied.maxAge()){
+            throw new FieldValidationException("minAge", "The minimum age cannot be above the maximum age.");
+        }
+
+        // The centre is always the caller's own stored location, never a client-supplied point, so nobody
+        // can measure distances from arbitrary places (triangulation).
+        Point centre = getUserEntityById(requesterId).getLocationPoint();
+        double latitude = centre.getY();
+        double longitude = centre.getX();
+
+        BoundingBox bounds = calculateBoundingBox(latitude, longitude, distanceKm);
+
+        // Only page and size are honoured: a client-chosen sort could order results by the exact distance.
+        Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+
+        // Completed years: age A means born in (today - (A + 1) years, today - A years]. Without a bound, a
+        // sentinel date that every stored birth date passes (they are 18 to 120 years ago, V4).
+        LocalDate bornOnOrBefore = applied.minAge() != null ? LocalDate.now(clock).minusYears(applied.minAge()) : NO_UPPER_BIRTH_DATE;
+        LocalDate bornAfter = applied.maxAge() != null ? LocalDate.now(clock).minusYears(applied.maxAge() + 1L) : NO_LOWER_BIRTH_DATE;
+
+        Page<com.datingapp.backend.projection.NearbyUserProjection> page = userRepository.findUsersWithinDistance(
+            requesterId, latitude, longitude, distanceKm, bounds.minLatitude(), bounds.maxLatitude(), bounds.minLongitude()
+            ,bounds.maxLongitude(), bounds.crossesAntimeridian(), bounds.allLongitudes(),
+            applied.gender() != null ? applied.gender().name() : "",
+            applied.relationshipType() != null ? applied.relationshipType().name() : "",
+            bornOnOrBefore, bornAfter, unsorted
+        );
+
+        if(page.isEmpty()){
+            return page.map(userMapper::toNearbyDTO);
+        }
+
+        // F10: the cards show photos; one batch query for the page (no N+1).
+        Map<Long, List<UserImage>> images = userImageService.loadApprovedImagesByUserIds(
+            page.getContent().stream().map(com.datingapp.backend.projection.NearbyUserProjection::getId).toList());
+
+        return page.map(projection -> userMapper.toNearbyDTO(projection, images.getOrDefault(projection.getId(), List.of())));
+    }
+
+    /** No upper bound on the birth date (no minimum age). */
+    static final LocalDate NO_UPPER_BIRTH_DATE = LocalDate.of(9999, 12, 31);
+    /** No lower bound on the birth date (no maximum age). */
+    static final LocalDate NO_LOWER_BIRTH_DATE = LocalDate.of(1, 1, 1);
+
+    private static void checkAge(Integer age, String field){
+        if(age != null && (age < NearbyFilter.MIN_AGE || age > NearbyFilter.MAX_AGE)){
+            throw new FieldValidationException(field, "Ages from " + NearbyFilter.MIN_AGE + " to " + NearbyFilter.MAX_AGE + " only.");
+        }
     }
 
 
     @Override
     @Transactional
-    public void changePassword(Long id, String newPlainPassword){
-        User existingUser = getUserEntityById(id);
-        existingUser.setPassword(passwordEncoder.encode(newPlainPassword));
-        userRepository.save(existingUser);
-        refreshTokenService.revokeAll(existingUser.getEmail());
+    public void updateLocation(Long userId, double latitude, double longitude){
+        User user = getUserEntityById(userId);
+        user.setLocationPoint(createLocationPoint(longitude, latitude));
+        userRepository.save(user);
+    }
+
+
+    @Override
+    @Transactional
+    public JwtResponseDTO changeOwnPassword(Long id, String currentPassword, String newPassword){
+        User user = getUserEntityById(id);
+
+        if(!passwordEncoder.matches(currentPassword, user.getPassword())){
+            throw new InvalidPasswordException("The current password is incorrect.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        // Every existing session ends: access tokens through the version, refresh tokens by revocation...
+        user.incrementTokenVersion();
+        userRepository.save(user);
+        refreshTokenService.revokeAllForAccount(Role.USER, user.getId());
+
+        // ...and this device gets a fresh pair, so the person who just changed it stays signed in here.
+        CustomUserDetails account = new CustomUserDetails(
+            user.getId(), user.getEmail(), user.getPassword(), Role.USER, user.isBanned(), user.getTokenVersion());
+
+        return new JwtResponseDTO(user.getId(), user.getUsername(), jwtUtil.generateJwtToken(account), refreshTokenService.create(account), Role.USER);
     }
 
 
@@ -244,24 +332,25 @@ public class UserServiceImpl implements UserService {
 
 
     @Override
-    @Transactional
-    public void deleteUser(Long id){
-
-        if (!userRepository.existsById(id)){
-            throw new UserNotFoundException("User not found with id: " + id);
-        }
-        
-        List<UserImage> existingImages = userImageRepository.findByUserId(id);
-        userRepository.deleteById(id);
-        for (UserImage image : existingImages){
-            storage.deleteFile(image.getImageUrl());
-        }
+    public void deleteUser(Long id, String password){
+        // Phase 8: a tombstone instead of a hard delete; the whole job (one transaction) lives there.
+        accountDeletionService.deleteAccount(id, password);
     }
 
     private Point createLocationPoint(double longitude, double latitude){
+        if(!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180){
+            throw new IllegalArgumentException("Invalid coordinates.");
+        }
+
         GeometryFactory geometryFactory = new GeometryFactory(new PrecisionModel(), 4326);
 
-        return geometryFactory.createPoint(new Coordinate(longitude, latitude));
+        return geometryFactory.createPoint(new Coordinate(roundCoordinate(longitude), roundCoordinate(latitude)));
+    }
+
+    /** Every stored location is rounded to 3 decimal places (about 110 m): the exact position is never kept. */
+    static double roundCoordinate(double value){
+        return BigDecimal.valueOf(value).setScale(COORDINATE_DECIMALS, RoundingMode.HALF_UP).doubleValue();
     }
 
     private BoundingBox calculateBoundingBox(double latitude, double longitude, double distanceKm){

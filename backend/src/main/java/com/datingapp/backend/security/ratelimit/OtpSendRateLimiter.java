@@ -1,73 +1,48 @@
-
 package com.datingapp.backend.security.ratelimit;
 
+import com.datingapp.backend.security.EmailNormalizer;
+
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.BucketConfiguration;
+
 import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-
+/**
+ * Verification codes (signup OTP): per address one every 60 seconds, 3 per 10 minutes and 10 per 24 hours, and
+ * at most 30 per minute in total. Counted in the shared {@link RateLimitStore} (S7), so the limits hold across
+ * instances (they used to be per instance). Over a limit: 429 TOO_MANY_REQUESTS.
+ */
 @Component
 public class OtpSendRateLimiter{
 
-    private static final int MAX_EMAIL_10_MIN = 3;
-    private static final int MAX_EMAIL_24_HOURS = 10;
-    private static final int MAX_GLOBAL_PER_MINUTE = 30;
+    static final BucketConfiguration PER_ADDRESS = BucketConfiguration.builder()
+        .addLimit(Bandwidth.builder().capacity(1).refillIntervally(1, Duration.ofSeconds(60)).build())
+        .addLimit(Bandwidth.builder().capacity(3).refillGreedy(3, Duration.ofMinutes(10)).build())
+        .addLimit(Bandwidth.builder().capacity(10).refillGreedy(10, Duration.ofHours(24)).build())
+        .build();
 
-    private static final Duration COOLDOWN = Duration.ofSeconds(60);
-    private static final Duration TEN_MINUTES = Duration.ofMinutes(10);
-    private static final Duration ONE_DAY = Duration.ofHours(24);
-    private static final Duration ONE_MINUTE = Duration.ofMinutes(1);
+    static final BucketConfiguration GLOBAL = BucketConfiguration.builder()
+        .addLimit(Bandwidth.builder().capacity(30).refillGreedy(30, Duration.ofMinutes(1)).build())
+        .build();
 
-    private final Cache<String, EmailState> emailStates =
-            Caffeine.newBuilder().expireAfterAccess(Duration.ofHours(25)).maximumSize(100_000).build();
+    private final RateLimitStore store;
 
-    private Instant globalWindowStart = Instant.now();
-    private int globalCount = 0;
+    public OtpSendRateLimiter(RateLimitStore store){
+        this.store = store;
+    }
 
-    public synchronized void checkAndRecord(String email){
+    public void checkAndRecord(String email){
 
-        Instant now = Instant.now();
+        String normalizedEmail = EmailNormalizer.normalize(email);
 
-        if (Duration.between(globalWindowStart, now).compareTo(ONE_MINUTE) >= 0){
-            globalWindowStart = now;
-            globalCount = 0;
-        }
-
-        if (globalCount >= MAX_GLOBAL_PER_MINUTE){
+        // The address first: a refused address must not use up the global allowance.
+        if (!store.tryConsume("otp-send:" + normalizedEmail, PER_ADDRESS) || !store.tryConsume("otp-send:global", GLOBAL)){
             throw tooManyRequests();
         }
-
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-
-        EmailState state = emailStates.get(normalizedEmail, key -> new EmailState());
-
-        state.sentAt.removeIf(time -> Duration.between(time, now).compareTo(ONE_DAY) >= 0);
-
-        if (state.lastSentAt != null && Duration.between(state.lastSentAt, now).compareTo(COOLDOWN) < 0){
-            throw tooManyRequests();
-        }
-
-        long last10Minutes = state.sentAt.stream().filter(time -> Duration.between(time, now).compareTo(TEN_MINUTES) < 0).count();
-
-        if (last10Minutes >= MAX_EMAIL_10_MIN){
-            throw tooManyRequests();
-        }
-
-        if (state.sentAt.size() >= MAX_EMAIL_24_HOURS){
-            throw tooManyRequests();
-        }
-
-        state.sentAt.addLast(now);
-        state.lastSentAt = now;
-        globalCount++;
     }
 
     private ResponseStatusException tooManyRequests(){
@@ -75,10 +50,5 @@ public class OtpSendRateLimiter{
                 HttpStatus.TOO_MANY_REQUESTS,
                 "Please wait before requesting another verification code."
         );
-    }
-
-    private static class EmailState{
-        private final Deque<Instant> sentAt = new ArrayDeque<>();
-        private Instant lastSentAt;
     }
 }

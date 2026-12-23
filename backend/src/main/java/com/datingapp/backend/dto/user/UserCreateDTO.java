@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.User;
+package com.datingapp.backend.dto.user;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -16,7 +16,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Past;
+import com.datingapp.backend.validation.Adult;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -49,7 +49,8 @@ public class UserCreateDTO{
     )
     private String password;
 
-    @Past
+    // Required, 18 to 120 years before today (S4). Checked again in UserServiceImpl.createUser.
+    @Adult
     private LocalDate birthDate;
 
     @NotNull

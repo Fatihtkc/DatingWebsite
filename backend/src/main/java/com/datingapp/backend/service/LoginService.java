@@ -10,7 +10,6 @@ import java.util.Optional;
 
 public interface LoginService {
 
-    User registerUser(String email, String rawPassword);
 
     Optional<User> findUserByEmail(String email);
     

@@ -27,7 +27,19 @@ public class RefreshToken {
     private String tokenHash;      
 
     @Column(nullable = false)
-    private String subject;        
+    private String subject;
+
+    /**
+     * The account the token belongs to (Phase 5): its table (USER, MODERATOR or MANAGER) and its id there.
+     * A refresh loads exactly this account, never "the first table with this e-mail". Null only on rows
+     * from before V3, which V3 revoked.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type")
+    private com.datingapp.backend.enums.Role accountType;
+
+    @Column(name = "account_id")
+    private Long accountId;        
 
     @Column(nullable = false)
     private String familyId;       

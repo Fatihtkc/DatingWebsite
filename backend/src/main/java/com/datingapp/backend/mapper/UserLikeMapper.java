@@ -6,7 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import com.datingapp.backend.dto.Like.UserLikeDTO;
+import com.datingapp.backend.dto.like.UserLikeDTO;
 import com.datingapp.backend.model.UserImage;
 import com.datingapp.backend.model.UserLike;
 
@@ -21,7 +21,7 @@ public class UserLikeMapper {
         UserLikeDTO dto = new UserLikeDTO();
 
         dto.setId(like.getId());
-        dto.setLikedUser(userMapper.toDTO(like.getLiked()));
+        dto.setLikedUser(userMapper.toPublicDTO(like.getLiked()));
         dto.setLikedAt(like.getLikedAt());
 
         return dto;
@@ -32,7 +32,7 @@ public class UserLikeMapper {
         UserLikeDTO dto = new UserLikeDTO();
 
         dto.setId(like.getId());
-        dto.setLikedUser(userMapper.toDTO(like.getLiked(), likedUserImages));
+        dto.setLikedUser(userMapper.toPublicDTO(like.getLiked(), likedUserImages));
         dto.setLikedAt(like.getLikedAt());
 
         return dto;

@@ -19,6 +19,12 @@ public interface NearbyUserProjection {
     String getDiet();
 
     String getShorterBio();
+    Double getHeight();
+    String getLocation();
+    String getHobbies();
+    String getFavoriteMusic();
+    String getWeekendPlans();
 
-    Double getDistance();
+    /** Whole kilometres, rounded up, at least 1 (computed in the query). */
+    Long getDistance();
 }

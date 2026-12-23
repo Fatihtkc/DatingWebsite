@@ -1,11 +1,11 @@
 package com.datingapp.backend.controller;
 
 import com.datingapp.backend.dto.PasswordChangeRequestDTO;
-import com.datingapp.backend.dto.Manager.ManagerCreateDTO;
-import com.datingapp.backend.dto.Manager.ManagerUpdateDTO;
-import com.datingapp.backend.dto.Moderator.ModeratorCreateDTO;
-import com.datingapp.backend.dto.Moderator.ModeratorUpdateDTO;
-import com.datingapp.backend.dto.User.UserAdminDTO;
+import com.datingapp.backend.dto.manager.ManagerCreateDTO;
+import com.datingapp.backend.dto.manager.ManagerUpdateDTO;
+import com.datingapp.backend.dto.moderator.ModeratorCreateDTO;
+import com.datingapp.backend.dto.moderator.ModeratorUpdateDTO;
+import com.datingapp.backend.dto.user.UserAdminDTO;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.service.ManagerService;
 
@@ -59,13 +59,15 @@ public class ManagerController {
         return ResponseEntity.ok(managerService.updateModerator(id, dto, file));
     }
 
+    // Moderators only (S2): the id is looked up in the moderators table, so no other role may call this.
+    // 204 since Phase 5 (was 200 with a text body); every session of the account ends.
     @PutMapping("/moderator/change-password")
-    @PreAuthorize("isAuthenticated() and (hasRole('MANAGER') or hasRole('MODERATOR'))")
-    public ResponseEntity<?> changePasswordModerator(@AuthenticationPrincipal CustomUserDetails principal, @RequestBody @Valid PasswordChangeRequestDTO request){
+    @PreAuthorize("isAuthenticated() and hasRole('MODERATOR')")
+    public ResponseEntity<Void> changePasswordModerator(@AuthenticationPrincipal CustomUserDetails principal, @RequestBody @Valid PasswordChangeRequestDTO request){
 
         managerService.updatePasswordModerator(principal.getId(), request);
 
-        return ResponseEntity.ok("Password updated successfully.");
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/moderators/{id}")
@@ -91,9 +93,10 @@ public class ManagerController {
         return ResponseEntity.ok(managerService.getManagerById(id));
     }
 
+    // Managers only (S2): the id is looked up in the managers table. Every session of the account ends.
     @PutMapping("/manager/change-password")
-    @PreAuthorize("isAuthenticated() and (hasRole('MANAGER') or hasRole('MODERATOR'))")
-    public ResponseEntity<?> changePasswordManager(@AuthenticationPrincipal CustomUserDetails principal, @RequestBody @Valid PasswordChangeRequestDTO request){
+    @PreAuthorize("isAuthenticated() and hasRole('MANAGER')")
+    public ResponseEntity<Void> changePasswordManager(@AuthenticationPrincipal CustomUserDetails principal, @RequestBody @Valid PasswordChangeRequestDTO request){
 
         managerService.updatePasswordManager(principal.getId(), request);
 

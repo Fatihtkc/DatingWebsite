@@ -1,11 +1,18 @@
 package com.datingapp.backend.security.ratelimit;
 
+import com.datingapp.backend.security.EmailNormalizer;
+
 import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
+import io.github.bucket4j.BucketConfiguration;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.lang.NonNull;
@@ -14,20 +21,16 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-
-import java.io.IOException;
-import java.time.Duration;
-import java.util.List;
-
+/**
+ * The HTTP rate-limit rules (RateLimitConfig): the first matching rule wins. Buckets live in the
+ * {@link RateLimitStore} (S7: in this process, or shared by every instance through Redis).
+ */
 @Component
 @RequiredArgsConstructor
 public class RateLimitFilter extends OncePerRequestFilter{
 
     private final List<RateLimitRule> rules;
-
-    private final Cache<String, Bucket> buckets = Caffeine.newBuilder().maximumSize(100_000).expireAfterAccess(Duration.ofMinutes(10)).build();
+    private final RateLimitStore store;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
@@ -35,30 +38,28 @@ public class RateLimitFilter extends OncePerRequestFilter{
 
         for (RateLimitRule rule : rules){
             if (rule.matcher().test(request)){
-                String bucketKey = rule.name() + ":" + resolveKey(request, rule.keyStrategy());
-                Bucket bucket = buckets.get(bucketKey, k -> newBucket(rule));
+                String bucketKey = "http:" + rule.name() + ":" + resolveKey(request, rule.keyStrategy());
 
-                if (!bucket.tryConsume(1)){
+                if (!store.tryConsume(bucketKey, configuration(rule))){
                     response.setStatus(429);
                     response.setContentType("application/json");
                     response.getWriter().write(
                         "{\"error\":\"Too many requests. Please try again later.\"}"
                     );
-                    return; 
+                    return;
                 }
 
-                break; 
+                break;
             }
         }
 
         filterChain.doFilter(request, response);
     }
 
-    private Bucket newBucket(RateLimitRule rule){
-
-        Bandwidth limit = Bandwidth.builder().capacity(rule.capacity()).refillGreedy(rule.capacity(), rule.window()).build();
-
-        return Bucket.builder().addLimit(limit).build();
+    static BucketConfiguration configuration(RateLimitRule rule){
+        return BucketConfiguration.builder()
+            .addLimit(Bandwidth.builder().capacity(rule.capacity()).refillGreedy(rule.capacity(), rule.window()).build())
+            .build();
     }
 
     private String resolveKey(HttpServletRequest request, RateLimitRule.KeyStrategy strategy){
@@ -75,10 +76,12 @@ public class RateLimitFilter extends OncePerRequestFilter{
                 return resolveIp(request);
 
             case EMAIL:
+                // Only a query parameter can be read here (a body would be consumed). No rule uses this since S9
+                // moved every e-mail into request bodies; the per-address limits live in the services instead.
                 String email = request.getParameter("email");
 
                 if (email != null && !email.isBlank()){
-                    return email.trim().toLowerCase();
+                    return EmailNormalizer.normalize(email);
                 }
 
                 return resolveIp(request);
@@ -89,7 +92,7 @@ public class RateLimitFilter extends OncePerRequestFilter{
         }
     }
 
-    private String resolveIp(HttpServletRequest request){ 
+    private String resolveIp(HttpServletRequest request){
         return request.getRemoteAddr();
     }
 }

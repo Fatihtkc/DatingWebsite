@@ -1,6 +1,6 @@
 package com.datingapp.backend.service;
 
-import com.datingapp.backend.dto.Like.UserLikeDTO;
+import com.datingapp.backend.dto.like.UserLikeDTO;
 import com.datingapp.backend.model.UserLike;
 
 import org.springframework.data.domain.Page;

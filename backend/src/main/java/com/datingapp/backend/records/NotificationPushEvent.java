@@ -1,4 +1,7 @@
 package com.datingapp.backend.records;
 
-public record NotificationPushEvent(Long userId, String fcmToken, String title, String body, String relatedEntityId){
+import java.util.List;
+
+/** A push to send after commit: one FCM message per registered device of the member (V12). */
+public record NotificationPushEvent(Long userId, List<String> fcmTokens, String title, String body, String relatedEntityId){
 }

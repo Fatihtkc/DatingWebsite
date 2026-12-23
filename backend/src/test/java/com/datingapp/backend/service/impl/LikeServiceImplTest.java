@@ -1,6 +1,8 @@
-/*package com.datingapp.backend.service.impl;
+package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.model.User;
 import com.datingapp.backend.model.UserLike;
+import com.datingapp.backend.repository.MatchRepository;
 import com.datingapp.backend.repository.UserLikeRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +15,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -21,39 +24,33 @@ class LikeServiceImplTest {
     @Mock
     private UserLikeRepository userLikeRepository;
 
+    @Mock
+    private MatchRepository matchRepository;
+
     @InjectMocks
     private LikeServiceImpl likeService;
 
     @Test
     void shouldRejectDeletingAnotherUsersLike() {
-        // Arrange
-        Long likeId = 100L;
-        Long attackerId = 20L;
+        when(userLikeRepository.findByIdAndLikerId(100L, 20L)).thenReturn(Optional.empty());
 
-        when(userLikeRepository.findByIdAndLikerId(likeId, attackerId))
-                .thenReturn(Optional.empty());
-
-        // Act + Assert
-        assertThrows(
-                AccessDeniedException.class,
-                () -> likeService.removeLike(likeId, attackerId)
-        );
+        assertThrows(AccessDeniedException.class, () -> likeService.removeLike(100L, 20L));
 
         verify(userLikeRepository, never()).delete(any());
+        verify(matchRepository, never()).deleteBetween(anyLong(), anyLong());
     }
 
     @Test
-    void shouldAllowDeletingOwnLike() {
-        Long likeId = 100L;
-        Long userId = 20L;
+    void deletingOwnLikeAlsoEndsTheMatch() {
+        User liked = new User();
+        liked.setId(31L);
+        UserLike like = new UserLike();
+        like.setLiked(liked);
+        when(userLikeRepository.findByIdAndLikerId(100L, 20L)).thenReturn(Optional.of(like));
 
-        UserLike like = mock(UserLike.class);
-
-        when(userLikeRepository.findByIdAndLikerId(likeId, userId))
-                .thenReturn(Optional.of(like));
-
-        likeService.removeLike(likeId, userId);
+        likeService.removeLike(100L, 20L);
 
         verify(userLikeRepository).delete(like);
+        verify(matchRepository).deleteBetween(20L, 31L);
     }
-}*/
+}

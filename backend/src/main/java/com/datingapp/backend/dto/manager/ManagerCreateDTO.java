@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.Manager;
+package com.datingapp.backend.dto.manager;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -43,6 +43,7 @@ public class ManagerCreateDTO{
     @PastOrPresent(message = "The start date cannot be a future date")
     private LocalDate startDate;
 
+    @NotBlank(message = "Phone number cannot be left blank")
     @Pattern(regexp = "^\\+?[0-9]{10,15}$", message = "Enter a valid phone number")
     private String phone;
 

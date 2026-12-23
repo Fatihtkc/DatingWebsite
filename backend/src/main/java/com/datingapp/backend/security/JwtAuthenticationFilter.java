@@ -1,13 +1,11 @@
 package com.datingapp.backend.security;
 
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.datingapp.backend.service.impl.CustomUserDetailsServiceImpl;
 
 import jakarta.servlet.FilterChain;
 
@@ -20,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
@@ -28,23 +27,18 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtUtil jwtUtil;
-    private final CustomUserDetailsServiceImpl userDetailsService;
+    private final AccessTokenAuthenticator accessTokenAuthenticator;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain)
             throws ServletException, IOException {
         try{
             String jwt = parseJwt(request);
-            if (jwt != null && jwtUtil.validateJwtToken(jwt)){
-                String username = jwtUtil.getUsernameFromJwtToken(jwt);
-                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-                if (!userDetails.isAccountNonLocked()){
-                    filterChain.doFilter(request, response);
-                    return;
-                }
-
+            // An unusable token (old format, wrong version, deleted or banned account) leaves the request
+            // anonymous: protected endpoints then answer 401, which makes the client refresh or log out.
+            Optional<CustomUserDetails> account = accessTokenAuthenticator.authenticate(jwt);
+            if (account.isPresent()){
+                CustomUserDetails userDetails = account.get();
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);

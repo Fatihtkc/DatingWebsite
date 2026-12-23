@@ -1,7 +1,9 @@
 package com.datingapp.backend.service.impl;
 
-import com.datingapp.backend.dto.Complaint.ComplaintDTO;
-import com.datingapp.backend.dto.User.UserAdminDTO;
+import com.datingapp.backend.dto.complaint.ComplaintDTO;
+import com.datingapp.backend.dto.user.UserAdminDTO;
+import com.datingapp.backend.enums.Role;
+import org.springframework.transaction.annotation.Transactional;
 import com.datingapp.backend.exception.ResourceNotFoundException;
 import com.datingapp.backend.mapper.ComplaintMapper;
 import com.datingapp.backend.mapper.UserMapper;
@@ -29,14 +31,14 @@ public class ModerationServiceImpl implements ModerationService {
     private final UserRepository userRepository;
     private final ComplaintRepository complaintRepository;
     private final UserMapper userMapper;
-    private final ComplaintMapper complaintMapper;
-    private final RefreshTokenServiceImpl refreshTokenService;
+    private final com.datingapp.backend.service.ComplaintService complaintService;
+    private final com.datingapp.backend.service.RefreshTokenService refreshTokenService; // the interface (A5)
     private final UserImageService userImageService;
 
     @Override
     public UserAdminDTO approveUser(Long userId){
 
-        User user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = userRepository.findById(userId).filter(found -> !found.isDeleted()).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         user.setApproved(true);
         user.setBanned(false);
 
@@ -44,18 +46,21 @@ public class ModerationServiceImpl implements ModerationService {
     }
 
     @Override
+    @Transactional
     public UserAdminDTO banUser(Long userId){
 
-        User user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = userRepository.findById(userId).filter(found -> !found.isDeleted()).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         user.setBanned(true);
-        refreshTokenService.revokeAll(user.getEmail());
+        // A ban ends every session at once: access tokens through the version, refresh tokens by revocation.
+        user.incrementTokenVersion();
+        refreshTokenService.revokeAllForAccount(Role.USER, user.getId());
 
         return userMapper.toAdminDTO(userRepository.save(user));
     }
 
     @Override
     public Page<UserAdminDTO> listPendingUsers(Pageable pageable){
-        Page<User> users = userRepository.findByApprovedFalse(pageable);
+        Page<User> users = userRepository.findByApprovedFalseAndDeletedAtIsNull(pageable);
 
         Map<Long, List<UserImage>> imagesByUserId = userImageService.loadApprovedImages(users.getContent());
 
@@ -64,7 +69,8 @@ public class ModerationServiceImpl implements ModerationService {
 
     @Override
     public Page<ComplaintDTO> listAllComplaints(Pageable pageable){
-        return complaintRepository.findAllComplaintProjections(pageable).map(complaintMapper::toDTO);
+        // One list for both paths (A4): the same rows, order and evidence as GET /api/complaints.
+        return complaintService.getAllComplaints(pageable);
     }
     
 }

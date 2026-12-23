@@ -2,7 +2,7 @@ package com.datingapp.backend.mapper;
 
 import org.springframework.stereotype.Component;
 
-import com.datingapp.backend.dto.Message.ConversationDTO;
+import com.datingapp.backend.dto.message.ConversationDTO;
 import com.datingapp.backend.model.Conversation;
 
 @Component

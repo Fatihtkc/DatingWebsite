@@ -1,9 +1,11 @@
 package com.datingapp.backend.controller;
 
-import com.datingapp.backend.dto.Message.GetMessageDTO;
+import com.datingapp.backend.dto.message.EditMessageDTO;
+import com.datingapp.backend.dto.message.GetMessageDTO;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.service.MessageService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Page;
@@ -27,6 +29,24 @@ public class MessageController {
             @PageableDefault(page = 0, size = 20) Pageable pageable){
 
         return ResponseEntity.ok(messageService.getChatMessages(principal, conversationId, pageable));
+    }
+
+    /** V15: edit one's own text message. Note the id here is a message id (GET above takes a conversation id). */
+    @PutMapping("/{messageId}")
+    @PreAuthorize("isAuthenticated() and hasRole('USER')")
+    public ResponseEntity<GetMessageDTO> editMessage(@AuthenticationPrincipal CustomUserDetails principal, @PathVariable Long messageId,
+            @Valid @RequestBody EditMessageDTO body){
+
+        return ResponseEntity.ok(messageService.editMessage(principal, messageId, body.getContent()));
+    }
+
+    /** V15: delete one's own message (soft delete). 204, also when it was already deleted. */
+    @DeleteMapping("/{messageId}")
+    @PreAuthorize("isAuthenticated() and hasRole('USER')")
+    public ResponseEntity<Void> deleteMessage(@AuthenticationPrincipal CustomUserDetails principal, @PathVariable Long messageId){
+
+        messageService.deleteMessage(principal, messageId);
+        return ResponseEntity.noContent().build();
     }
 }
 

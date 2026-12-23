@@ -52,6 +52,7 @@ public class User {
     @Column(length = 100)
     private String lastName;
 
+    @Column(nullable = false) // every member has one since V4 (Phase 6a)
     private LocalDate birthDate;
     
     @Enumerated(EnumType.STRING)
@@ -65,12 +66,15 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Diet diet;
 
+    @Column(length = 1000) // V4 (A9)
     private String hobbies;
 
     private String favoriteMusic;
 
+    @Column(length = 500) // V4 (A9)
     private String weekendPlans;
 
+    @Column(length = 500) // V4 (A9)
     private String location;
 
     @Lob
@@ -81,8 +85,10 @@ public class User {
     @Enumerated(EnumType.STRING)
     private RelationshipType relationshipType;
 
+    @Column(length = 500) // V4 (A9)
     private String agePreference;
 
+    @Column(length = 500) // V4 (A9)
     private String distancePreference;
     
     //Habits
@@ -114,4 +120,25 @@ public class User {
 
     private int personalityScore;
 
+    /**
+     * Bumped whenever every access token of this account must stop working at once (password change or reset,
+     * ban, e-mail change). Access tokens carry the value they were issued with (claim "ver").
+     */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
+    /**
+     * Set when the member deleted their account (Phase 8). The row is then a tombstone: no personal data, no
+     * sessions, excluded from every member and staff list, kept so complaints keep their account.
+     */
+    @Column(name = "deleted_at")
+    private java.time.LocalDateTime deletedAt;
+
+    public boolean isDeleted(){
+        return deletedAt != null;
+    }
+
+    public void incrementTokenVersion(){
+        tokenVersion++;
+    }
 }

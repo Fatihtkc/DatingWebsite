@@ -16,8 +16,17 @@ public interface ManagerRepository extends JpaRepository<Manager, Long> {
 
     Optional<Manager> findByEmail(String email);
 
+    /** Case-insensitive, for the cross-table e-mail uniqueness check (Phase 5). */
+    Optional<Manager> findFirstByEmailIgnoreCase(String email);
+
     Optional<Manager> findByPhone(String phone);
+
+    /** Phase 7: whether a staff photo has this (relative) URL, for MediaController. */
+    boolean existsByImageUrl(String imageUrl);
 
     @Query("SELECT m FROM Manager m WHERE LOWER(CONCAT(m.firstName, ' ', m.lastName)) LIKE LOWER(CONCAT('%', :name, '%'))")
     Page<Manager> searchByFullName(@Param("name") String name, Pageable page);
+
+    /** PasswordMigrationConfig (F12): only rows that do not look like a BCrypt hash. */
+    java.util.List<com.datingapp.backend.model.Manager> findByPasswordNotLike(String pattern);
 }

@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.Stats;
+package com.datingapp.backend.dto.stats;
 
 import com.datingapp.backend.enums.Gender;
 

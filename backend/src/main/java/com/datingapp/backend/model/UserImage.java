@@ -35,6 +35,17 @@ public class UserImage {
     @Column(nullable = false)
     private ModerationStatus moderationStatus = ModerationStatus.PENDING;
 
+    /** V14: the last manual decision, by which staff account (table and id) and when; null before any. */
+    @Column(name = "reviewed_at")
+    private java.time.LocalDateTime reviewedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reviewed_by_type")
+    private com.datingapp.backend.enums.Role reviewedByType;
+
+    @Column(name = "reviewed_by_id")
+    private Long reviewedById;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     @JsonIgnore

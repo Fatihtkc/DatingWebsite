@@ -1,0 +1,19 @@
+# Environment variables the "prod" profile needs (Phase 10). This is a reference, not a config file:
+# set them in the deployment's environment or secret store, never in a properties file.
+#
+# Non-secret, deployment-specific (read by application-prod.properties):
+#   DB_URL=jdbc:mysql://<db-host>:3306/soulm_schema
+#   DB_USERNAME=<db user>
+#   CORS_ALLOWED_ORIGIN=https://<frontend host>      must be https and not localhost
+#   FRONTEND_URL=https://<frontend host>             base of the password-reset link; must be https
+#   TRUSTED_PROXIES=<regex of reverse-proxy addresses, e.g. 10\.0\.0\.5|10\.0\.0\.6>
+#
+# Secrets (read by application.properties; see docs/security/secret-rotation.md):
+#   DB_PASSWORD, JWT_SECRET, OTP_SECRET, MAIL_USERNAME, MAIL_PASSWORD
+#   FIREBASE_CREDENTIALS=file:/path/to/firebase-key.json
+#   AWS credentials through the default AWS chain (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY or a role)
+
+# S7: shared state for several instances. Either
+#   RATE_LIMIT_STORE=redis   and REDIS_URL=rediss://:password@redis.internal:6380/0   (TLS; the password is a secret: environment only)
+# or, with exactly one instance,
+#   RATE_LIMIT_STORE=memory  and RATE_LIMIT_SINGLE_INSTANCE=true

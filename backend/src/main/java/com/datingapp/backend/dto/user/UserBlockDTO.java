@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.User;
+package com.datingapp.backend.dto.user;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;

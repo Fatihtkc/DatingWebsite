@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.Like;
+package com.datingapp.backend.dto.like;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;

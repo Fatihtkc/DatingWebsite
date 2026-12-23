@@ -1,8 +1,8 @@
-package com.datingapp.backend.dto.Like;
+package com.datingapp.backend.dto.like;
 
 import java.time.LocalDateTime;
 
-import com.datingapp.backend.dto.User.UserProfileDTO;
+import com.datingapp.backend.dto.user.PublicProfileDTO;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -11,6 +11,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class UserLikeDTO {
     private Long id;
-    private UserProfileDTO likedUser;
+    private PublicProfileDTO likedUser;
     private LocalDateTime likedAt;
 }

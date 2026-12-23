@@ -1,7 +1,7 @@
 package com.datingapp.backend.repository;
 
-import com.datingapp.backend.dto.Stats.GenderDistributionDTO;
-import com.datingapp.backend.dto.Stats.RelationshipDistributionDTO;
+import com.datingapp.backend.dto.stats.GenderDistributionDTO;
+import com.datingapp.backend.dto.stats.RelationshipDistributionDTO;
 import com.datingapp.backend.enums.RelationshipType;
 import com.datingapp.backend.model.User;
 import com.datingapp.backend.projection.NearbyUserProjection;
@@ -19,7 +19,7 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    @Query("SELECT u FROM User u WHERE LOWER(CONCAT(u.firstName, ' ', u.lastName)) LIKE LOWER(CONCAT('%', :name, '%'))")
+    @Query("SELECT u FROM User u WHERE u.deletedAt IS NULL AND LOWER(CONCAT(u.firstName, ' ', u.lastName)) LIKE LOWER(CONCAT('%', :name, '%'))")
     Page<User> searchByFullName(@Param("name") String name, Pageable page);
 
     List<User> findByBirthDateBetween(java.time.LocalDate startDate, java.time.LocalDate endDate);
@@ -30,22 +30,71 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
 
+    /** Case-insensitive, for the cross-table e-mail uniqueness check (Phase 5). */
+    Optional<User> findFirstByEmailIgnoreCase(String email);
+
     Optional<User> findByUsername(String username);
 
     Page<User> findByApprovedFalse(Pageable pageable);
 
     Page<User> findByApprovedTrueAndBannedFalse(Pageable pageable);
 
-    @Query("SELECT COUNT(u) FROM User u")
+    /** The row locked until commit (Phase 8): two deletions of one account run one after the other. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> findByIdForUpdate(@Param("id") Long id);
+
+    /** Staff lists (Phase 8): tombstones are not accounts any more. */
+    Page<User> findByApprovedFalseAndDeletedAtIsNull(Pageable pageable);
+
+    Page<User> findByDeletedAtIsNull(Pageable pageable);
+
+    // ------------------------------------------------------------------ member visibility (Phase 6a)
+    // A member sees another member only if that member is approved, not banned, and there is no block in either
+    // direction. Staff endpoints do not use these. Keep the queries in step with each other and with the
+    // like and match list queries.
+
+    @Query("""
+        SELECT u FROM User u
+        WHERE u.id = :id AND u.approved = TRUE AND u.banned = FALSE AND u.deletedAt IS NULL
+        AND NOT EXISTS (SELECT b FROM UserBlock b
+                        WHERE (b.blocker.id = :viewerId AND b.blocked.id = u.id)
+                           OR (b.blocker.id = u.id AND b.blocked.id = :viewerId))
+        """)
+    Optional<User> findVisibleToMember(@Param("id") Long id, @Param("viewerId") Long viewerId);
+
+    @Query(value = """
+        SELECT u FROM User u
+        WHERE u.id <> :viewerId AND u.approved = TRUE AND u.banned = FALSE AND u.deletedAt IS NULL
+        AND NOT EXISTS (SELECT b FROM UserBlock b
+                        WHERE (b.blocker.id = :viewerId AND b.blocked.id = u.id)
+                           OR (b.blocker.id = u.id AND b.blocked.id = :viewerId))
+        """,
+        countQuery = """
+        SELECT COUNT(u) FROM User u
+        WHERE u.id <> :viewerId AND u.approved = TRUE AND u.banned = FALSE AND u.deletedAt IS NULL
+        AND NOT EXISTS (SELECT b FROM UserBlock b
+                        WHERE (b.blocker.id = :viewerId AND b.blocked.id = u.id)
+                           OR (b.blocker.id = u.id AND b.blocked.id = :viewerId))
+        """)
+    Page<User> findAllVisibleToMember(@Param("viewerId") Long viewerId, Pageable pageable);
+
+    /** Members, not counting deleted accounts (tombstones). */
+    @Query("SELECT COUNT(u) FROM User u WHERE u.deletedAt IS NULL")
     Long countAllUsers();
 
-    @Query("SELECT new com.datingapp.backend.dto.Stats.GenderDistributionDTO( u.gender, COUNT(u) ) FROM User u GROUP BY u.gender")
+    @Query("SELECT new com.datingapp.backend.dto.stats.GenderDistributionDTO( u.gender, COUNT(u) ) FROM User u WHERE u.deletedAt IS NULL GROUP BY u.gender")
     List<GenderDistributionDTO> genderDistribution();
 
-    @Query("SELECT AVG(YEAR(CURRENT_DATE) - YEAR(u.birthDate)) FROM User u WHERE u.birthDate IS NOT NULL")
-    Double averageAge();
+    /**
+     * F12: the mean of completed years on the given day (TIMESTAMPDIFF counts whole years, so someone whose
+     * birthday is later this year is not a year older yet; the old YEAR() difference was). Deleted accounts left out.
+     */
+    @Query(value = "SELECT AVG(TIMESTAMPDIFF(YEAR, birth_date, :today)) FROM users WHERE birth_date IS NOT NULL AND deleted_at IS NULL",
+        nativeQuery = true)
+    Double averageAgeOn(@Param("today") java.time.LocalDate today);
 
-    @Query("SELECT new com.datingapp.backend.dto.Stats.RelationshipDistributionDTO( u.relationshipType, COUNT(u) ) FROM User u GROUP BY u.relationshipType")
+    @Query("SELECT new com.datingapp.backend.dto.stats.RelationshipDistributionDTO( u.relationshipType, COUNT(u) ) FROM User u WHERE u.deletedAt IS NULL GROUP BY u.relationshipType")
     List<RelationshipDistributionDTO> relationshipTypes();
 
     @Query(
@@ -63,19 +112,28 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 u.alcohol AS alcohol,
                 u.diet AS diet,
                 u.shorter_bio AS shorterBio,
+                u.height AS height,
+                u.location AS location,
+                u.hobbies AS hobbies,
+                u.favorite_music AS favoriteMusic,
+                u.weekend_plans AS weekendPlans,
 
-                ST_Distance_Sphere(
-                    u.location_point,
-                    ST_SRID(
-                        POINT(:longitude, :latitude),
-                        4326
-                    )
-                ) / 1000.0 AS distance
+                -- Whole kilometres, rounded up, at least 1: nothing finer than 1 km leaves the database.
+                CAST(GREATEST(1, CEIL(
+                    ST_Distance_Sphere(
+                        u.location_point,
+                        ST_SRID(
+                            POINT(:longitude, :latitude),
+                            4326
+                        )
+                    ) / 1000.0
+                )) AS SIGNED) AS distance
 
             FROM users u
 
             WHERE u.approved = TRUE
             AND u.banned = FALSE
+            AND u.deleted_at IS NULL
             AND u.location_point IS NOT NULL
             AND u.id <> :requesterId
 
@@ -150,6 +208,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
                     (ub.blocker_id = u.id
                     AND ub.blocked_id = :requesterId)
             )
+
+            -- F10: nobody the caller already liked (an unmatch or block deletes the likes, so they may come back),
+            -- and the optional filters. '' means "any"; the birth-date bounds come from the age range and the
+            -- application clock (UserServiceImpl), sentinel dates when there is no bound.
+            AND NOT EXISTS (
+                SELECT 1 FROM user_likes ul
+                WHERE ul.liker_id = :requesterId AND ul.liked_id = u.id
+            )
+            AND (:gender = '' OR u.gender = :gender)
+            AND (:relationshipType = '' OR u.relationship_type = :relationshipType)
+            AND u.birth_date <= :bornOnOrBefore
+            AND u.birth_date > :bornAfter
 
             AND ST_Distance_Sphere(
                 u.location_point,
@@ -159,7 +229,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 )
             ) / 1000.0 <= :distance
 
-            ORDER BY distance ASC
+            -- Ordered by the rounded distance, then id, so the order reveals nothing finer than 1 km either.
+            ORDER BY distance ASC, u.id ASC
             """,
 
         countQuery = """
@@ -168,6 +239,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
             WHERE u.approved = TRUE
             AND u.banned = FALSE
+            AND u.deleted_at IS NULL
             AND u.location_point IS NOT NULL
             AND u.id <> :requesterId
 
@@ -242,6 +314,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
                     (ub.blocker_id = u.id
                     AND ub.blocked_id = :requesterId)
             )
+
+            -- F10: nobody the caller already liked (an unmatch or block deletes the likes, so they may come back),
+            -- and the optional filters. '' means "any"; the birth-date bounds come from the age range and the
+            -- application clock (UserServiceImpl), sentinel dates when there is no bound.
+            AND NOT EXISTS (
+                SELECT 1 FROM user_likes ul
+                WHERE ul.liker_id = :requesterId AND ul.liked_id = u.id
+            )
+            AND (:gender = '' OR u.gender = :gender)
+            AND (:relationshipType = '' OR u.relationship_type = :relationshipType)
+            AND u.birth_date <= :bornOnOrBefore
+            AND u.birth_date > :bornAfter
 
             AND ST_Distance_Sphere(
                 u.location_point,
@@ -258,13 +342,23 @@ public interface UserRepository extends JpaRepository<User, Long> {
         @Param("requesterId") Long requesterId,
         @Param("latitude") double latitude,
         @Param("longitude") double longitude,
-        @Param("distance") double distance,
+        // Whole km. With an integer radius, "exact distance <= radius" (the WHERE clause) is the same test as
+        // "rounded-up distance <= radius", so membership agrees with the distance shown.
+        @Param("distance") int distance,
         @Param("minLatitude") double minLatitude,
         @Param("maxLatitude") double maxLatitude,
         @Param("minLongitude") double minLongitude,
         @Param("maxLongitude") double maxLongitude,
         @Param("crossesAntimeridian") boolean crossesAntimeridian,
         @Param("allLongitudes") boolean allLongitudes,
+        // F10 filters: '' for any gender or relationship type; birth-date bounds (sentinels when unbounded).
+        @Param("gender") String gender,
+        @Param("relationshipType") String relationshipType,
+        @Param("bornOnOrBefore") java.time.LocalDate bornOnOrBefore,
+        @Param("bornAfter") java.time.LocalDate bornAfter,
         Pageable pageable
     );
+
+    /** PasswordMigrationConfig (F12): only rows that do not look like a BCrypt hash. */
+    java.util.List<com.datingapp.backend.model.User> findByPasswordNotLike(String pattern);
 }

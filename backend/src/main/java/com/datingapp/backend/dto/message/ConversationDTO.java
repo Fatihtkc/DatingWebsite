@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.Message;
+package com.datingapp.backend.dto.message;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

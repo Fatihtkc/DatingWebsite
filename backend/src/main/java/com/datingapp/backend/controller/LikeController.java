@@ -1,6 +1,6 @@
 package com.datingapp.backend.controller;
 
-import com.datingapp.backend.dto.Like.UserLikeDTO;
+import com.datingapp.backend.dto.like.UserLikeDTO;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.service.LikeService;
 import com.datingapp.backend.mapper.UserLikeMapper;

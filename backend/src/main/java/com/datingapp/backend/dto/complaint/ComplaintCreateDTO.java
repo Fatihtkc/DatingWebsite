@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.Complaint;
+package com.datingapp.backend.dto.complaint;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;

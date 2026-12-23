@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.Notification;
+package com.datingapp.backend.dto.notification;
 
 import java.time.LocalDateTime;
 import lombok.Data;

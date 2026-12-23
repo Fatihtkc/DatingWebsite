@@ -1,9 +1,9 @@
 package com.datingapp.backend.websocket;
 
+import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.repository.ConversationRepository;
 import com.datingapp.backend.security.CustomUserDetails;
-import com.datingapp.backend.security.JwtUtil;
-import com.datingapp.backend.service.impl.CustomUserDetailsServiceImpl;
+import com.datingapp.backend.security.AccessTokenAuthenticator;
 
 import lombok.RequiredArgsConstructor;
 
@@ -20,7 +20,6 @@ import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 
@@ -29,11 +28,12 @@ import org.springframework.stereotype.Component;
 public class StompAuthChannelInterceptor implements ChannelInterceptor {
 
     private static final Pattern CONVERSATION_TOPIC = Pattern.compile("^/topic/conversations/(\\d+)$");
+    /** F8: a member's own send errors (WebSocketMessageController); the broker resolves it per session. */
+    public static final String ERROR_QUEUE = "/user/queue/errors";
 
-    private final JwtUtil jwtUtil;
-    private final CustomUserDetailsServiceImpl userDetailsService;
+    private final AccessTokenAuthenticator accessTokenAuthenticator;
     private final ConversationRepository conversationRepository;
-    private final WebSocketRateLimiter webSocketRateLimiter;
+    private final ChatSessionLiveness liveness;
 
     @Override
     public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel){
@@ -70,20 +70,34 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
 
         String token = authHeader.substring(7);
 
-        if (!jwtUtil.validateJwtToken(token)){
-            throw new IllegalArgumentException("Invalid or expired token.");
-        }
+        // Same rules as the HTTP filter: own table, same e-mail, same token version, not banned.
+        CustomUserDetails userDetails = accessTokenAuthenticator.authenticate(token)
+            .orElseThrow(() -> new IllegalArgumentException("Invalid or expired token."));
 
-        String username = jwtUtil.getUsernameFromJwtToken(token);
-
-        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-        if(!userDetails.isAccountNonLocked()){
-            throw new IllegalArgumentException("Account is locked.");
+        // Chat is for members only. Ids repeat across the account tables, so a moderator or manager whose id equals
+        // a member's would otherwise pass the membership checks below as that member.
+        if (userDetails.getRole() != Role.USER){
+            throw new AccessDeniedException("Chat is for members only.");
         }
 
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken( userDetails, null, userDetails.getAuthorities());
 
         accessor.setUser(authentication);
+        liveness.opened(accessor.getSessionId(), userDetails);
+    }
+
+    /**
+     * Audit 2026-12-22: the token was checked only at CONNECT, so a socket opened before a password change, reset,
+     * ban or e-mail change kept acting as the member. Every SUBSCRIBE and SEND checks the account again; a refusal
+     * is an ERROR frame, and the server closes the connection after it (the client reconnects with a fresh token,
+     * which a revoked session cannot get).
+     */
+    private CustomUserDetails requireLiveSession(StompHeaderAccessor accessor){
+        CustomUserDetails principal = (CustomUserDetails) ((Authentication) accessor.getUser()).getPrincipal();
+        if (!liveness.isLive(accessor.getSessionId(), principal)){
+            throw new AccessDeniedException("This session has ended. Please sign in again.");
+        }
+        return principal;
     }
 
     private void authorizeSubscription(StompHeaderAccessor accessor){
@@ -98,6 +112,10 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
             throw new IllegalArgumentException("Subscription destination is required.");
         }
 
+        if (ERROR_QUEUE.equals(destination)){
+            return;
+        }
+
         Matcher matcher = CONVERSATION_TOPIC.matcher(destination);
 
         if(!matcher.matches()){
@@ -106,11 +124,10 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
 
         Long conversationId = Long.valueOf(matcher.group(1));
 
-        Authentication authentication = (Authentication) accessor.getUser();
+        CustomUserDetails principal = requireLiveSession(accessor);
 
-        CustomUserDetails principal = (CustomUserDetails) authentication.getPrincipal();
-
-        boolean isMember = conversationRepository.existsByIdAndUserId(conversationId, principal.getId());
+        // Phase 9: a member, and no block between the two (an unmatched member may still listen: read-only).
+        boolean isMember = conversationRepository.existsAccessibleByIdAndUserId(conversationId, principal.getId());
 
         if(!isMember){
             throw new IllegalArgumentException("You are not a member of this conversation.");
@@ -129,12 +146,8 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
             throw new IllegalArgumentException("Invalid message destination.");
         }
 
-        Authentication authentication = (Authentication) accessor.getUser();
+        requireLiveSession(accessor);
 
-        CustomUserDetails principal = (CustomUserDetails) authentication.getPrincipal();
-
-        if (!webSocketRateLimiter.isAllowed(principal.getId())){
-            throw new IllegalArgumentException("Too many messages. Please try again later.");
-        }
+        // The per-member message limit is applied in WebSocketMessageController (answered on the error queue).
     }
 }

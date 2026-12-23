@@ -43,4 +43,15 @@ public class Manager {
 
     @JsonIgnore
     private String password;
+
+    /**
+     * Bumped whenever every access token of this account must stop working at once (password change or reset,
+     * ban, e-mail change). Access tokens carry the value they were issued with (claim "ver").
+     */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
+    public void incrementTokenVersion(){
+        tokenVersion++;
+    }
 }

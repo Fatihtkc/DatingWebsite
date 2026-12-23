@@ -1,7 +1,7 @@
 package com.datingapp.backend.controller;
 
-import com.datingapp.backend.dto.User.UserBlockDTO;
-import com.datingapp.backend.dto.User.UserProfileDTO;
+import com.datingapp.backend.dto.user.UserBlockDTO;
+import com.datingapp.backend.dto.user.PublicProfileDTO;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.service.UserBlockService;
 
@@ -43,7 +43,7 @@ public class UserBlockController {
 
     @GetMapping
     @PreAuthorize("isAuthenticated() and hasRole('USER')")
-    public ResponseEntity<Page<UserProfileDTO>> getBlockedUsers(@AuthenticationPrincipal CustomUserDetails principal, @PageableDefault(page = 0, size = 20) Pageable pageable){
+    public ResponseEntity<Page<PublicProfileDTO>> getBlockedUsers(@AuthenticationPrincipal CustomUserDetails principal, @PageableDefault(page = 0, size = 20) Pageable pageable){
 
         return ResponseEntity.ok(blockService.getBlockedUsers(principal.getId(), pageable));
     }

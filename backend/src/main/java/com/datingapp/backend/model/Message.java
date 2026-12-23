@@ -31,7 +31,7 @@ public class Message {
     @JoinColumn(name = "sender_id", nullable = false)
     private User sender;
     
-    @Column(nullable = false)
+    @Column(nullable = false, length = 2000)
     private String content;
 
     @Column(nullable = false)
@@ -42,4 +42,20 @@ public class Message {
 
     @Column(nullable = false)
     private Boolean isRead = false;
+
+    /** V9: the stored upload of a photo message (server-written only); null for text and for older messages. */
+    @Column(name = "image_url", length = 255, unique = true)
+    private String imageUrl;
+
+    /** V15: when the sender last edited the text; null when never edited. */
+    @Column(name = "edited_at")
+    private LocalDateTime editedAt;
+
+    /** V15: soft delete. Set together with an emptied content and no image URL; the row keeps its place. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    public boolean isDeleted(){
+        return deletedAt != null;
+    }
 }

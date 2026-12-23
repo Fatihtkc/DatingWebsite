@@ -1,31 +1,18 @@
 package com.datingapp.backend.websocket;
 
-import org.springframework.stereotype.Component;
+/**
+ * Which members have an open chat connection (used to decide whether a message also needs a push).
+ * <ul>
+ *   <li>{@link InMemoryPresenceRegistry} (default): this instance's sessions only.</li>
+ *   <li>{@link RedisPresenceRegistry} ({@code app.rate-limit.store=redis}, S7/F8): every instance's sessions, in a
+ *       shared Redis, each entry with a lease that its instance renews, so a crashed instance's sessions expire.</li>
+ * </ul>
+ */
+public interface WebSocketPresenceRegistry {
 
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArraySet;
+    void userConnected(Long userId, String sessionId);
 
-@Component
-public class WebSocketPresenceRegistry {
+    void userDisconnected(Long userId, String sessionId);
 
-    private final ConcurrentHashMap<Long, Set<String>> onlineUsers = new ConcurrentHashMap<>();
-
-    public void userConnected(Long userId, String sessionId){
-        onlineUsers.computeIfAbsent(userId, k -> new CopyOnWriteArraySet<>()).add(sessionId);
-    }
-
-    public void userDisconnected(Long userId, String sessionId){
-        Set<String> sessions = onlineUsers.get(userId);
-        if (sessions != null){
-            sessions.remove(sessionId);
-            if (sessions.isEmpty()){
-                onlineUsers.remove(userId);
-            }
-        }
-    }
-
-    public boolean isOnline(Long userId){
-        return onlineUsers.containsKey(userId);
-    }
+    boolean isOnline(Long userId);
 }

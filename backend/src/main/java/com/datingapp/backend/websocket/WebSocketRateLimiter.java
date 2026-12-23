@@ -1,55 +1,32 @@
 package com.datingapp.backend.websocket;
 
-import org.springframework.stereotype.Component;
+import com.datingapp.backend.security.ratelimit.RateLimitStore;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.BucketConfiguration;
 
 import java.time.Duration;
-import java.time.Instant;
 
+import org.springframework.stereotype.Component;
+
+/** Chat messages: at most 20 per 10 seconds per member, counted in the shared {@link RateLimitStore} (S7). */
 @Component
 public class WebSocketRateLimiter{
 
     private static final int MAX_MESSAGES = 20;
-    private static final long WINDOW_SECONDS = 10;
+    private static final Duration WINDOW = Duration.ofSeconds(10);
 
-    private final Cache<Long, UserRateLimit> limits =
-            Caffeine.newBuilder().expireAfterAccess(Duration.ofMinutes(1)).maximumSize(100_000).build();
+    private static final BucketConfiguration LIMIT = BucketConfiguration.builder()
+        .addLimit(Bandwidth.builder().capacity(MAX_MESSAGES).refillIntervally(MAX_MESSAGES, WINDOW).build())
+        .build();
 
-    public boolean isAllowed(Long userId){
+    private final RateLimitStore store;
 
-        Instant now = Instant.now();
-
-        UserRateLimit limit = limits.get(userId, id -> new UserRateLimit(now, 0));
-
-        synchronized (limit){
-
-            long elapsed = now.getEpochSecond() - limit.windowStart.getEpochSecond();
-
-            if (elapsed >= WINDOW_SECONDS){
-                limit.windowStart = now;
-                limit.messageCount = 0;
-            }
-
-            if (limit.messageCount >= MAX_MESSAGES){
-                return false;
-            }
-
-            limit.messageCount++;
-
-            return true;
-        }
+    public WebSocketRateLimiter(RateLimitStore store){
+        this.store = store;
     }
 
-    private static class UserRateLimit{
-
-        private Instant windowStart;
-        private int messageCount;
-
-        public UserRateLimit(Instant windowStart, int messageCount){
-            this.windowStart = windowStart;
-            this.messageCount = messageCount;
-        }
+    public boolean isAllowed(Long userId){
+        return store.tryConsume("chat-send:" + userId, LIMIT);
     }
 }

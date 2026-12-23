@@ -2,6 +2,7 @@ package com.datingapp.backend.service.impl;
 
 import com.datingapp.backend.service.NotificationService;
 import com.datingapp.backend.service.PushNotificationService;
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.Message;
@@ -29,6 +30,12 @@ public class PushNotificationServiceImpl implements PushNotificationService {
             return;
         }
 
+        // Firebase is not initialised when app.firebase.enabled=false (see FirebaseConfig).
+        if(FirebaseApp.getApps().isEmpty()){
+            log.debug("Firebase is disabled; skipping push notification for user {}", userId);
+            return;
+        }
+
         Message message = Message.builder()
             .setToken(fcmToken)
             .setNotification(Notification.builder().setTitle(title).setBody(body).build())
@@ -40,7 +47,7 @@ public class PushNotificationServiceImpl implements PushNotificationService {
         } catch (FirebaseMessagingException e){
             if(isInvalidToken(e)){
 
-                notificationService.clearFcmToken(userId);
+                notificationService.clearFcmToken(userId, fcmToken);
 
                 log.warn("Removed invalid FCM token for user {}",userId);
 
@@ -51,6 +58,30 @@ public class PushNotificationServiceImpl implements PushNotificationService {
         }
     }
     
+    @Override
+    public boolean sendDeviceChallenge(String fcmToken, String code){
+
+        if(FirebaseApp.getApps().isEmpty()){
+            return false;
+        }
+
+        // Data only: the service worker hands the code to the open SoulM tab (public/firebase-messaging-sw.js).
+        Message message = Message.builder()
+            .setToken(fcmToken)
+            .putData("type", "DEVICE_CHALLENGE")
+            .putData("code", code)
+            .build();
+
+        try {
+            FirebaseMessaging.getInstance().send(message);
+            return true;
+        } catch (FirebaseMessagingException e){
+            // Neither the token nor the code is logged.
+            log.warn("Device challenge could not be sent: {}", e.getMessagingErrorCode());
+            return false;
+        }
+    }
+
     private boolean isInvalidToken(FirebaseMessagingException e){
         MessagingErrorCode code = e.getMessagingErrorCode();
 

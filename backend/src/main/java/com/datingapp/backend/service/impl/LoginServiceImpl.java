@@ -21,8 +21,10 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.Optional;
 
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.BadCredentialsException;
+import com.datingapp.backend.exception.AccountBannedException;
+import com.datingapp.backend.security.EmailNormalizer;
+import java.util.UUID;
+import com.datingapp.backend.exception.InvalidCredentialsException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -37,69 +39,72 @@ public class LoginServiceImpl implements LoginService {
     private final RefreshTokenService refreshTokenService;
     private final JwtUtil jwtUtil;
 
-    private record LoginUser(Long id, String username, String password, Role role, boolean banned){}
+    private record LoginUser(Long id, String username, String email, String password, Role role, boolean banned, int tokenVersion){}
+
+    private volatile String dummyHash;
 
     @Override
     public JwtResponseDTO login(LoginRequestDTO loginRequest, String ip){
 
-        String email = loginRequest.getEmail();
+        // Normalised once: the lookup, the lockout key and the tokens all use the same form (Phase 6b).
+        String email = EmailNormalizer.normalize(loginRequest.getEmail());
 
         if(loginAttemptService.isLocked(email, ip)){
             throw new TooManyLoginAttemptsException("Too many failed attempts. Please try again later.");
         }
 
-        LoginUser loginUser = findLoginUser(email);
+        Optional<LoginUser> found = findLoginUser(email);
 
-        if(!passwordUtil.checkPassword(loginRequest.getPassword(), loginUser.password())){
+        // S9: the same work and the same bookkeeping whether or not the account exists. An unknown e-mail is
+        // checked against a dummy BCrypt hash of the same cost, and its failure is recorded, so neither the
+        // response time nor the lockout (429 after 5 failures) tells whether the address has an account.
+        String hash = found.map(LoginUser::password).orElseGet(this::dummyHash);
+        boolean passwordMatches = passwordUtil.checkPassword(loginRequest.getPassword(), hash);
+
+        if(found.isEmpty() || !passwordMatches){
 
             loginAttemptService.recordAttempt(email, ip, false);
 
-            throw new BadCredentialsException("Invalid email or password");
+            throw new InvalidCredentialsException();
         }
 
+        LoginUser loginUser = found.get();
+
         if(loginUser.banned())
-            throw new AccessDeniedException("Account is banned.");
+            throw new AccountBannedException();
 
         loginAttemptService.recordAttempt(email, ip, true);
 
-        CustomUserDetails userDetails = new CustomUserDetails(loginUser.id(), email, loginUser.password(), loginUser.role(), loginUser.banned());
+        CustomUserDetails userDetails = new CustomUserDetails(loginUser.id(), loginUser.email(), loginUser.password(), loginUser.role(), loginUser.banned(), loginUser.tokenVersion());
 
         String jwt = jwtUtil.generateJwtToken(userDetails);
-        String refreshToken = refreshTokenService.create(userDetails.getUsername());
+        String refreshToken = refreshTokenService.create(userDetails);
 
         return new JwtResponseDTO(loginUser.id(), loginUser.username(), jwt, refreshToken, loginUser.role());
     }
 
-    private LoginUser findLoginUser(String email){
-
-        return userRepository.findByEmail(email)
-                .map(user -> new LoginUser(user.getId(), user.getUsername(), user.getPassword(), Role.USER, user.isBanned()))
-                .orElseGet(() -> moderatorRepository.findByEmail(email)
-                                .map(moderator -> new LoginUser(
-                                        moderator.getId(),
-                                        moderator.getEmail(),
-                                        moderator.getPassword(),
-                                        Role.MODERATOR,
-                                        false
-                                )).orElseGet(() -> managerRepository.findByEmail(email)
-                                                .map(manager -> new LoginUser(
-                                                        manager.getId(),
-                                                        manager.getEmail(),
-                                                        manager.getPassword(),
-                                                        Role.MANAGER,
-                                                        false
-                                                )).orElseThrow(() ->new BadCredentialsException("Invalid email or password")
-                                )
-                ));
+    /**
+     * A BCrypt hash of a random secret, made once with the same encoder (and cost) as real passwords. Nothing can
+     * match it; checking against it only costs the same time as checking a real password.
+     */
+    private String dummyHash(){
+        String hash = dummyHash;
+        if(hash == null){
+            hash = passwordUtil.encodePassword(UUID.randomUUID().toString());
+            dummyHash = hash;
+        }
+        return hash;
     }
 
-    @Override
-    public User registerUser(String email, String rawPassword){
-        String encodedPassword = passwordUtil.encodePassword(rawPassword);
-        User user = new User();
-        user.setEmail(email);
-        user.setPassword(encodedPassword);
-        return userRepository.save(user);
+    private Optional<LoginUser> findLoginUser(String email){
+
+        // The stored e-mail (not the typed one) goes into the tokens: token checks compare it exactly.
+        return userRepository.findByEmail(email)
+                .map(user -> new LoginUser(user.getId(), user.getUsername(), user.getEmail(), user.getPassword(), Role.USER, user.isBanned(), user.getTokenVersion()))
+                .or(() -> moderatorRepository.findByEmail(email)
+                        .map(m -> new LoginUser(m.getId(), m.getEmail(), m.getEmail(), m.getPassword(), Role.MODERATOR, false, m.getTokenVersion())))
+                .or(() -> managerRepository.findByEmail(email)
+                        .map(m -> new LoginUser(m.getId(), m.getEmail(), m.getEmail(), m.getPassword(), Role.MANAGER, false, m.getTokenVersion())));
     }
 
     @Override

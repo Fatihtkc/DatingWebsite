@@ -1,6 +1,6 @@
 package com.datingapp.backend.controller;
 
-import com.datingapp.backend.dto.Match.MatchDTO;
+import com.datingapp.backend.dto.match.MatchDTO;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.service.MatchService;
 

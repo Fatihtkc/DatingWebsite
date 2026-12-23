@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.datingapp.backend.dto.Message.ConversationDTO;
+import com.datingapp.backend.dto.message.ConversationDTO;
 import com.datingapp.backend.exception.UserNotFoundException;
 import com.datingapp.backend.mapper.ConversationMapper;
 import com.datingapp.backend.model.Conversation;

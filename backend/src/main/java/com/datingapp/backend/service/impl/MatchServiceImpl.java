@@ -1,6 +1,6 @@
 package com.datingapp.backend.service.impl;
 
-import com.datingapp.backend.dto.Match.MatchDTO;
+import com.datingapp.backend.dto.match.MatchDTO;
 import com.datingapp.backend.exception.ConflictException;
 import com.datingapp.backend.mapper.MatchMapper;
 import com.datingapp.backend.model.Match;
@@ -11,6 +11,7 @@ import com.datingapp.backend.repository.MatchRepository;
 import com.datingapp.backend.repository.UserLikeRepository;
 import com.datingapp.backend.service.MatchCreationService;
 import com.datingapp.backend.service.MatchService;
+import com.datingapp.backend.service.MemberVisibilityService;
 import com.datingapp.backend.service.UserImageService;
 
 import org.springframework.transaction.annotation.Transactional;
@@ -35,13 +36,15 @@ public class MatchServiceImpl implements MatchService {
     private final MatchMapper matchMapper;
     private final UserImageService userImageService;
     private final MatchCreationService matchCreationService;
+    private final MemberVisibilityService memberVisibilityService;
 
 
     @Override
     @Transactional(readOnly = true)
     public Page<MatchDTO> getMatchesForUser(Long userId, Pageable pageable){
 
-        Page<Match> matches = matchRepository.findByUserId(userId, pageable);
+        // Phase 6a: matches with someone since banned or unapproved are hidden, not deleted.
+        Page<Match> matches = matchRepository.findVisibleByUserId(userId, pageable);
 
         List<User> users = matches.getContent().stream()
                 .flatMap(match -> java.util.stream.Stream.of(match.getUser1(),match.getUser2()))
@@ -65,11 +68,17 @@ public class MatchServiceImpl implements MatchService {
     @Override
     public void deleteMatch(Long matchId, Long userId){
 
-        int deleted = matchRepository.deleteByIdAndUserParticipation(matchId, userId);
+        Match match = matchRepository.findById(matchId)
+            .filter(found -> found.getUser1().getId().equals(userId) || found.getUser2().getId().equals(userId))
+            .orElseThrow(() -> new AccessDeniedException("You cannot delete this match."));
 
-        if (deleted == 0){ 
-            throw new AccessDeniedException("You cannot delete this match.");
-        }
+        Long user1Id = match.getUser1().getId();
+        Long user2Id = match.getUser2().getId();
+
+        // Phase 9 (root F7): an unmatch also removes both likes, so a later POST /api/matches cannot bring the match
+        // back. The conversation stays, read-only: sending needs a match (MessageServiceImpl.saveMessage).
+        matchRepository.deleteBetween(user1Id, user2Id);
+        likeRepository.deleteBetween(user1Id, user2Id);
     }
 
     @Override
@@ -79,6 +88,9 @@ public class MatchServiceImpl implements MatchService {
         if(userId1 == null || userId2 == null || userId1.equals(userId2)){
             throw new IllegalArgumentException("Invalid user IDs.");
         }
+
+        // Phase 6a: likes made before a ban or a block must not turn into a match. userId1 is the caller.
+        memberVisibilityService.requireVisible(userId2, userId1);
 
         UserLike like1 = likeRepository.findByLikerIdAndLikedId(userId1, userId2).orElseThrow(() -> new ConflictException("User1 hasn't liked User2"));
         UserLike like2 = likeRepository.findByLikerIdAndLikedId(userId2, userId1).orElseThrow(() -> new ConflictException("User2 hasn't liked User1"));

@@ -1,17 +1,19 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.model.RefreshToken;
 import com.datingapp.backend.repository.RefreshTokenRepository;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.security.JwtUtil;
+import com.datingapp.backend.service.CustomUserDetailsService;
 import com.datingapp.backend.service.RefreshTokenService;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.userdetails.UserDetails;
+import com.datingapp.backend.exception.InvalidRefreshTokenException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,8 +24,10 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenServiceImpl implements RefreshTokenService {
@@ -32,48 +36,79 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     private final RefreshTokenRepository repository;
     private final JwtUtil jwtUtil;
-    private final CustomUserDetailsServiceImpl userDetailsService;
+    private final CustomUserDetailsService userDetailsService;
 
     @Value("${jwt.refresh-token-ttl}")
     private Duration refreshTokenTtl;
 
     @Override
     @Transactional
-    public String create(String subject){
-        return issue(subject, UUID.randomUUID().toString());
+    public String create(CustomUserDetails account){
+        return issue(account, UUID.randomUUID().toString());
     }
 
     @Override
-    @Transactional(noRollbackFor = BadCredentialsException.class)
+    // noRollbackFor is essential: the family revocations below must be committed even though the call fails.
+    // Every failure throws the same InvalidRefreshTokenException (one code, one message); the reason is only logged.
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public AuthTokens refresh(String rawToken){
 
-        RefreshToken stored = repository.findByTokenHash(hash(rawToken))
-                .orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
+        // Locked for the rest of the transaction: two concurrent refreshes with one token cannot both rotate it.
+        RefreshToken stored = repository.findByTokenHashForUpdate(hash(rawToken))
+                .orElseThrow(() -> rejected("unknown token", null));
 
         if(stored.isRevoked()){
             repository.revokeFamily(stored.getFamilyId());
-            throw new BadCredentialsException("Refresh token reuse detected");
+            throw rejected("reuse of a revoked token, family revoked", stored);
         }
 
         if(stored.getExpiryDate().isBefore(LocalDateTime.now())){
-            throw new BadCredentialsException("Refresh token expired");
+            throw rejected("expired token", stored);
         }
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername(stored.getSubject());
-
-        if(!userDetails.isAccountNonLocked()){
+        if(stored.getAccountType() == null || stored.getAccountId() == null){
+            // Issued before Phase 5 (V3 revoked these; this is a second line of defence).
             repository.revokeFamily(stored.getFamilyId());
-            throw new BadCredentialsException("Account is locked");
+            throw rejected("token not bound to an account, family revoked", stored);
+        }
+
+        // Exactly the account the token was issued to, from its own table: never "the first table with this e-mail".
+        Optional<CustomUserDetails> found = userDetailsService.loadAccount(stored.getAccountType(), stored.getAccountId());
+
+        if(found.isEmpty()){
+            repository.revokeFamily(stored.getFamilyId());
+            throw rejected("account no longer exists, family revoked", stored);
+        }
+
+        CustomUserDetails account = found.get();
+
+        if(!stored.getSubject().equals(account.getEmail())){
+            repository.revokeFamily(stored.getFamilyId());
+            throw rejected("account e-mail changed, family revoked", stored);
+        }
+
+        if(!account.isAccountNonLocked()){
+            repository.revokeFamily(stored.getFamilyId());
+            throw rejected("account locked, family revoked", stored);
         }
 
         stored.setRevoked(true);
         repository.save(stored);
 
-        String newRefresh = issue(stored.getSubject(), stored.getFamilyId());
-        String newAccess = jwtUtil.generateJwtToken(userDetails);
+        String newRefresh = issue(account, stored.getFamilyId());
+        String newAccess = jwtUtil.generateJwtToken(account);
 
-        CustomUserDetails cud = (CustomUserDetails) userDetails;
-        return new AuthTokens(cud.getId(), cud.getUsername(), newAccess, newRefresh, cud.getRole());
+        return new AuthTokens(account.getId(), account.getUsername(), newAccess, newRefresh, account.getRole());
+    }
+
+    /** Logs why a refresh was refused (token id and family only, never the token, its hash or the e-mail). */
+    private static InvalidRefreshTokenException rejected(String reason, RefreshToken stored){
+        if(stored == null){
+            log.info("Refresh refused: {}", reason);
+        } else {
+            log.info("Refresh refused: {} (token id {}, family {})", reason, stored.getId(), stored.getFamilyId());
+        }
+        return new InvalidRefreshTokenException();
     }
 
     @Override
@@ -84,8 +119,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     @Override
     @Transactional
-    public void revokeAll(String subject){
-        repository.revokeAllBySubject(subject);
+    public void revokeAllForAccount(Role accountType, Long accountId){
+        repository.revokeAllForAccount(accountType, accountId);
     }
 
     @Scheduled(cron = "0 0 3 * * *")
@@ -94,14 +129,16 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         repository.deleteExpired(LocalDateTime.now());
     }
 
-    private String issue(String subject, String familyId){
+    private String issue(CustomUserDetails account, String familyId){
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 
         RefreshToken rt = new RefreshToken();
         rt.setTokenHash(hash(raw));
-        rt.setSubject(subject);
+        rt.setSubject(account.getEmail());
+        rt.setAccountType(account.getRole());
+        rt.setAccountId(account.getId());
         rt.setFamilyId(familyId);
         rt.setExpiryDate(LocalDateTime.now().plus(refreshTokenTtl));
         repository.save(rt);

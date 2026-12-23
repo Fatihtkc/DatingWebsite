@@ -1,11 +1,11 @@
 package com.datingapp.backend.service;
 
 import com.datingapp.backend.dto.PasswordChangeRequestDTO;
-import com.datingapp.backend.dto.Manager.ManagerCreateDTO;
-import com.datingapp.backend.dto.Manager.ManagerUpdateDTO;
-import com.datingapp.backend.dto.Moderator.ModeratorCreateDTO;
-import com.datingapp.backend.dto.Moderator.ModeratorUpdateDTO;
-import com.datingapp.backend.dto.User.UserAdminDTO;
+import com.datingapp.backend.dto.manager.ManagerCreateDTO;
+import com.datingapp.backend.dto.manager.ManagerUpdateDTO;
+import com.datingapp.backend.dto.moderator.ModeratorCreateDTO;
+import com.datingapp.backend.dto.moderator.ModeratorUpdateDTO;
+import com.datingapp.backend.dto.user.UserAdminDTO;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

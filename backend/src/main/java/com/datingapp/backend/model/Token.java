@@ -19,9 +19,18 @@ public class Token {
     @Id
     private String hashToken;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(nullable = false)
+    /** The member, for a member's token (keeps V2's ON DELETE CASCADE); null for a staff account's token (V11). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
     private User user;
+
+    /** V11 (F12): which account the token resets: its table and the id in it (ids repeat across the tables). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type", nullable = false)
+    private com.datingapp.backend.enums.Role accountType;
+
+    @Column(name = "account_id", nullable = false)
+    private Long accountId;
 
     @Enumerated(EnumType.STRING)
     private TokenType type;

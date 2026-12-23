@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.User;
+package com.datingapp.backend.dto.user;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,7 +13,6 @@ import com.datingapp.backend.enums.Smoking;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 
@@ -30,6 +29,8 @@ public class UserUpdateDTO {
     @Size(min = 2, max = 50)
     private String lastName;
 
+    // Cannot be changed after signup (Phase 6a): send the stored value back, or leave it out; any other value is
+    // refused with 400 VALIDATION_FAILED on birthDate.
     @Past
     private LocalDate birthDate;
 
@@ -70,13 +71,5 @@ public class UserUpdateDTO {
     
     private Diet diet;
 
-    @NotNull
-    @DecimalMin("-90.0")
-    @DecimalMax("90.0")
-    private Double latitude;
-
-    @NotNull
-    @DecimalMin("-180.0")
-    @DecimalMax("180.0")
-    private Double longitude;
+    // No latitude/longitude: the location changes only through PUT /api/users/me/location (rate limited).
 }

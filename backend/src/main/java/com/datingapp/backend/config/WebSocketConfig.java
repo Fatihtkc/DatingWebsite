@@ -1,5 +1,6 @@
 package com.datingapp.backend.config;
 
+import com.datingapp.backend.websocket.ChatOutboundLivenessInterceptor;
 import com.datingapp.backend.websocket.StompAuthChannelInterceptor;
 
 import lombok.RequiredArgsConstructor;
@@ -18,14 +19,18 @@ import org.springframework.web.socket.config.annotation.WebSocketTransportRegist
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final StompAuthChannelInterceptor authInterceptor;
+    private final ChatOutboundLivenessInterceptor outboundLivenessInterceptor;
 
     @Value("${app.cors.allowed-origins}")
     private String allowedOrigin;
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config){
-        config.enableSimpleBroker("/topic");
+        // /topic/conversations/{id}: messages and notices; /queue/errors: each sender's own send failures (F8),
+        // reached only as /user/queue/errors (StompAuthChannelInterceptor refuses every other subscription).
+        config.enableSimpleBroker("/topic", "/queue");
         config.setApplicationDestinationPrefixes("/app");
+        config.setUserDestinationPrefix("/user");
     }
 
     @Override
@@ -36,6 +41,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration){
         registration.interceptors(authInterceptor);
+    }
+
+    /** Frames stop reaching a session whose account no longer accepts its token (ChatSessionLiveness). */
+    @Override
+    public void configureClientOutboundChannel(ChannelRegistration registration){
+        registration.interceptors(outboundLivenessInterceptor);
     }
 
     @Override

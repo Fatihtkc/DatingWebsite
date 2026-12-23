@@ -1,4 +1,4 @@
-package com.datingapp.backend.dto.User;
+package com.datingapp.backend.dto.user;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -23,14 +23,16 @@ public class NearbyUserDTO {
     private String firstName;
     private String lastName;
 
-    private LocalDate birthDate;
+    /** Completed years (Phase 6a); the date of birth is never sent to other members. */
+    private Integer age;
     private Gender gender;
 
     private Double height;
     private BodyType bodyType;
 
     private String location;
-    private Double distance;
+    /** Whole kilometres, rounded up, at least 1. Never a finer value: see UserRepository.findUsersWithinDistance. */
+    private Integer distance;
 
     private RelationshipType relationshipType;
 

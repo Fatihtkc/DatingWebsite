@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.local
+*.log
+
+# E2E (Playwright): run state, reports and traces
+e2e/.run/
+playwright-report/
+test-results/

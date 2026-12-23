@@ -8,8 +8,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import com.datingapp.backend.dto.FcmTokenUpdateDTO;
-import com.datingapp.backend.dto.Notification.NotificationDTO;
-import com.datingapp.backend.dto.Notification.NotificationSettingsDTO;
+import com.datingapp.backend.dto.notification.NotificationDTO;
+import com.datingapp.backend.dto.notification.NotificationSettingsDTO;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.service.NotificationService;
 
@@ -28,9 +28,30 @@ public class NotificationController {
     @PreAuthorize("isAuthenticated() and hasRole('USER')")
     public ResponseEntity<Void> updateFcmToken(@AuthenticationPrincipal CustomUserDetails principal, @RequestBody @Valid FcmTokenUpdateDTO dto){
 
-        notificationService.updateFcmToken(principal.getId(), dto.getToken());
+        // V13: proof of possession, unless the token is already this member's (428 DEVICE_PROOF_REQUIRED otherwise).
+        notificationService.registerDevice(principal.getId(), dto.getToken(), dto.getProof());
 
         return ResponseEntity.ok().build();
+    }
+
+    /** V13: sends this browser a one-time code by push (202), to send back with PUT /fcm-token. 503 PUSH_UNAVAILABLE without push. */
+    @PostMapping("/fcm-token/challenge")
+    @PreAuthorize("isAuthenticated() and hasRole('USER')")
+    public ResponseEntity<Void> requestDeviceChallenge(@AuthenticationPrincipal CustomUserDetails principal, @RequestBody @Valid FcmTokenUpdateDTO dto){
+
+        notificationService.requestDeviceChallenge(principal.getId(), dto.getToken());
+
+        return ResponseEntity.accepted().build();
+    }
+
+    /** V12: removes this device from the caller's pushes (the browser calls it on log out). 204, also for an unknown token. */
+    @DeleteMapping("/fcm-token")
+    @PreAuthorize("isAuthenticated() and hasRole('USER')")
+    public ResponseEntity<Void> removeFcmToken(@AuthenticationPrincipal CustomUserDetails principal, @RequestBody @Valid FcmTokenUpdateDTO dto){
+
+        notificationService.removeFcmToken(principal.getId(), dto.getToken());
+
+        return ResponseEntity.noContent().build();
     }
 
 
@@ -57,6 +78,14 @@ public class NotificationController {
         notificationService.markAllAsRead(principal.getId());
 
         return ResponseEntity.ok().build();
+    }
+
+
+    @GetMapping("/settings")
+    @PreAuthorize("isAuthenticated() and hasRole('USER')")
+    public ResponseEntity<NotificationSettingsDTO> getSettings(@AuthenticationPrincipal CustomUserDetails principal){
+
+        return ResponseEntity.ok(notificationService.getSettings(principal.getId()));
     }
 
 

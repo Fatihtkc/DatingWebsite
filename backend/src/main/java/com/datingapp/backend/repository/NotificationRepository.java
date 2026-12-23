@@ -16,6 +16,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     long countByRecipientIdAndIsReadFalse(Long recipientId);
 
+    /** V15: the notification text of one message follows its edit or delete (it quotes the message). */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE Notification n SET n.body = :body WHERE n.type = com.datingapp.backend.enums.NotificationType.NEW_MESSAGE AND n.relatedEntityId = :messageId")
+    int updateMessageBody(@Param("messageId") Long messageId, @Param("body") String body);
+
     @Modifying
     @Query("UPDATE Notification n SET n.isRead = true WHERE n.recipient.id = :userId AND n.isRead = false")
     void markAllAsRead(@Param("userId") Long userId);

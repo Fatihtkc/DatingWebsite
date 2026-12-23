@@ -1,7 +1,7 @@
 package com.datingapp.backend.mapper;
 
-import com.datingapp.backend.dto.Manager.ManagerCreateDTO;
-import com.datingapp.backend.dto.Manager.ManagerUpdateDTO;
+import com.datingapp.backend.dto.manager.ManagerCreateDTO;
+import com.datingapp.backend.dto.manager.ManagerUpdateDTO;
 import com.datingapp.backend.model.Manager;
 
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,8 @@ public class ManagerMapper {
         dto.setEmail(manager.getEmail());
         dto.setStartDate(manager.getStartDate());
         dto.setPhone(manager.getPhone());
-        dto.setImageUrl(manager.getImageUrl());
+        // Only a stored upload is ever shown (S6, Phase 7); anything else, such as an old unrecognised URL, is null.
+        dto.setImageUrl(com.datingapp.backend.media.MediaUrls.isStoredUpload(manager.getImageUrl()) ? manager.getImageUrl() : null);
 
         return dto;
     }
@@ -36,7 +37,7 @@ public class ManagerMapper {
         manager.setBirthDate(dto.getBirthDate());
         manager.setStartDate(dto.getStartDate());
         manager.setPhone(dto.getPhone());
-        manager.setImageUrl(dto.getImageUrl());
+        // imageUrl is never taken from the client (S6): it changes only through a photo upload in ManagerServiceImpl.
 
         return manager;
     }
@@ -49,7 +50,7 @@ public class ManagerMapper {
         manager.setBirthDate(dto.getBirthDate());
         manager.setStartDate(dto.getStartDate());
         manager.setPhone(dto.getPhone());
-        manager.setImageUrl(dto.getImageUrl());
+        // imageUrl is never taken from the client (S6): it changes only through a photo upload in ManagerServiceImpl.
         
     }
 }

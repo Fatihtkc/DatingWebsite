@@ -1,6 +1,6 @@
 package com.datingapp.backend.controller;
 
-import com.datingapp.backend.dto.Stats.UserStatsDTO;
+import com.datingapp.backend.dto.stats.UserStatsDTO;
 import com.datingapp.backend.service.UserStatsService;
 
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,8 @@ public class UserStatsController{
     private final UserStatsService userStatsService;
 
     @GetMapping
-    @PreAuthorize("hasRole('MODERATOR')")
+    // F12: managers too (they had no way to see the figures).
+    @PreAuthorize("hasAnyRole('MODERATOR','MANAGER')")
     public ResponseEntity<UserStatsDTO> getStats(){
         return ResponseEntity.ok(userStatsService.getStats());
     }

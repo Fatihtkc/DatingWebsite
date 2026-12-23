@@ -1,5 +1,7 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.security.EmailNormalizer;
+
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -18,11 +20,8 @@ import com.datingapp.backend.service.EmailService;
 import com.datingapp.backend.service.OtpService;
 import com.datingapp.backend.service.TokenService;
 import com.datingapp.backend.service.VerificationService;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 
 import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -36,13 +35,18 @@ public class VerificationServiceImpl implements VerificationService {
     private final EmailVerificationRepository emailVerificationRepository;
 
 
-    private final Cache<String, Bucket> passwordResetBuckets = Caffeine.newBuilder().maximumSize(100_000).expireAfterAccess(Duration.ofMinutes(15)).build();
+    private final com.datingapp.backend.security.ratelimit.RateLimitStore rateLimitStore;
+
+    /** Reset links: 3 per 15 minutes per address, counted in the shared store (S7). */
+    static final io.github.bucket4j.BucketConfiguration RESET_REQUESTS = io.github.bucket4j.BucketConfiguration.builder()
+        .addLimit(Bandwidth.builder().capacity(3).refillGreedy(3, Duration.ofMinutes(15)).build())
+        .build();
 
 
     @Override
     public void sendVerificationCode(String email){
 
-        String normalizedEmail = email.trim().toLowerCase();
+        String normalizedEmail = EmailNormalizer.normalize(email);
 
         otpSendRateLimiter.checkAndRecord(normalizedEmail);
 
@@ -57,7 +61,7 @@ public class VerificationServiceImpl implements VerificationService {
     @Transactional
     public void verifyOtp(String email, String otp) {
 
-        String normalizedEmail = email.trim().toLowerCase(java.util.Locale.ROOT);
+        String normalizedEmail = EmailNormalizer.normalize(email);
 
         boolean valid = otpService.verifyOtp(normalizedEmail, otp);
 
@@ -79,22 +83,21 @@ public class VerificationServiceImpl implements VerificationService {
     @Override
     public void forgotPassword(String email){
 
-        String normalizedEmail = email.trim().toLowerCase();
+        String normalizedEmail = EmailNormalizer.normalize(email);
 
-        Bucket bucket = passwordResetBuckets.get(
-            normalizedEmail,
-            key -> Bucket.builder().addLimit(Bandwidth.builder().capacity(3).refillGreedy(3, Duration.ofMinutes(15)).build()).build()
-        );
-
-        if(!bucket.tryConsume(1)){
+        if(!rateLimitStore.tryConsume("password-reset:" + normalizedEmail, RESET_REQUESTS)){
             throw new TooManyRequestsException("Too many password reset requests. Please try again later.");
         }
 
         String token = UUID.randomUUID().toString();
 
-        tokenService.createPasswordResetToken(normalizedEmail,token, Duration.ofMinutes(15));
-
-        emailService.sendTokenEmail(normalizedEmail, token, Token.TokenType.PASSWORD_RESET);
+        // Phase 10 (found by SecurityMatrixIT): a link goes out only when a member with this address exists. It used
+        // to be mailed to any address typed in (with a token that was never stored), so the endpoint could send mail
+        // to anyone, and a mail failure answered 500. Sending is asynchronous, so the answer (always 200) takes the
+        // same time either way and says nothing about the address.
+        if(tokenService.createPasswordResetToken(normalizedEmail, token, Duration.ofMinutes(15))){
+            emailService.sendTokenEmail(normalizedEmail, token, Token.TokenType.PASSWORD_RESET);
+        }
     }
 
     @Override

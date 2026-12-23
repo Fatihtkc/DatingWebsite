@@ -1,6 +1,6 @@
 package com.datingapp.backend.mapper;
 
-import com.datingapp.backend.dto.Message.GetMessageDTO;
+import com.datingapp.backend.dto.message.GetMessageDTO;
 import com.datingapp.backend.model.Message;
 
 import lombok.RequiredArgsConstructor;
@@ -16,10 +16,13 @@ public class MessageMapper {
         dto.setId(message.getId());
         dto.setConversationId(message.getConversation().getId());
         dto.setSenderId(message.getSender().getId());
-        dto.setContent(message.getContent());
         dto.setSentAt(message.getSentAt());
-        dto.setIsImage(message.getIsImage());
         dto.setIsRead(message.getIsRead());
+        dto.setEditedAt(message.getEditedAt());
+        // V15: a deleted message carries nothing of what it said or showed.
+        dto.setDeleted(message.isDeleted());
+        dto.setContent(message.isDeleted() ? "" : message.getContent());
+        dto.setIsImage(!message.isDeleted() && Boolean.TRUE.equals(message.getIsImage()));
         return dto;
     }
 

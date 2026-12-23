@@ -1,7 +1,7 @@
 package com.datingapp.backend.mapper;
 
-import com.datingapp.backend.dto.Moderator.ModeratorCreateDTO;
-import com.datingapp.backend.dto.Moderator.ModeratorUpdateDTO;
+import com.datingapp.backend.dto.moderator.ModeratorCreateDTO;
+import com.datingapp.backend.dto.moderator.ModeratorUpdateDTO;
 import com.datingapp.backend.model.Moderator;
 
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,8 @@ public class ModeratorMapper {
         dto.setBirthDate(moderator.getBirthDate());
         dto.setStartDate(moderator.getStartDate());
         dto.setPhone(moderator.getPhone());
-        dto.setImageUrl(moderator.getImageUrl());
+        // Only a stored upload is ever shown (S6, Phase 7); anything else, such as an old unrecognised URL, is null.
+        dto.setImageUrl(com.datingapp.backend.media.MediaUrls.isStoredUpload(moderator.getImageUrl()) ? moderator.getImageUrl() : null);
 
         return dto;
     }
@@ -38,7 +39,7 @@ public class ModeratorMapper {
         moderator.setBirthDate(dto.getBirthDate());
         moderator.setStartDate(dto.getStartDate());
         moderator.setPhone(dto.getPhone());
-        moderator.setImageUrl(dto.getImageUrl());
+        // imageUrl is never taken from the client (S6): it changes only through a photo upload in ManagerServiceImpl.
 
         return moderator;
     }
@@ -51,7 +52,7 @@ public class ModeratorMapper {
         moderator.setBirthDate(dto.getBirthDate());
         moderator.setStartDate(dto.getStartDate());
         moderator.setPhone(dto.getPhone());
-        moderator.setImageUrl(dto.getImageUrl());
+        // imageUrl is never taken from the client (S6): it changes only through a photo upload in ManagerServiceImpl.
         
     }
 

@@ -1,6 +1,6 @@
 package com.datingapp.backend.service;
 
-import com.datingapp.backend.dto.Match.MatchDTO;
+import com.datingapp.backend.dto.match.MatchDTO;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
