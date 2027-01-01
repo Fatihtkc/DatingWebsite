@@ -139,7 +139,11 @@ echo "5. Git history: no secret value was ever committed in plain text"
 # The README's database setup lines are checked the same way. Only property names and counts are printed.
 SECRET_PROPS=(jwt.secret app.security.otp-secret spring.datasource.password spring.mail.password)
 allowed() { [[ -z "$1" || "$1" == \$\{* || "$1" == '***REMOVED***' ]]; }
-HISTORY="$(git log --all -p --format= -- '*.properties' '*.yml' '*.yaml' '*README*' 2>/dev/null | grep -E '^\+[^+]')"
+# The one allowlisted file (ALLOWLIST_RE above: the public test fixtures of the "test" profile) is left out here too.
+# Until 2027-01-01 it was not, so committing it (a2ef16d) made this step report its fixture values as 4 FAILs;
+# none of them equals a real secret (compared in memory, nothing printed). Exactly one path, no glob.
+ALLOWLIST_PATH='backend/src/test/resources/application-test.properties'
+HISTORY="$(git log --all -p --format= -- '*.properties' '*.yml' '*.yaml' '*README*' ":(exclude)$ALLOWLIST_PATH" 2>/dev/null | grep -E '^\+[^+]')"
 for prop in "${SECRET_PROPS[@]}"; do
   literal=0; total=0
   while IFS= read -r raw; do

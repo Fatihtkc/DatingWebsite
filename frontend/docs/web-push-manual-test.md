@@ -1,12 +1,13 @@
 # Web push: gerçek Firebase ve tarayıcıyla elle doğrulama
 
-> **Bu rehber otomatik testlerin yerine geçmez, onları tamamlar.** Otomatik testler (backend 214 unit, entegrasyon testleri; frontend 40 push testi; iki instance doğrulaması) Firebase'i ve tarayıcıyı **sahteyle** çalıştırır: gerçek FCM teslimatını, gerçek service worker'ı ve tarayıcı izin davranışını hiçbiri kanıtlamaz. Aşağıdaki adımlar yalnızca bunları kontrol eder; bir adımın geçmesi, ilgili otomatik testi gereksiz kılmaz.
+> **Bu rehber otomatik testlerin yerine geçmez, onları tamamlar.** Otomatik testler (2027-01-01 itibarıyla backend 264 unit/web ve 140 entegrasyon testi; frontend'de 7 dosyada 47 push testi; iki instance doğrulaması) Firebase'i ve tarayıcıyı **sahteyle** çalıştırır: gerçek FCM teslimatını, gerçek service worker'ı ve tarayıcı izin davranışını hiçbiri kanıtlamaz. Aşağıdaki adımlar yalnızca bunları kontrol eder; bir adımın geçmesi, ilgili otomatik testi gereksiz kılmaz.
 
 **Güncellemeler:**
 - **2026-11-27 (V12, çoklu cihaz):** üye başına birden çok cihaz (`push_devices`); çıkışta cihaz sunucudan hemen siliniyor (adım 3, 11, 16).
+- **2026-12-24 (bağımlılıklar):** frontend `firebase` 13.5.1 (Messaging'in çalışan kodu 13.4.0'dakiyle aynı; yalnızca sürüm metni değişti). Backend'in FCM'e bağlandığı istemci (`ApacheHttp2Transport`, httpclient5) 5.6.6'ya çıktı: Spring Boot'un dayattığı 5.5.2 başka bir alan adının sertifikasını kabul ediyordu. Bu adımlar o değişiklikten sonra da hiç çalıştırılmadı; ilk gerçek deneme ikisini birlikte doğrular.
 - **2026-11-28 (V13, cihaz sahipliği kanıtı):** bir token bir hesaba ancak tarayıcı, sunucunun o token'a **push ile gönderdiği tek kullanımlık kodu** geri gösterirse bağlanıyor (adım 3, 4 ve yeni 17–18). Ortamı bu sürümle başlatın: `powershell -ExecutionPolicy Bypass -File e2e/stack/stack.ps1 up -Build -Push`.
 
-## Henüz gerçek ortamda doğrulanmamış davranışlar (2026-11-28)
+## Henüz gerçek ortamda doğrulanmamış davranışlar (2027-01-01 itibarıyla hâlâ geçerli)
 
 Hepsi yalnızca sahte Firebase ile test edildi:
 
@@ -19,7 +20,7 @@ Hepsi yalnızca sahte Firebase ile test edildi:
 7. Birden çok cihazın aynı anda bildirim alması (adım 16).
 8. Paylaşılan bir tarayıcının kanıtla bir hesaptan diğerine geçmesi, gerçek FCM ile (adım 17).
 
-Bu liste, birim testlerinin (sahte Firebase, jsdom) **doğrulayamadığı** davranışları gerçek FCM ve gerçek tarayıcıyla kontrol etmek içindir. Durum (2026-11-26): **hiçbir adım henüz gerçek ortamda çalıştırılmadı.** Her adımın sonucunu "Gözlenen" sütununa siz yazın.
+Bu liste, birim testlerinin (sahte Firebase, jsdom) **doğrulayamadığı** davranışları gerçek FCM ve gerçek tarayıcıyla kontrol etmek içindir. Durum (2027-01-01): **hiçbir adım henüz gerçek ortamda çalıştırılmadı.** Bu adımlar bir insan gerektirir (izin penceresi, sistem bildirimleri); Playwright'ın Chromium'u gerçek FCM push alamaz, bu yüzden otomatikleştirilmedi. Her adımın sonucunu "Gözlenen" sütununa siz yazın.
 
 ## Güvenlik kuralları (test boyunca)
 
@@ -30,7 +31,18 @@ Bu liste, birim testlerinin (sahte Firebase, jsdom) **doğrulayamadığı** davr
 
 ## Ortam
 
-Geliştirici veritabanı (`soulm_schema`, 3306) **kullanılmaz**: V3–V8 henüz ona uygulanmadı ve backend'i ona karşı başlatmak bu migration'ları çalıştırır. Bunun yerine izole E2E ortamı Firebase açık olarak başlatılır.
+Geliştirici veritabanı (`soulm_schema`, 3306) **kullanılmaz**: test hesapları, beğeniler ve cihaz kayıtları oluşturup siler; geliştirici verisi bundan etkilenmemelidir. (O veritabanı V15'e kadar güncel; gerekçe artık bekleyen migration'lar değil, verinin korunmasıdır.) Bunun yerine her `up` ile sıfırlanan izole E2E ortamı Firebase açık olarak başlatılır.
+
+### Ön koşullar (Firebase konsolu, bir kez)
+
+Değerleri bu dosyaya, bir sohbete ya da ekran görüntüsüne koymayın; yalnızca aşağıdaki yerlerde durur.
+
+- Aynı Firebase projesinde: **Cloud Messaging API (V1)** etkin olmalı (Project settings > Cloud Messaging). Web uygulaması kayıtlı olmalı; yapılandırmasındaki altı değer `VITE_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID` olur.
+- **Web push sertifikası** (Cloud Messaging > Web configuration > Generate key pair): açık anahtar `VITE_FIREBASE_VAPID_KEY` olur. Özel anahtarı hiçbir yere kopyalamayın.
+- **Servis hesabı anahtarı** aynı projeden (Project settings > Service accounts > Generate new private key). Dosya yalnızca `backend/src/main/resources/firebase-service-account.json` olarak durur (gitignore'da, JAR'a girmez). `-Push`, backend'e bu dosyayı `--app.firebase.credentials=file:…` ile verir. Varsayılan "Firebase Admin SDK" hesabının FCM göndermeye yetkisi vardır; özel bir hesap kullanılıyorsa FCM gönderme izni olmalıdır.
+- Yedi `VITE_FIREBASE_*` değeri `frontend/.env` ya da `frontend/.env.local` içinde (ikisi de gitignore'da; şablon `frontend/.env.example`). Bunlar tarayıcıya giden açık değerlerdir ama yine de paylaşmayın. Dolu olduklarını değer göstermeden şöyle kontrol edin: `grep -cE '^VITE_FIREBASE_[A-Z_]+=.+' frontend/.env` → `7`.
+- İşletim sistemi bildirimleri tarayıcı için açık olmalı (Windows: Ayarlar > Sistem > Bildirimler; "Rahatsız etmeyin" / odak modu kapalı). Aksi hâlde push gelse de sistem bildirimi görünmez.
+- Tarayıcı bildirim izni yalnızca bir kullanıcı tıklamasıyla istenir ve `localhost` dışında HTTPS gerekir; bu rehber yalnızca `http://localhost:3000` ile çalışır.
 
 1. Docker Desktop çalışıyor olsun. `frontend/.env` dosyasında yedi `VITE_FIREBASE_*` değeri dolu olsun (backend servis hesabıyla aynı Firebase projesi). `backend/src/main/resources/firebase-service-account.json` mevcut olsun.
 2. `frontend/` içinde: `npm run e2e:up:push` (gerekirse önce `-Build` için: `powershell -ExecutionPolicy Bypass -File e2e/stack/stack.ps1 up -Build -Push`).
