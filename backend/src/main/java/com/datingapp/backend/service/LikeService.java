@@ -1,10 +1,13 @@
 package com.datingapp.backend.service;
 
+import com.datingapp.backend.dto.like.UserLikeDTO;
 import com.datingapp.backend.model.UserLike;
-import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface LikeService {
-    List<UserLike> getLikesByLiker(Long likerId);
+    Page<UserLikeDTO> getLikesByLiker(Long likerId, Pageable pageable);
     UserLike addLike(Long likerId, Long likedId);
-    void removeLike(Long likeId);
+    void removeLike(Long likeId, Long likerId);
 }

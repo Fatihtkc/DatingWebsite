@@ -1,57 +1,94 @@
 package com.datingapp.backend.controller;
 
-import com.datingapp.backend.model.Complaint;
-import com.datingapp.backend.model.User;
+import com.datingapp.backend.dto.complaint.ComplaintDTO;
+import com.datingapp.backend.dto.user.UserAdminDTO;
+import com.datingapp.backend.dto.PendingImageDTO;
+import com.datingapp.backend.dto.PhotoReviewDTO;
+import com.datingapp.backend.security.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.datingapp.backend.service.ModerationService;
+import com.datingapp.backend.service.UserImageService;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
-@RequestMapping("/moderation")
-@CrossOrigin(origins = "http://localhost:3000")
+@RequestMapping("/api/moderation")
+@RequiredArgsConstructor
 public class ModerationController {
 
     private final ModerationService moderationService;
+    private final UserImageService userImageService;
 
-    public ModerationController(ModerationService moderationService) {
-        this.moderationService = moderationService;
-    }
-
-    // 1. Bekleyen profilleri listele
     @GetMapping("/pending-users")
-    public ResponseEntity<List<User>> getPendingUsers() {
-        return ResponseEntity.ok(moderationService.listPendingUsers());
+    @PreAuthorize("hasRole('MODERATOR')")
+    public ResponseEntity<Page<UserAdminDTO>> getPendingUsers(@PageableDefault(page = 0, size = 20) Pageable pageable){
+
+        return ResponseEntity.ok(moderationService.listPendingUsers(pageable));
     }
 
-    // 2. Profili onayla
     @PutMapping("/approve-user/{userId}")
-    public ResponseEntity<User> approveUser(@PathVariable Long userId) {
+    @PreAuthorize("hasRole('MODERATOR')")
+    public ResponseEntity<UserAdminDTO> approveUser(@PathVariable Long userId){
+
         return ResponseEntity.ok(moderationService.approveUser(userId));
     }
 
-    // 3. Kullanıcıyı banla
     @PutMapping("/ban-user/{userId}")
-    public ResponseEntity<User> banUser(@PathVariable Long userId) {
+    @PreAuthorize("hasRole('MODERATOR')")
+    public ResponseEntity<UserAdminDTO> banUser(@PathVariable Long userId){
+
         return ResponseEntity.ok(moderationService.banUser(userId));
     }
 
-    // 4. Tüm şikayetleri listele
     @GetMapping("/complaints")
-    public ResponseEntity<List<Complaint>> getAllComplaints() {
-        return ResponseEntity.ok(moderationService.listAllComplaints());
+    @PreAuthorize("hasRole('MODERATOR')")
+    public ResponseEntity<Page<ComplaintDTO>> getAllComplaints(@PageableDefault(page = 0, size = 20) Pageable pageable){
+
+        return ResponseEntity.ok(moderationService.listAllComplaints(pageable));
     }
 
-    // 5. Şikayet detayı
-    @GetMapping("/complaints/{complaintId}")
-    public ResponseEntity<Complaint> getComplaint(@PathVariable Long complaintId) {
-        return ResponseEntity.ok(moderationService.getComplaint(complaintId));
+    @GetMapping("/moderation/pending-images")
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<Page<PendingImageDTO>> getPendingImages(@PageableDefault(page = 0, size = 20) Pageable pageable){
+
+        return ResponseEntity.ok(userImageService.getPendingImages(pageable));
     }
 
-    // 6. Şikayeti sil
-    @DeleteMapping("/complaints/{complaintId}")
-    public ResponseEntity<Void> deleteComplaint(@PathVariable Long complaintId) {
-        moderationService.deleteComplaint(complaintId);
+    // V14 (2026-12-21): moderators only (managers see the queue and the history). 204; repeating it changes
+    // nothing; a rejected photo answers 409. Recorded with the moderator and the time.
+    @PutMapping("/moderation/images/{imageId}/approve")
+    @PreAuthorize("hasRole('MODERATOR')")
+    public ResponseEntity<Void> approveImage(@PathVariable Long imageId, @AuthenticationPrincipal CustomUserDetails principal){
+
+        userImageService.approveImage(imageId, principal);
+
         return ResponseEntity.noContent().build();
+    }
+
+    // Phase 7. 204; idempotent. The photo is no longer served, and its file is deleted after commit (outbox).
+    // V14: moderators only, recorded with the moderator and the time.
+    @PutMapping("/moderation/images/{imageId}/reject")
+    @PreAuthorize("hasRole('MODERATOR')")
+    public ResponseEntity<Void> rejectImage(@PathVariable Long imageId, @AuthenticationPrincipal CustomUserDetails principal){
+
+        userImageService.rejectImage(imageId, principal);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    // V14: the review history, newest first; optionally one photo's.
+    @GetMapping("/moderation/image-reviews")
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<Page<PhotoReviewDTO>> getPhotoReviews(@RequestParam(required = false) Long imageId,
+                                                                @PageableDefault(page = 0, size = 20) Pageable pageable){
+
+        return ResponseEntity.ok(userImageService.getPhotoReviews(imageId, pageable));
     }
 }

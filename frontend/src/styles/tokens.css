@@ -1,0 +1,164 @@
+/* SoulM design tokens, "Ember & Plum" (2026-12-22).
+   Idea: warm evening light. A rose-to-plum ember for what matters (actions, matches, your own messages), deep plum
+   for structure and night-time surfaces, warm ivory and sand for everything else, and a champagne glint for the
+   moment two people match. Components use the semantic tokens (second block) only; the palette exists to define them.
+   Contrast ratios below are measured against --page (ivory) or white unless stated.
+   Breakpoints (media queries cannot read custom properties): 40rem large phone, 48rem tablet,
+   56rem two columns, 64rem small laptop (member tab bar ends here), 80rem desktop. */
+
+:root {
+  color-scheme: light;
+
+  /* ---- palette ---- */
+  --plum-950: #1f0b1b;
+  --plum-900: #2e1029;
+  --plum-800: #44173b;
+  --plum-700: #5e2152;
+  --plum-600: #7a2d6a;
+  --plum-100: #f3e6ef;
+  --rose-800: #861a3c;
+  --rose-700: #a01d45;
+  --rose-600: #c8285a;
+  --rose-500: #e4456f;     /* decorative only (glows, art) */
+  --rose-100: #fde6ec;
+  --rose-50: #fff4f6;
+  --coral-400: #ff8a70;    /* decorative only */
+  --champagne-400: #f2c27c;
+  --champagne-100: #fdf1dc;
+  --ivory: #fcf8f5;
+  --sand-100: #f6eee9;
+  --sand-200: #efe4de;
+  --sand-300: #e3d4cc;
+  --taupe-500: #8b7880;
+  --taupe-700: #6a5662;
+  --white: #ffffff;
+  --red-700: #b42318;
+  --red-800: #8f1c13;
+  --red-100: #fdecea;
+  --green-700: #17653f;
+  --green-100: #e6f4ec;
+  --amber-800: #6b4a00;
+  --amber-600: #b58105;
+  --amber-100: #fff5da;
+
+  /* ---- semantic colour ---- */
+  --page: var(--ivory);
+  --surface: var(--white);
+  --surface-sunken: var(--sand-100);
+  --surface-dark: var(--plum-950);
+  --text: var(--plum-900);                 /* 16.0:1 on page */
+  --text-muted: var(--taupe-700);          /* 6.4:1 on page, 6.7:1 on white */
+  --text-inverse: var(--white);
+  --text-inverse-muted: rgb(255 255 255 / 0.78);  /* 9.6:1 on plum-950 */
+  --link: var(--rose-700);                 /* 7.3:1 on page */
+  --link-hover: var(--plum-900);
+  --action: var(--rose-600);               /* primary actions: 5.4:1 with white text */
+  --action-hover: var(--rose-700);
+  --action-soft: var(--rose-100);
+  --action-tint: var(--rose-50);
+  --accent: var(--plum-600);               /* sliders, checkboxes, quiet emphasis: 8.9:1 on white */
+  --accent-soft: var(--plum-100);
+  --match: var(--champagne-400);           /* matches, completed steps (always with dark text) */
+  --match-soft: var(--champagne-100);
+  --border: var(--sand-200);               /* dividers and surfaces (decorative) */
+  --border-strong: var(--sand-300);
+  --border-control: var(--taupe-500);      /* inputs: 4.1:1 on white (WCAG 1.4.11) */
+  --focus: #5b3ee0;                        /* 6.6:1 on page, distinct from every brand colour */
+  --focus-halo: rgb(91 62 224 / 0.22);
+  --danger: var(--red-700);
+  --danger-hover: var(--red-800);
+  --danger-soft: var(--red-100);
+  --success: var(--green-700);
+  --success-soft: var(--green-100);
+  --warning: var(--amber-800);
+  --warning-border: var(--amber-600);
+  --warning-soft: var(--amber-100);
+  --disabled-bg: var(--sand-200);
+  --disabled-text: var(--taupe-700);       /* 5.6:1 on sand-200 */
+  --placeholder-bg: var(--plum-100);
+  --placeholder-text: var(--plum-700);     /* 8.3:1 on placeholder-bg */
+  --hover-tint: rgb(94 33 82 / 0.06);
+  --on-dark-hover: rgb(255 255 255 / 0.08);   /* staff sidebar and dark sections */
+  --on-dark-active: rgb(255 255 255 / 0.13);
+  --on-dark-border: rgb(255 255 255 / 0.55);
+  --on-dark-rule: rgb(255 255 255 / 0.14);
+  --scrim: rgb(31 11 27 / 0.6);
+  --glass: rgb(252 248 245 / 0.82);           /* sticky bars over content (with backdrop blur) */
+  --overlay-control: rgb(31 11 27 / 0.62);    /* buttons laid over photos */
+  --photo-shade: linear-gradient(to top, rgb(31 11 27 / 0.92), rgb(31 11 27 / 0.55) 45%, transparent 80%); /* text on photos */
+
+  /* Brand gradients. Every stop keeps white text at 4.5:1 or more (rose-600 5.4:1, plum-700 10.6:1). */
+  --gradient-action: linear-gradient(135deg, var(--rose-600) 0%, #b0235c 55%, var(--plum-700) 120%);
+  --gradient-action-hover: linear-gradient(135deg, var(--rose-700) 0%, #93205a 55%, var(--plum-800) 120%);
+  --gradient-night: radial-gradient(120% 90% at 100% 0%, rgb(200 40 90 / 0.35), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, rgb(122 45 106 / 0.45), transparent 60%),
+    var(--plum-950);
+  --gradient-glow: radial-gradient(60% 60% at 70% 30%, rgb(228 69 111 / 0.18), transparent 70%),
+    radial-gradient(50% 50% at 20% 80%, rgb(242 194 124 / 0.22), transparent 70%);
+
+  /* ---- type ---- */
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.875rem;    /* 14 */
+  --text-md: 1rem;        /* 16: body */
+  --text-lg: 1.125rem;    /* 18 */
+  --text-xl: 1.375rem;    /* 22 */
+  --text-2xl: 1.75rem;    /* 28 */
+  --text-3xl: clamp(1.85rem, 1.3rem + 1.8vw, 2.5rem);    /* page titles, 30 to 40 */
+  --text-4xl: clamp(2.6rem, 1.5rem + 4.6vw, 4.4rem);     /* landing hero */
+  --leading-tight: 1.08;
+  --leading-snug: 1.3;
+  --leading-body: 1.6;
+  --tracking-display: -0.015em;
+  --tracking-caps: 0.08em;
+
+  /* ---- space (4 px steps) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* ---- shape, depth, layers ---- */
+  --radius-sm: 10px;      /* fields, thumbnails, small chips */
+  --radius-md: 14px;      /* rows, menus, inputs */
+  --radius-lg: 22px;      /* surfaces, photos, dialogs */
+  --radius-xl: 30px;      /* hero photos, the Discover card */
+  --radius-full: 999px;   /* buttons, avatars, pills */
+  --shadow-sm: 0 1px 2px rgb(46 16 41 / 0.05), 0 2px 6px rgb(46 16 41 / 0.04);
+  --shadow-md: 0 2px 4px rgb(46 16 41 / 0.04), 0 10px 24px -6px rgb(46 16 41 / 0.12);
+  --shadow-lg: 0 4px 10px rgb(46 16 41 / 0.05), 0 28px 56px -18px rgb(46 16 41 / 0.32);
+  --shadow-raised: var(--shadow-md);          /* tab bar, menus, toasts */
+  --shadow-overlay: 0 30px 70px -20px rgb(31 11 27 / 0.45);  /* dialogs */
+  --shadow-action: 0 8px 20px -8px rgb(200 40 90 / 0.6);    /* the primary button's glow */
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-toast: 40;
+  --z-skip: 100;
+
+  /* ---- layout ---- */
+  --container: 74rem;
+  --container-narrow: 44rem;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --header-height: 4.25rem;
+  --tabbar-height: 4.5rem;
+  --control-height: 2.75rem;  /* 44 px touch target */
+
+  /* ---- motion ---- */
+  --duration-fast: 140ms;
+  --duration: 220ms;
+  --duration-slow: 420ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}

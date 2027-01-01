@@ -3,31 +3,36 @@ package com.datingapp.backend.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
 import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 @Entity
-@Table(name = "complaint_images")
-@Data
+@Table(
+    name = "complaint_images", 
+    indexes = {
+        @Index(name = "idx_complaint_image_complaint_id_id", columnList = "complaint_id, id")
+    }
+)
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class ComplaintImage {
+public class ComplaintImage{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Resmin URL'si veya dosya yolu
     private String imageUrl;
 
-    // İlişkili kullanıcı
-    @ManyToOne(cascade = CascadeType.ALL)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "complaint_id")
     @JsonIgnore
-     @ToString.Exclude            // Lombok’a bu alanı toString’a dahil etme
-    @EqualsAndHashCode.Exclude   // equals/hashCode’da da dahil etme
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Complaint complaint;
 }

@@ -4,52 +4,55 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import com.datingapp.backend.enums.Role;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 import java.util.Collection;
 import java.util.Collections;
 
+@Getter
+@RequiredArgsConstructor
 public class CustomUserDetails implements UserDetails {
 
-    private final String username;
+    private final Long id;
+    private final String email;
     private final String password;
-    private final String role;
+    private final Role role;
+    private final boolean banned;
+    /** The account's current token_version; access tokens issued with another value are refused. */
+    private final int tokenVersion;
 
-    public CustomUserDetails(String username, String password, String role){
-        this.username = username;
-        this.password = password;
-        this.role = role;
+    /** For principals that never issue or check tokens (tests, fixtures): token version 0. */
+    public CustomUserDetails(Long id, String email, String password, Role role, boolean banned){
+        this(id, email, password, role, banned, 0);
     }
 
     @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        // Rol bilgisini "ROLE_" önekiyle döndürüyoruz.
-        return Collections.singleton(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
+    public Collection<? extends GrantedAuthority> getAuthorities(){
+        return Collections.singleton(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
     @Override
-    public String getPassword() {
-        return password;
+    public String getUsername(){
+        return email;
     }
 
     @Override
-    public String getUsername() {
-        return username;
-    }
-
-    // Aşağıdaki metotları basitçe true dönecek şekilde implemente ediyoruz.
-    @Override
-    public boolean isAccountNonExpired() {
+    public boolean isAccountNonExpired(){
         return true;
     }
     @Override
-    public boolean isAccountNonLocked() {
+    public boolean isCredentialsNonExpired(){
         return true;
     }
     @Override
-    public boolean isCredentialsNonExpired() {
+    public boolean isEnabled(){
         return true;
     }
     @Override
-    public boolean isEnabled() {
-        return true;
+    public boolean isAccountNonLocked(){
+        return !banned;
     }
 }

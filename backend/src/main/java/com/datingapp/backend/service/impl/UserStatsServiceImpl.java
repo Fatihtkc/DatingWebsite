@@ -1,53 +1,33 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.dto.stats.UserStatsDTO;
 import com.datingapp.backend.repository.UserRepository;
 import com.datingapp.backend.service.UserStatsService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
-import java.util.Map;
-import java.util.HashMap;
-import java.util.List;
+import java.time.Clock;
+import java.time.LocalDate;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class UserStatsServiceImpl implements UserStatsService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
+    private final Clock clock;
 
+    /** Members only, deleted accounts left out; the average age is in completed years on today's date (F12). */
     @Override
-    public Map<String, Object> getStats() {
-        Map<String, Object> stats = new HashMap<>();
-
-        stats.put("totalUsers", userRepository.countAllUsers());
-        stats.put("averageAge", userRepository.averageAge());
-
-        Map<String, Long> genderDist = new HashMap<>();
-        for (Object[] row : userRepository.genderDistribution()) {
-            String key = row[0] != null ? (String) row[0] : "Unknown";
-            genderDist.put(key, (Long) row[1]);
-        }
-
-        stats.put("genderDistribution", genderDist);
-
-        Map<String, Long> relationshipDist = new HashMap<>();
-        for (Object[] row : userRepository.relationshipTypes()) {
-            String key = row[0] != null ? (String) row[0] : "Unknown";
-            relationshipDist.put(key, (Long) row[1]);
-        }
-        stats.put("relationshipTypes", relationshipDist);
-
-        List<Object[]> avgHWList = userRepository.averageHeightWeight();
-        if (avgHWList != null && !avgHWList.isEmpty()) {
-            Object[] avgHW = avgHWList.get(0);
-            stats.put("averageHeight", avgHW[0]);
-            stats.put("averageWeight", avgHW[1]);
-        } else {
-            stats.put("averageHeight", null);
-            stats.put("averageWeight", null);
-        }
-        
-
-        return stats;
+    @Transactional(readOnly = true)
+    public UserStatsDTO getStats(){
+        return new UserStatsDTO(
+            userRepository.countAllUsers(),
+            userRepository.averageAgeOn(LocalDate.now(clock)),
+            userRepository.genderDistribution(),
+            userRepository.relationshipTypes()
+        );
     }
 }

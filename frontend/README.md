@@ -1,71 +1,50 @@
-# Getting Started with Create React App
+# SoulM frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React 18 + TypeScript (strict) + Vite, React Router, TanStack Query, react-hook-form + Zod, Axios.
 
-## Available Scripts
+## Run it
 
-In the project directory, you can run:
+```bash
+npm install
+cp .env.example .env.local   # then edit VITE_API_BASE_URL if the API is not on :8080
+npm run dev                   # http://localhost:3000
+```
 
-### `npm start`
+Open the app at **http://localhost:3000** (not 127.0.0.1): the backend's CORS allows exactly that origin.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Dev server on port 3000 (fixed on purpose) |
+| `npm run build` | Type-check, then production build |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest |
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Environment variables
 
-### `npm test`
+| Name | Required | Notes |
+|---|---|---|
+| `VITE_API_BASE_URL` | production only (dev defaults to `http://localhost:8080`) | No trailing slash. Public values only: `VITE_*` is bundled into the browser. |
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## What exists
 
-### `npm run build`
+* Transport: `src/api/` (two Axios instances, `ApiError` normalisation for the backend's error shapes including per-field validation messages, single-flight and cross-tab token refresh, token store).
+* Auth: `src/features/auth/` (login, signup and refresh API, session restore on page load, logout, cross-tab logout, `RequireAuth` and `PublicOnly` guards, role redirects that refuse open-redirect targets).
+* Public pages: landing, login, signup (account, e-mail code, profile, photos), forgot and reset password, not found.
+* Member area (`/app`, role USER), with its own layout:
+  * **Discover:** nearby people one at a time, distance slider, browser-side filters, Like / Pass / View profile, match notice.
+  * **Profile** (`/app/users/:id`): gallery, details, Like, Message, Report.
+  * **Likes**, **Matches** (unmatch with confirmation) and **Messages** (live chat over STOMP with history, reconnection, delivery state).
+  * **My profile**, **profile editing**, **settings**, **blocked people** and **notifications**.
+* Moderator area (`/moderator`, role MODERATOR): overview, users awaiting approval, pending photos, complaints, user search and detail, own profile, password change.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## What is not built yet
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+* The manager area: `/manager` still shows a **temporary** signed-in page.
+* Sign-up leaves out Terms of Service and Privacy Policy consent on purpose. There is no text yet, and nothing on the backend stores consent.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+The known backend gaps and bugs that affect this app (the likes list, photo loading, notification settings and others) are listed in the the architecture notes, section 14. `../docs/archive/backend-analysis-2026-10.md` is the older analysis and is partly outdated.
 
-### `npm run eject`
+## Verification status (2026-11-22)
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
-"# decentralized-app" 
+`npm run typecheck` passes, `npm test` passes (82 tests) and `npm run build` succeeds. `npm run lint` reports one error and one warning that predate the repository restructure. No end-to-end test has been run against a live backend.

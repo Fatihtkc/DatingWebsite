@@ -2,15 +2,30 @@ package com.datingapp.backend.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.AllArgsConstructor;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import org.locationtech.jts.geom.Point;
+
+import com.datingapp.backend.enums.Alcohol;
+import com.datingapp.backend.enums.BodyType;
+import com.datingapp.backend.enums.Diet;
+import com.datingapp.backend.enums.Gender;
+import com.datingapp.backend.enums.RelationshipType;
+import com.datingapp.backend.enums.Role;
+import com.datingapp.backend.enums.Smoking;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "users")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class User {
@@ -18,69 +33,112 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Kişisel bilgiler
+    //Authentication
     @Column(nullable = false, length = 50, unique = true)
     private String username;
-
-    @Column(length = 120)
-    private String fullName;
-    private LocalDate birthDate;
-    private String gender;
 
     @Column(nullable = false, unique = true)
     @Email(message = "Geçerli bir email giriniz")
     private String email;
     
     @Column(nullable = false)
+    @JsonIgnore
     private String password;
 
-    // Fiziksel özellikler
-    private Double height;
-    private Double weight;
-    private String bodyType;
-    
-    // Konum bilgisi (basitçe string olarak, detaylandırılabilir)
-    private String location;
-    
-    // İlişki tercihi ve aranan kriterler
-    @Column(name = "relationship_type")
-    private String relationshipType;
+    //Personal Information
+    @Column(length = 100)
+    private String firstName;
 
-    private String agePreference;    // örn: "25-35"
-    private String distancePreference; // örn: "50km"
+    @Column(length = 100)
+    private String lastName;
+
+    @Column(nullable = false) // every member has one since V4 (Phase 6a)
+    private LocalDate birthDate;
     
-    // Alışkanlıklar
-    private String smoke;
-    private String alcohol;
-    
-    // Hakkında kısmı
+    @Enumerated(EnumType.STRING)
+    private Gender gender;
+
+    private Double height;
+
+    @Enumerated(EnumType.STRING)
+    private BodyType bodyType;
+
+    @Enumerated(EnumType.STRING)
+    private Diet diet;
+
+    @Column(length = 1000) // V4 (A9)
+    private String hobbies;
+
+    private String favoriteMusic;
+
+    @Column(length = 500) // V4 (A9)
+    private String weekendPlans;
+
+    @Column(length = 500) // V4 (A9)
+    private String location;
+
     @Lob
-    private String shorterbio;
+    private String shorterBio;
     
-    // Kullanıcının yüklediği resimler
+    //Preferences
+    @Column(name = "relationship_type")
+    @Enumerated(EnumType.STRING)
+    private RelationshipType relationshipType;
+
+    @Column(length = 500) // V4 (A9)
+    private String agePreference;
+
+    @Column(length = 500) // V4 (A9)
+    private String distancePreference;
+    
+    //Habits
+    @Enumerated(EnumType.STRING)
+    private Smoking smoke;
+
+    @Enumerated(EnumType.STRING)
+    private Alcohol alcohol;
+
+    @JdbcTypeCode(SqlTypes.GEOMETRY)
+    @Column(name = "location_point", columnDefinition = "POINT SRID 4326",  nullable = false)
+    private Point locationPoint;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<UserImage> images;
 
-    // Moderatör onayı için
+    //Moderation
     @Column(nullable = false)
     private boolean approved = false;
 
-    // Banlama durumu için
     @Column(nullable = false)
     private boolean banned = false;
 
     @Column(nullable = false)
     private boolean confirmed = false;
 
+    @Enumerated(EnumType.STRING)
+    private Role role = Role.USER;
+
     private int personalityScore;
 
-    private String role="user";
+    /**
+     * Bumped whenever every access token of this account must stop working at once (password change or reset,
+     * ban, e-mail change). Access tokens carry the value they were issued with (claim "ver").
+     */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
 
-    private String diet;
-    private String hobbies;
-    private String favoriteMusic;
-    private String weekendPlans;
+    /**
+     * Set when the member deleted their account (Phase 8). The row is then a tombstone: no personal data, no
+     * sessions, excluded from every member and staff list, kept so complaints keep their account.
+     */
+    @Column(name = "deleted_at")
+    private java.time.LocalDateTime deletedAt;
 
-    private double latitude;
-    private double longitude;
+    public boolean isDeleted(){
+        return deletedAt != null;
+    }
+
+    public void incrementTokenVersion(){
+        tokenVersion++;
+    }
 }

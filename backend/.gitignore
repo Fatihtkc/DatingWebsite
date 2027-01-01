@@ -1,8 +1,20 @@
 HELP.md
 target/
+
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+
+# Firebase credentials
+**/src/main/resources/firebase-service-account.json
+**/src/main/resources/*-firebase-adminsdk-*.json
+backend/src/main/resources/firebase-service-account.json
+
+# Local dev profile (contains credentials). Template: application-dev.properties.example
+**/src/main/resources/application-dev.properties
+
+# Runtime photo storage (file.upload-dir), never commit user uploads
+/uploads/
 
 ### STS ###
 .apt_generated

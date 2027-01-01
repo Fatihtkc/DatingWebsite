@@ -2,14 +2,19 @@ package com.datingapp.backend.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.AllArgsConstructor;
 import java.time.LocalDate;
+import com.datingapp.backend.enums.Role;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 
 @Entity
 @Table(name = "managers")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class Manager {
@@ -17,25 +22,36 @@ public class Manager {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    // Kişisel bilgiler
-    private String fullName;
+    private String firstName;
+    private String lastName;
 
     private String imageUrl;
 
-    @Column(unique = true)
+    @Column(nullable = false, unique = true)
     @Email(message = "Geçerli bir email giriniz")
     private String email;
     
     private LocalDate birthDate;
     
-    // İşe başlama tarihi
     private LocalDate startDate;
     
-    // Rol bilgisi (örn: "ADMIN", "SUPERVISOR")
-    private String role="manager";
+    @Enumerated(EnumType.STRING)
+    private Role role=Role.MANAGER;
 
-    @Column(unique = true)
+    @Column(nullable = false, unique = true)
     private String phone;
-    
-    private String password; // Şifre, şifrelenmiş olarak saklanmalı
+
+    @JsonIgnore
+    private String password;
+
+    /**
+     * Bumped whenever every access token of this account must stop working at once (password change or reset,
+     * ban, e-mail change). Access tokens carry the value they were issued with (claim "ver").
+     */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
+    public void incrementTokenVersion(){
+        tokenVersion++;
+    }
 }
