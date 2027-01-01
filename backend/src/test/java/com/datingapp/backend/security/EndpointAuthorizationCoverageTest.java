@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Phase 10 (security matrix, part 1, no Docker): every HTTP handler states its access rule with @PreAuthorize,
  * public ones included ("permitAll()"), and every ownership check by id also checks the role (ids repeat
- * across the three account tables, the architecture notes section 13). STOMP handlers are checked by
+ * across the three account tables). STOMP handlers are checked by
  * StompAuthChannelInterceptor instead. SecurityMatrixIT then checks the rules against real requests.
  */
 class EndpointAuthorizationCoverageTest {

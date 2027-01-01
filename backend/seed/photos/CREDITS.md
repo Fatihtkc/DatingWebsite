@@ -3,7 +3,7 @@
 **Test data only.** These stock photographs are used by the synthetic data seed (`app.seed.*`, run with
 `frontend/e2e/stack/stack.ps1 up -Seed`) on throwaway local databases. They show **models in stock photos, not
 SoulM members**; every seeded profile says it is a synthetic test profile. They must never be used on a production
-database (the seeder refuses one; see the backend notes, "Synthetic seed").
+database (the seeder refuses one: `SeedGuard`).
 
 - **Licence:** every photo is **CC0 1.0** (public domain dedication, <https://creativecommons.org/publicdomain/zero/1.0/>),
   from StockSnap, found through the Openverse API on 2026-12-22. Free for any use, attribution not required; the

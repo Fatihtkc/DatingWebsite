@@ -43,7 +43,7 @@ Open the app at **http://localhost:3000** (not 127.0.0.1): the backend's CORS al
 * The manager area: `/manager` still shows a **temporary** signed-in page.
 * Sign-up leaves out Terms of Service and Privacy Policy consent on purpose. There is no text yet, and nothing on the backend stores consent.
 
-The known backend gaps and bugs that affect this app (the likes list, photo loading, notification settings and others) are listed in the the architecture notes, section 14. `../docs/archive/backend-analysis-2026-10.md` is the older analysis and is partly outdated.
+`../docs/archive/backend-analysis-2026-10.md` is an older analysis of the backend and is partly outdated; most of the gaps it lists have been fixed.
 
 ## Verification status (2026-11-22)
 

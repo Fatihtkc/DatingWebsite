@@ -102,7 +102,7 @@ class FlywayBaselineIT {
     }
 
     /**
-     * The local dev database was built by ddl-auto=update and lacks keys V1 declares (the architecture notes A11).
+     * The local dev database was built by ddl-auto=update and lacks keys V1 declares.
      * V3 adds exactly the missing ones and revokes the refresh tokens that predate account binding.
      */
     @Test

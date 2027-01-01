@@ -12,7 +12,7 @@
 
 ## The migrations
 
-All of them are additive or rewrite data only as stated. The the architecture notes (section 5) has the details.
+All of them are additive or rewrite data only as stated.
 
 | Version | What it does | Data it changes |
 |---|---|---|

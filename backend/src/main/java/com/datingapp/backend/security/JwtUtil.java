@@ -14,7 +14,7 @@ import java.time.Duration;
 import java.util.Base64;
 
 /**
- * HS512 access tokens. The subject stays the account's e-mail (the architecture notes, section 13). Since Phase 5 a
+ * HS512 access tokens. The subject stays the account's e-mail. Since Phase 5 a
  * token also names its account and the token version it was issued with:
  * <ul>
  *   <li>{@code typ}: the account table, USER, MODERATOR or MANAGER;</li>
