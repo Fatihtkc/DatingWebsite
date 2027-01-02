@@ -40,12 +40,16 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'   # native tools write notices to stderr; failures are checked through exit codes
-$root = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
+$root = Resolve-Path (Join-Path $PSScriptRoot '../../..')
 $backend = Join-Path $root 'backend'
-$run = Join-Path $PSScriptRoot '..\.run'
+$run = Join-Path $PSScriptRoot '../.run'
 New-Item -ItemType Directory -Force $run | Out-Null
 $run = Resolve-Path $run
 $pidFile = Join-Path $run 'backend.pid'
+# Windows PowerShell 5.1 has no $IsWindows; PowerShell 7 (the Linux CI runner) does.
+$onWindows = ($null -eq $IsWindows) -or $IsWindows
+$hidden = if ($onWindows) { @{ WindowStyle = 'Hidden' } } else { @{} }
+$homeDir = [Environment]::GetFolderPath('UserProfile')
 
 function Stop-Stack {
   if (Test-Path $pidFile) {
@@ -118,8 +122,8 @@ function Test-AwsSharedFiles {
   $candidates = @(
     [Environment]::GetEnvironmentVariable('AWS_SHARED_CREDENTIALS_FILE', 'Process'),
     [Environment]::GetEnvironmentVariable('AWS_CONFIG_FILE', 'Process'),
-    (Join-Path $env:USERPROFILE '.aws\credentials'),
-    (Join-Path $env:USERPROFILE '.aws\config')
+    (Join-Path $homeDir '.aws/credentials'),
+    (Join-Path $homeDir '.aws/config')
   )
   foreach ($path in $candidates) { if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) { return $true } }
   return $false
@@ -192,13 +196,13 @@ $awsPlan = Get-AwsPlan $Aws.IsPresent (Get-CurrentAwsEnvironment) (Test-AwsShare
 
 Stop-Stack
 
-if ($Build -or -not (Test-Path (Join-Path $backend 'target\backend-0.0.1-SNAPSHOT.jar'))) {
+if ($Build -or -not (Test-Path (Join-Path $backend 'target/backend-0.0.1-SNAPSHOT.jar'))) {
   Push-Location $backend
-  & .\mvnw.cmd -q -DskipTests package
+  if ($onWindows) { & .\mvnw.cmd -q -DskipTests package } else { & ./mvnw -q -DskipTests package }
   if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
   Pop-Location
 }
-$jar = Join-Path $backend 'target\backend-0.0.1-SNAPSHOT.jar'
+$jar = Join-Path $backend 'target/backend-0.0.1-SNAPSHOT.jar'
 
 $dbPassword = [Convert]::ToBase64String((New-Secret 18)) -replace '[^A-Za-z0-9]', 'x'
 docker run -d --name soulm-e2e-mysql -e "MYSQL_ROOT_PASSWORD=$dbPassword" -e MYSQL_DATABASE=soulm_e2e -p 3307:3306 mysql:8.0 `
@@ -245,7 +249,7 @@ if ($Push) {
   Write-Host 'Firebase push is ON for this run.'
 }
 # No stream redirection: a redirected child inherits the caller's pipes and keeps them open while it runs.
-$process = Start-Process java -ArgumentList $javaArgs -PassThru -WindowStyle Hidden
+$process = Start-Process java -ArgumentList $javaArgs -PassThru @hidden
 $process.Id | Set-Content $pidFile
 # Only what this script set is removed: with -Aws the shell's own AWS variables are left as they were.
 foreach ($name in @('SPRING_PROFILES_ACTIVE', 'DB_PASSWORD', 'JWT_SECRET', 'OTP_SECRET', 'MAIL_USERNAME', 'MAIL_PASSWORD') + @($awsPlan.Set.Keys)) {
@@ -264,9 +268,18 @@ do {
 if (-not $up) { throw 'The backend did not answer in time.' }
 
 # Seed accounts. Passwords are fixed test values (see e2e/support/accounts.ts), hashed with the backend's BCrypt.
-$m2 = "$env:USERPROFILE\.m2\repository\org\springframework"
-$cp = "$m2\security\spring-security-crypto\6.5.11\spring-security-crypto-6.5.11.jar;$m2\spring-jcl\6.2.19\spring-jcl-6.2.19.jar"
-$hashes = java -cp $cp (Join-Path $PSScriptRoot 'BcryptHash.java') 'E2e-Manager-Pass1' 'E2e-Moderator-Pass1' 'E2e-Member-Pass1'
+# The encoder comes out of the JAR itself, so its version always matches the backend's.
+$hashLibs = Join-Path $run 'hash-libs'
+Remove-Item $hashLibs -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $hashLibs | Out-Null
+Push-Location $hashLibs
+$entries = jar tf $jar | Where-Object { $_ -match '^BOOT-INF/lib/(spring-security-crypto|spring-jcl|commons-logging|spring-core)-[^/]+\.jar$' }
+jar xf $jar @entries
+Pop-Location
+$cp = Join-Path $hashLibs 'BOOT-INF/lib/*'
+# Only the hash lines: a logging library may print a notice first.
+$hashes = @(java -cp $cp (Join-Path $PSScriptRoot 'BcryptHash.java') 'E2e-Manager-Pass1' 'E2e-Moderator-Pass1' 'E2e-Member-Pass1' | Where-Object { $_ -like '$2?$*' })
+if ($hashes.Count -ne 3) { throw 'Hashing the seed passwords failed.' }
 # (Not $seed: PowerShell names are case-insensitive, and $Seed is the -Seed switch.)
 $seedSql = (Get-Content (Join-Path $PSScriptRoot 'seed.sql') -Raw).Replace('{MANAGER_HASH}', $hashes[0]).Replace('{MODERATOR_HASH}', $hashes[1]).Replace('{MEMBER_HASH}', $hashes[2])
 $seedSql | docker exec -i -e "MYSQL_PWD=$dbPassword" soulm-e2e-mysql mysql -uroot soulm_e2e
@@ -279,7 +292,7 @@ if ($Seed) {
   $credentials = Join-Path $run 'seed-credentials.properties'
   $seedLog = Join-Path $run 'seed.log'
   $seedArgs = @($javaArgs | Where-Object { $_ -notlike '--logging.file.name=*' }) + @(
-    '--server.port=0',
+    '--server.port=0', '--management.server.port=0',
     '--app.seed.enabled=true',
     "--app.seed.photos-dir=$(Join-Path $backend 'seed/photos')",
     "--app.seed.credentials-file=$credentials",
@@ -289,7 +302,7 @@ if ($Seed) {
                 MAIL_USERNAME = 'e2e@soulm.test'; MAIL_PASSWORD = 'e2e-mailpit-accepts-anything' }
   foreach ($entry in $seedEnv.GetEnumerator()) { Set-Item -Path "Env:$($entry.Key)" -Value $entry.Value }
   foreach ($entry in $awsPlan.Set.GetEnumerator()) { Set-Item -Path "Env:$($entry.Key)" -Value $entry.Value }
-  $seedProcess = Start-Process java -ArgumentList $seedArgs -PassThru -WindowStyle Hidden -Wait
+  $seedProcess = Start-Process java -ArgumentList $seedArgs -PassThru @hidden -Wait
   foreach ($name in @($seedEnv.Keys) + @($awsPlan.Set.Keys)) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
   if ($seedProcess.ExitCode -ne 0) { throw "The synthetic seed failed (exit $($seedProcess.ExitCode)). See $seedLog" }
   # The report lists counts only (never a password).
