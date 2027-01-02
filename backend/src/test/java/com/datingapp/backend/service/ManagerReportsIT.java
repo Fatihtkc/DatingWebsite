@@ -97,8 +97,9 @@ class ManagerReportsIT {
 
         assertThat(report.queues()).extracting(TeamReportDTO.Queue::type, TeamReportDTO.Queue::waiting, TeamReportDTO.Queue::oldestSince, TeamReportDTO.Queue::medianMinutes)
             .containsExactly(tuple(QueueType.MEMBERS, 1L, noon.minusDays(3), 120L), tuple(QueueType.PHOTOS, 0L, null, null),
-                tuple(QueueType.VERIFICATIONS, 0L, null, null), tuple(QueueType.COMPLAINTS, 1L, noon.minusDays(8), null));
-        assertThat(report.staff()).containsExactly(new TeamReportDTO.Member(Role.MODERATOR, 900001L, null, 3, 0, 0, 0, 3));
+                tuple(QueueType.VERIFICATIONS, 0L, null, null), tuple(QueueType.COMPLAINTS, 1L, noon.minusDays(8), null),
+                tuple(QueueType.APPEALS, 0L, null, null));
+        assertThat(report.staff()).containsExactly(new TeamReportDTO.Member(Role.MODERATOR, 900001L, null, 3, 0, 0, 0, 0, 3));
     }
 
     @Test

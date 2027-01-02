@@ -1,5 +1,7 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.service.BanAppealService;
+import com.datingapp.backend.dto.BanAppealRequestDTO;
 import com.datingapp.backend.enums.BanReason;
 import java.util.List;
 import java.time.LocalDateTime;
@@ -70,8 +72,12 @@ public class LoginServiceImpl implements LoginService {
     private final EmailService emailService;
     private final RateLimitStore rateLimits;
     private final JdbcTemplate jdbc;
+    private final BanAppealService appeals;
 
     private record LoginUser(Long id, String username, String email, String password, Role role, boolean banned, BanReason banReason, int tokenVersion){}
+
+    /** Somebody who gave the right password; {@code source} is what their failures are counted against. */
+    private record Checked(LoginUser user, String source, boolean known){}
 
     private record Pending(String hash, CustomUserDetails account, LoginStep step, String codeHash){}
 
@@ -83,12 +89,16 @@ public class LoginServiceImpl implements LoginService {
     private volatile String dummyHash;
 
     @Override
-    public LoginResult login(LoginRequestDTO loginRequest, String remoteAddress, String deviceToken){
+    public void appealBan(BanAppealRequestDTO request, String remoteAddress, String deviceToken){
+        LoginUser person = checkPassword(EmailNormalizer.normalize(request.email()), request.password(), ClientAddress.key(remoteAddress), deviceToken).user();
+        if(!person.banned()){ // staff, too: they have no bans
+            throw new CodedException(HttpStatus.CONFLICT, "NOT_BANNED", "This account isn't suspended. You can log in.");
+        }
+        appeals.submit(person.id(), request.message());
+    }
 
-        // Normalised once: the lookup, the lockout key and the tokens all use the same form (Phase 6b).
-        String email = EmailNormalizer.normalize(loginRequest.getEmail());
-
-        String ip = ClientAddress.key(remoteAddress);
+    /** The lockout and the password check, the same for a login and a ban appeal, so neither is a way around the other. */
+    private Checked checkPassword(String email, String password, String ip, String deviceToken){
 
         Optional<LoginUser> found = findLoginUser(email);
 
@@ -106,7 +116,7 @@ public class LoginServiceImpl implements LoginService {
         // checked against a dummy BCrypt hash of the same cost, and its failure is recorded, so neither the
         // response time nor the lockout (429 after 5 failures) tells whether the address has an account.
         String hash = found.map(LoginUser::password).orElseGet(this::dummyHash);
-        boolean passwordMatches = passwordUtil.checkPassword(loginRequest.getPassword(), hash);
+        boolean passwordMatches = passwordUtil.checkPassword(password, hash);
 
         if(found.isEmpty() || !passwordMatches){
 
@@ -116,21 +126,31 @@ public class LoginServiceImpl implements LoginService {
             throw new InvalidCredentialsException();
         }
 
-        LoginUser loginUser = found.get();
+        return new Checked(found.get(), source, known);
+    }
+
+    @Override
+    public LoginResult login(LoginRequestDTO loginRequest, String remoteAddress, String deviceToken){
+
+        // Normalised once: the lookup, the lockout key and the tokens all use the same form (Phase 6b).
+        String email = EmailNormalizer.normalize(loginRequest.getEmail());
+        String ip = ClientAddress.key(remoteAddress);
+        Checked checked = checkPassword(email, loginRequest.getPassword(), ip, deviceToken);
+        LoginUser loginUser = checked.user();
 
         if(loginUser.banned()){
             AppMetrics.login("banned");
             throw new AccountBannedException(loginUser.banReason());
         }
 
-        loginAttemptService.recordAttempt(email, source, ip, true);
+        loginAttemptService.recordAttempt(email, checked.source(), ip, true);
 
         CustomUserDetails account = new CustomUserDetails(loginUser.id(), loginUser.email(), loginUser.password(), loginUser.role(), false, loginUser.tokenVersion());
 
         if(twoFactor.isEnabled(account.getRole(), account.getId())){
             return LoginResult.next(challenge(account, LoginStep.TOTP, null));
         }
-        if(!known && loginAttemptService.isUnderAttack(email)){
+        if(!checked.known() && loginAttemptService.isUnderAttack(email)){
             return LoginResult.next(emailCode(account));
         }
         return setUpOrSignIn(account, loginUser.username(), deviceToken);

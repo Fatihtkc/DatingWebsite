@@ -52,7 +52,9 @@ public class ReportQueries {
         QueueType.VERIFICATIONS, new QueueSql("profile_verifications WHERE status = 'PENDING'", "submitted_at", """
             SELECT submitted_at AS arrived, decided_at AS decided, reviewer_type, reviewer_id FROM profile_verifications"""),
         QueueType.COMPLAINTS, new QueueSql("complaints WHERE status = 'OPEN'", "complaint_date", """
-            SELECT complaint_date AS arrived, resolved_at AS decided, resolved_by_type AS reviewer_type, resolved_by_id AS reviewer_id FROM complaints"""));
+            SELECT complaint_date AS arrived, resolved_at AS decided, resolved_by_type AS reviewer_type, resolved_by_id AS reviewer_id FROM complaints"""),
+        QueueType.APPEALS, new QueueSql("ban_appeals WHERE status = 'OPEN'", "created_at", """
+            SELECT created_at AS arrived, decided_at AS decided, reviewer_type, reviewer_id FROM ban_appeals"""));
 
     private final JdbcTemplate jdbc;
 

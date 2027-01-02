@@ -24,7 +24,7 @@ const TEAM = {
     { type: 'MEMBERS', waiting: 3, oldestSince: '2026-12-30T10:00:00', medianMinutes: 90 },
     { type: 'PHOTOS', waiting: 0, oldestSince: null, medianMinutes: null },
   ],
-  staff: [{ type: 'MODERATOR', id: 2, name: 'Oscar Moderator', members: 5, photos: 1, verifications: 0, complaints: 0, total: 6 }],
+  staff: [{ type: 'MODERATOR', id: 2, name: 'Oscar Moderator', members: 5, photos: 1, verifications: 0, complaints: 0, appeals: 0, total: 6 }],
 };
 
 describe('manager reports', () => {

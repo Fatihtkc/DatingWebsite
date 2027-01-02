@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { KEREM, MANAGER } from '../support/accounts';
-import { login } from '../support/auth';
+import { login, waitForLoginSlot } from '../support/auth';
+import { latestMailText } from '../support/mailpit';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -56,7 +58,7 @@ test('a manager hires, edits and removes a moderator', async ({ page }) => {
   await expect(entries.first()).toContainText(`By ${MANAGER.name}`);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
   await expect(page.getByRole('heading', { name: 'How moderation keeps up' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Queues' }).getByRole('row')).toHaveCount(5);
+  await expect(page.getByRole('region', { name: 'Queues' }).getByRole('row')).toHaveCount(6);
 });
 
 test('a manager cannot remove themselves', async ({ page }) => {
@@ -67,7 +69,8 @@ test('a manager cannot remove themselves', async ({ page }) => {
   await expect(me.getByRole('button', { name: 'Remove' })).toHaveCount(0);
 });
 
-test('a manager bans a member found in the people search, and the member is signed out', async ({ browser }) => {
+test('a manager bans a member, who is signed out, appeals, and is let in again', async ({ browser }) => {
+  test.setTimeout(180_000); // four logins under the limit of five per minute
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
   await login(memberPage, KEREM, /\/app\/discover$/);
@@ -89,6 +92,32 @@ test('a manager bans a member found in the people search, and the member is sign
   // The ban ends every session: the member's next request is refused and the app returns to login.
   await memberPage.goto('/app/likes');
   await expect(memberPage).toHaveURL(/\/login/);
+
+  await waitForLoginSlot();
+  await memberPage.getByLabel('Email address').fill(KEREM.email);
+  await memberPage.getByLabel('Password', { exact: true }).fill(KEREM.password);
+  await memberPage.getByRole('button', { name: 'Log in' }).click();
+  await memberPage.getByLabel('Your message').fill('I only shared my own concert.');
+  await memberPage.getByRole('button', { name: 'Send the appeal' }).click();
+  await expect(memberPage.getByText(/email you the decision/)).toBeVisible();
+
+  const decided = new Date();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Ban appeals' }).click();
+  await expect(page.getByText('I only shared my own concert.')).toBeVisible();
+  await page.getByRole('button', { name: 'Lift the ban' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Lift the ban' }).click();
+  await expect(page.getByText('No open appeals')).toBeVisible();
+  expect(await latestMailText(KEREM.email, decided)).toContain('lifted the suspension');
+
+  // Back in, the member takes a copy of everything stored about them.
+  await login(memberPage, KEREM, /\/app\/likes$/);
+  await memberPage.goto('/app/settings');
+  await memberPage.getByLabel('Password to download').fill(KEREM.password);
+  const download = memberPage.waitForEvent('download');
+  await memberPage.getByRole('button', { name: 'Download my data' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('soulm-data.zip');
+  expect(readFileSync(await file.path()).subarray(0, 2).toString()).toBe('PK');
 
   await memberContext.close();
   await managerContext.close();

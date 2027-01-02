@@ -30,6 +30,7 @@ export const MODERATOR_ROUTES = {
   photoReviews: '/moderator/photo-reviews',
   verifications: '/moderator/verifications',
   complaints: '/moderator/complaints',
+  appeals: '/moderator/appeals',
   complaint: (id: number) => `/moderator/complaints/${id}`,
   users: '/moderator/users',
   user: (id: number) => `/moderator/users/${id}`,
@@ -50,6 +51,7 @@ export const MANAGER_ROUTES = {
   photoReviews: '/manager/photo-reviews',
   verifications: '/manager/verifications',
   complaints: '/manager/complaints',
+  appeals: '/manager/appeals',
   complaint: (id: number) => `/manager/complaints/${id}`,
   profile: '/manager/profile',
   password: '/manager/settings/password',
@@ -64,6 +66,7 @@ export interface StaffRoutes {
   photoReviews: string;
   verifications: string;
   complaints: string;
+  appeals: string;
   complaint: (id: number) => string;
   profile: string;
 }

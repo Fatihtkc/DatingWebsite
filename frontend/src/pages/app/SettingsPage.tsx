@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { TwoFactorSection } from '@/features/auth/TwoFactorSection';
 import { ChangePasswordForm } from '@/features/profile/ChangePasswordForm';
 import { NotificationSettingsForm } from '@/features/notifications/NotificationSettingsForm';
+import { ExportDataSection } from '@/features/profile/ExportDataSection';
 import { DeleteAccountSection } from '@/features/profile/DeleteAccountSection';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { APP_ROUTES } from '@/routes';
@@ -28,6 +29,7 @@ export function SettingsPage() {
       <NotificationSettingsForm />
       <ChangePasswordForm />
       <TwoFactorSection />
+      <ExportDataSection />
       <DeleteAccountSection />
       <p className="form-note">
         Changing your email is not available here yet. If you forgot your password, you can{' '}

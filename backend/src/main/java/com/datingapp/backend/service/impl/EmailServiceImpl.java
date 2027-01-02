@@ -66,6 +66,13 @@ public class EmailServiceImpl implements EmailService {
             + "somebody knows your password: reset it on the login page.");
     }
 
+    @Override
+    public void sendAppealDecisionEmail(String toEmail, boolean accepted){
+        send(toEmail, "Your SoulM appeal", accepted
+            ? "We looked at your account again and lifted the suspension. You can log in as before: " + frontendUrl + "/login"
+            : "We looked at your account again and decided to keep the suspension. This decision is final.");
+    }
+
     private void send(String to, String subject, String text){
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);

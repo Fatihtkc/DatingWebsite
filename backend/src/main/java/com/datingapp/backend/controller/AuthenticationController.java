@@ -1,5 +1,7 @@
 package com.datingapp.backend.controller;
 
+import org.springframework.http.HttpStatus;
+import com.datingapp.backend.dto.BanAppealRequestDTO;
 import com.datingapp.backend.records.LoginResult;
 import com.datingapp.backend.dto.TwoFactorSetupDTO;
 import com.datingapp.backend.dto.LoginVerifyRequestDTO;
@@ -37,6 +39,16 @@ public class AuthenticationController{
             @CookieValue(name = SessionCookies.DEVICE, required = false) String device){
 
         return answer(loginService.login(loginRequest, request.getRemoteAddr(), device));
+    }
+
+    /** One appeal per ban; the answer comes by e-mail. 401, 429 as for a login; 409 NOT_BANNED or ALREADY_APPEALED. */
+    @PostMapping("/appeal")
+    @PreAuthorize("permitAll()") // public: a banned member cannot sign in, so the request carries the password
+    public ResponseEntity<Void> appealBan(@Valid @RequestBody BanAppealRequestDTO appeal, HttpServletRequest request,
+            @CookieValue(name = SessionCookies.DEVICE, required = false) String device){
+
+        loginService.appealBan(appeal, request.getRemoteAddr(), device);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @PostMapping("/login/setup")

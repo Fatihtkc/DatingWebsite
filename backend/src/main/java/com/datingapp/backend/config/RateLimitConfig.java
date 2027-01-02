@@ -44,6 +44,21 @@ public class RateLimitConfig {
             ),
 
             new RateLimitRule(
+                "ban-appeal",
+                req -> req.getRequestURI().equals("/api/auth/appeal"),
+                5, Duration.ofMinutes(15),
+                RateLimitRule.KeyStrategy.IP
+            ),
+
+            new RateLimitRule(
+                // The password is checked, and every export reads all the member's rows and photos.
+                "data-export",
+                req -> req.getRequestURI().equals("/api/users/me/export"),
+                5, Duration.ofHours(1),
+                RateLimitRule.KeyStrategy.USER
+            ),
+
+            new RateLimitRule(
                 // Codes of an open login; each challenge also takes five at most, each account ten in 15 minutes.
                 "login-verify",
                 req -> req.getRequestURI().equals("/api/auth/login/verify") || req.getRequestURI().equals("/api/auth/login/setup"),

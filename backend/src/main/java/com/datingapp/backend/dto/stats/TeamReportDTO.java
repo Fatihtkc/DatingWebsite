@@ -8,7 +8,7 @@ import java.util.List;
 /** What is waiting for the moderators, how long decisions took, and who made them in the last {@code days} days. */
 public record TeamReportDTO(int days, List<Queue> queues, List<Member> staff) {
 
-    public enum QueueType { MEMBERS, PHOTOS, VERIFICATIONS, COMPLAINTS }
+    public enum QueueType { MEMBERS, PHOTOS, VERIFICATIONS, COMPLAINTS, APPEALS }
 
     /**
      * {@code oldestSince} and {@code medianMinutes} (arrival to decision, for decisions of the period) are null when nothing
@@ -17,5 +17,5 @@ public record TeamReportDTO(int days, List<Queue> queues, List<Member> staff) {
     public record Queue(QueueType type, long waiting, LocalDateTime oldestSince, Long medianMinutes) {}
 
     /** {@code name} is null when the account is gone. */
-    public record Member(Role type, Long id, String name, long members, long photos, long verifications, long complaints, long total) {}
+    public record Member(Role type, Long id, String name, long members, long photos, long verifications, long complaints, long appeals, long total) {}
 }

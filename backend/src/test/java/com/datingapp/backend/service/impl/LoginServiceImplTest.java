@@ -59,6 +59,7 @@ class LoginServiceImplTest {
     @Mock private EmailService emailService;
     @Mock private RateLimitStore rateLimits;
     @Mock private JdbcTemplate jdbc;
+    @Mock private com.datingapp.backend.service.BanAppealService appeals;
 
     @Test
     void tokensCarryTheStoredEmailTheAccountTableAndItsVersion(){

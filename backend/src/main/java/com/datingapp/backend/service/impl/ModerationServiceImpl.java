@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.service.BanAppealService;
 import com.datingapp.backend.dto.user.MemberReviewDTO;
 import com.datingapp.backend.dto.user.UserAdminDTO;
 import com.datingapp.backend.enums.AccountDecisionType;
@@ -41,6 +42,7 @@ public class ModerationServiceImpl implements ModerationService {
     private final UserImageService userImageService;
     private final AccountDecisionRepository decisionRepository;
     private final StaffNames staffNames;
+    private final BanAppealService appeals;
     private final Clock clock;
 
     @Override
@@ -48,17 +50,37 @@ public class ModerationServiceImpl implements ModerationService {
     public UserAdminDTO approveUser(Long userId, CustomUserDetails staff){
 
         User user = lock(userId);
-        if (user.isBanned() || !user.isApproved()){
-            record(user, user.isBanned() ? AccountDecisionType.BAN_LIFTED : AccountDecisionType.APPROVED, null, staff);
-            if (!user.isApproved()){
-                user.setApprovedAt(LocalDateTime.now(clock));
+        boolean banned = user.isBanned();
+        if (banned){
+            liftBan(user, staff);
+        }
+        if (!user.isApproved()){
+            if (!banned){
+                record(user, AccountDecisionType.APPROVED, null, staff);
             }
+            user.setApprovedAt(LocalDateTime.now(clock));
             user.setApproved(true);
-            user.setBanned(false);
-            user.setBanReason(null);
         }
 
         return userMapper.toAdminDTO(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
+    public void liftBan(Long userId, CustomUserDetails staff){
+
+        User user = lock(userId);
+        if (user.isBanned()){
+            liftBan(user, staff);
+            userRepository.save(user);
+        }
+    }
+
+    private void liftBan(User user, CustomUserDetails staff){
+        record(user, AccountDecisionType.BAN_LIFTED, null, staff);
+        user.setBanned(false);
+        user.setBanReason(null);
+        appeals.banLifted(user.getId(), user.getEmail(), staff);
     }
 
     @Override

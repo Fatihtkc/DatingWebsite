@@ -14,7 +14,7 @@ const BAN_TEXTS: Record<BanReason, string> = {
 
 function bannedMessage(reason: string | null): string {
   const why = reason !== null && Object.hasOwn(BAN_TEXTS, reason) ? ` for ${BAN_TEXTS[reason as BanReason]}` : '';
-  return `This account has been suspended${why}. If you think this is a mistake, contact SoulM support.`;
+  return `This account has been suspended${why}. If you think this is a mistake, you can appeal below.`;
 }
 
 /**

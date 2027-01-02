@@ -9,6 +9,7 @@ import { Button } from '@/components/common/Button';
 import { FormField } from '@/components/common/FormField';
 import * as authApi from '@/features/auth/authApi';
 import type { LoginChallenge } from '@/features/auth/authApi';
+import { BanAppealForm } from '@/features/auth/BanAppealForm';
 import { LoginSteps } from '@/features/auth/LoginSteps';
 import { loginErrorMessage } from '@/features/auth/loginErrors';
 import { clearLoginNotice, readLoginNotice } from '@/features/auth/loginNotice';
@@ -99,6 +100,10 @@ export function LoginPage() {
         </Button>
         <Link to={ROUTES.forgotPassword}>Forgot your password?</Link>
       </form>
+
+      {mutation.error instanceof ApiError && mutation.error.code === 'ACCOUNT_BANNED' && mutation.variables && (
+        <BanAppealForm email={mutation.variables.email} password={mutation.variables.password} />
+      )}
 
       <p className="auth-page__footnote">
         New to SoulM? <Link to={ROUTES.signup}>Create your profile</Link>

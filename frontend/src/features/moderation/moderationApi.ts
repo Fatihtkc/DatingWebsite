@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { http } from '@/api/axiosInstance';
 import { ApiError } from '@/api/errors';
-import type { BanReason, ComplaintResolution, PhotoRejectionReason, MemberStatus } from '@/types/enums';
+import type { BanReason, ComplaintResolution, PhotoRejectionReason, MemberStatus, Role } from '@/types/enums';
 import { PHOTO_REASONS } from './reasons';
 import type { Page, PageParams } from '@/types/api';
 import type { Complaint, ComplaintCategory, ComplaintStatus, MemberReview, PendingImage, PhotoReview, StaffProfile, UserAdmin } from '@/types/account';
@@ -37,6 +37,31 @@ export async function getMemberReview(userId: number, signal?: AbortSignal): Pro
 export async function searchUsers(name: string, status: MemberStatus | null, params: PageParams, signal?: AbortSignal): Promise<Page<UserAdmin>> {
   const { data } = await http.get<Page<UserAdmin>>('/api/admin/users/search', { params: { name, ...(status && { status }), ...params }, signal });
   return data;
+}
+
+/** BanAppealDTO. `bannedBy` and `bannedAt` are null for bans from before decisions were recorded. */
+export interface BanAppeal {
+  id: number;
+  message: string;
+  createdAt: string;
+  user: { id: number; username: string | null; firstName: string | null };
+  reason: BanReason | null;
+  bannedAt: string | null;
+  bannedBy: { type: Role; id: number; name: string | null } | null;
+}
+
+/** GET /api/moderation/appeals (MODERATOR, MANAGER): the open ones, oldest first. */
+export async function listAppeals(params: PageParams, signal?: AbortSignal): Promise<Page<BanAppeal>> {
+  const { data } = await http.get<Page<BanAppeal>>('/api/moderation/appeals', { params, signal });
+  return data;
+}
+
+/**
+ * PUT /api/moderation/appeals/{id}/accept (lifts the ban) or /reject (keeps it), 204; the member gets an e-mail. 409 when
+ * somebody was faster, or OWN_DECISION when the moderator who made the ban rejects.
+ */
+export async function decideAppeal(id: number, decision: 'accept' | 'reject'): Promise<void> {
+  await http.put(`/api/moderation/appeals/${id}/${decision}`);
 }
 
 /**

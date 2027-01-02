@@ -54,7 +54,16 @@ function readFieldErrors(value: unknown): Record<string, string> {
   return result;
 }
 
-function readErrorBody(data: unknown) {
+function readErrorBody(raw: unknown) {
+  let data = raw;
+  if (Object.prototype.toString.call(raw) === '[object ArrayBuffer]') {
+    // A download (responseType 'arraybuffer') that was refused: the JSON error arrives as bytes.
+    try {
+      data = JSON.parse(new TextDecoder().decode(raw as ArrayBuffer));
+    } catch {
+      data = null;
+    }
+  }
   if (isRecord(data)) {
     if (typeof data.code === 'string' && typeof data.message === 'string') {
       return {

@@ -22,6 +22,7 @@ const QUEUES: Record<QueueType, string> = {
   PHOTOS: 'Photos',
   VERIFICATIONS: 'Profile verifications',
   COMPLAINTS: 'Complaints',
+  APPEALS: 'Ban appeals',
 };
 
 /** What members do and how the moderators keep up, over a period the manager chooses. */
@@ -178,6 +179,7 @@ function Team({ days }: { days: number }) {
                     <th scope="col">Photos</th>
                     <th scope="col">Verifications</th>
                     <th scope="col">Complaints</th>
+                    <th scope="col">Ban appeals</th>
                     <th scope="col">Total</th>
                   </tr>
                 </thead>
@@ -191,6 +193,7 @@ function Team({ days }: { days: number }) {
                       <td>{person.photos}</td>
                       <td>{person.verifications}</td>
                       <td>{person.complaints}</td>
+                      <td>{person.appeals}</td>
                       <td>{person.total}</td>
                     </tr>
                   ))}

@@ -1,5 +1,7 @@
 package com.datingapp.backend.controller;
 
+import com.datingapp.backend.service.BanAppealService;
+import com.datingapp.backend.dto.BanAppealDTO;
 import com.datingapp.backend.dto.VerificationRejectionDTO;
 import com.datingapp.backend.dto.PendingVerificationDTO;
 import com.datingapp.backend.service.ProfileVerificationService;
@@ -32,6 +34,7 @@ public class ModerationController {
     private final ModerationService moderationService;
     private final UserImageService userImageService;
     private final ProfileVerificationService verificationService;
+    private final BanAppealService appealService;
 
     @GetMapping("/pending-users")
     @PreAuthorize("hasRole('MODERATOR')")
@@ -112,6 +115,34 @@ public class ModerationController {
     public ResponseEntity<Void> rejectVerification(@PathVariable Long verificationId, @RequestBody @Valid VerificationRejectionDTO request, @AuthenticationPrincipal CustomUserDetails principal){
 
         verificationService.reject(verificationId, request.reason(), principal);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Banned members who ask to have the ban looked at again, oldest first. */
+    @GetMapping("/appeals")
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<Page<BanAppealDTO>> getAppeals(@PageableDefault(page = 0, size = 20) Pageable pageable){
+
+        return ResponseEntity.ok(appealService.queue(pageable));
+    }
+
+    /** Lifts the ban. */
+    @PutMapping("/appeals/{appealId}/accept")
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<Void> acceptAppeal(@PathVariable Long appealId, @AuthenticationPrincipal CustomUserDetails principal){
+
+        appealService.accept(appealId, principal);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Keeps the ban; 409 OWN_DECISION for the moderator who made it. */
+    @PutMapping("/appeals/{appealId}/reject")
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<Void> rejectAppeal(@PathVariable Long appealId, @AuthenticationPrincipal CustomUserDetails principal){
+
+        appealService.reject(appealId, principal);
 
         return ResponseEntity.noContent().build();
     }

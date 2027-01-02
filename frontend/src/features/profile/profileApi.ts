@@ -29,3 +29,12 @@ export async function updateMyProfile(id: number, request: UserUpdateRequest, si
 export async function deleteMyAccount(id: number, password: string, signal?: AbortSignal): Promise<void> {
   await http.delete(`/api/users/${id}`, { data: { password }, signal });
 }
+
+/**
+ * POST /api/users/me/export `{password}` (USER): a ZIP with data.json and the member's own photos. Wrong password: 400
+ * INVALID_PASSWORD. 5 per hour.
+ */
+export async function exportMyData(password: string, signal?: AbortSignal): Promise<Blob> {
+  const { data } = await http.post<ArrayBuffer>('/api/users/me/export', { password }, { signal, responseType: 'arraybuffer', timeout: 120_000 });
+  return new Blob([data], { type: 'application/zip' });
+}

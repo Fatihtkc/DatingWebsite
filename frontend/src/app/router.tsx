@@ -28,6 +28,7 @@ import { ComplaintDetailPage } from '@/pages/moderator/ComplaintDetailPage';
 import { ComplaintsPage } from '@/pages/moderator/ComplaintsPage';
 import { ModeratorDashboardPage } from '@/pages/moderator/ModeratorDashboardPage';
 import { ModeratorUserPage } from '@/pages/moderator/ModeratorUserPage';
+import { AppealsPage } from '@/pages/moderator/AppealsPage';
 import { PendingImagesPage } from '@/pages/moderator/PendingImagesPage';
 import { VerificationsPage } from '@/pages/moderator/VerificationsPage';
 import { PendingUsersPage } from '@/pages/moderator/PendingUsersPage';
@@ -47,6 +48,7 @@ const MODERATOR_NAV = [
   { to: MODERATOR_ROUTES.photoReviews, label: 'Photo history' },
   { to: MODERATOR_ROUTES.verifications, label: 'Verifications' },
   { to: MODERATOR_ROUTES.complaints, label: 'Complaints' },
+  { to: MODERATOR_ROUTES.appeals, label: 'Ban appeals' },
   { to: MODERATOR_ROUTES.users, label: 'People' },
   { to: MODERATOR_ROUTES.profile, label: 'Profile' },
 ] as const;
@@ -62,6 +64,7 @@ const MANAGER_NAV = [
   { to: MANAGER_ROUTES.photoReviews, label: 'Photo history' },
   { to: MANAGER_ROUTES.verifications, label: 'Verifications' },
   { to: MANAGER_ROUTES.complaints, label: 'Complaints' },
+  { to: MANAGER_ROUTES.appeals, label: 'Ban appeals' },
   { to: MANAGER_ROUTES.profile, label: 'Profile' },
 ] as const;
 
@@ -102,6 +105,7 @@ export const router = createBrowserRouter([
           { path: MODERATOR_ROUTES.verifications, element: <VerificationsPage /> },
           { path: MODERATOR_ROUTES.photoReviews, element: <PhotoReviewsPage /> },
           { path: MODERATOR_ROUTES.complaints, element: <ComplaintsPage /> },
+          { path: MODERATOR_ROUTES.appeals, element: <AppealsPage /> },
           { path: '/moderator/complaints/:complaintId', element: <ComplaintDetailPage /> },
           { path: MODERATOR_ROUTES.users, element: <UserSearchPage /> },
           { path: '/moderator/users/:userId', element: <ModeratorUserPage /> },
@@ -140,6 +144,7 @@ export const router = createBrowserRouter([
           { path: MANAGER_ROUTES.verifications, element: <VerificationsPage /> },
           { path: MANAGER_ROUTES.photoReviews, element: <PhotoReviewsPage /> },
           { path: MANAGER_ROUTES.complaints, element: <ComplaintsPage /> },
+          { path: MANAGER_ROUTES.appeals, element: <AppealsPage /> },
           { path: '/manager/complaints/:complaintId', element: <ComplaintDetailPage /> },
           {
             path: MANAGER_ROUTES.profile,

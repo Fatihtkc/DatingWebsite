@@ -105,8 +105,9 @@ public class UserStatsServiceImpl implements UserStatsService {
             long photos = decisions.get(QueueType.PHOTOS).getOrDefault(key, 0L);
             long verifications = decisions.get(QueueType.VERIFICATIONS).getOrDefault(key, 0L);
             long complaints = decisions.get(QueueType.COMPLAINTS).getOrDefault(key, 0L);
-            return new Member(key.type(), key.id(), names.apply(key).name(), members, photos, verifications, complaints,
-                members + photos + verifications + complaints);
+            long appeals = decisions.get(QueueType.APPEALS).getOrDefault(key, 0L);
+            return new Member(key.type(), key.id(), names.apply(key).name(), members, photos, verifications, complaints, appeals,
+                members + photos + verifications + complaints + appeals);
         }).sorted(Comparator.comparingLong(Member::total).reversed().thenComparing(Member::type).thenComparing(Member::id)).toList();
 
         return new TeamReportDTO(days, queues, staff);

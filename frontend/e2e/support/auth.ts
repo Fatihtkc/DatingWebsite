@@ -20,7 +20,7 @@ function readLog(): number[] {
   }
 }
 
-async function waitForLoginSlot(): Promise<void> {
+export async function waitForLoginSlot(): Promise<void> {
   let recent = readLog();
   if (recent.length >= LIMIT) {
     await new Promise((resolve) => setTimeout(resolve, WINDOW_MS - (Date.now() - recent[0]!)));

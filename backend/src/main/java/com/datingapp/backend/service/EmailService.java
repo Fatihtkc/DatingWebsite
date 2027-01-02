@@ -8,4 +8,7 @@ public interface EmailService {
 
     /** Somebody is guessing this account's password, so a login from a new browser needs this code. */
     void sendLoginCodeEmail(String toEmail, String code);
+
+    /** The answer to a ban appeal: the person cannot sign in to read it. */
+    void sendAppealDecisionEmail(String toEmail, boolean accepted);
 }

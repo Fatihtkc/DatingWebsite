@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { listComplaints, listPendingImages } from '@/features/moderation/moderationApi';
+import { listAppeals, listComplaints, listPendingImages } from '@/features/moderation/moderationApi';
 import { listStaff } from '@/features/staff/staffApi';
 import { MemberStats } from '@/components/staff/MemberStats';
 import { QueueRow } from '@/components/staff/QueueRow';
@@ -22,6 +22,7 @@ export function ManagerDashboardPage() {
   const images = useQuery({ queryKey: ['moderation', 'count', 'images'], queryFn: total((signal) => listPendingImages({ page: 0, size: 1 }, signal)) });
   const verifications = useQuery({ queryKey: ['moderation', 'count', 'verifications'], queryFn: total((signal) => listVerifications({ page: 0, size: 1 }, signal)) });
   const complaints = useQuery({ queryKey: ['moderation', 'count', 'complaints'], queryFn: total((signal) => listComplaints({ page: 0, size: 1, status: 'OPEN' }, signal)) });
+  const appeals = useQuery({ queryKey: ['moderation', 'count', 'appeals'], queryFn: total((signal) => listAppeals({ page: 0, size: 1 }, signal)) });
 
   return (
     <div className="container page">
@@ -33,6 +34,7 @@ export function ManagerDashboardPage() {
         <QueueRow title="Photos awaiting review" to={MANAGER_ROUTES.pendingImages} count={images.data} error={images.error} />
         <QueueRow title="Profile verifications" to={MANAGER_ROUTES.verifications} count={verifications.data} error={verifications.error} />
         <QueueRow title="Open complaints" to={MANAGER_ROUTES.complaints} count={complaints.data} error={complaints.error} />
+        <QueueRow title="Ban appeals" to={MANAGER_ROUTES.appeals} count={appeals.data} error={appeals.error} />
       </ul>
       <p>
         <Link to={MANAGER_ROUTES.reports}>See activity and moderation reports</Link>

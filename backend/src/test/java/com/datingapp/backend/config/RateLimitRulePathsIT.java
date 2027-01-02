@@ -39,6 +39,8 @@ class RateLimitRulePathsIT {
             new Sample("POST", "/api/two-factor/enable", JSON),
             new Sample("POST", "/api/two-factor/disable", JSON),
             new Sample("POST", "/api/two-factor/recovery-codes", JSON))),
+        Map.entry("ban-appeal", List.of(new Sample("POST", "/api/auth/appeal", JSON))),
+        Map.entry("data-export", List.of(new Sample("POST", "/api/users/me/export", JSON))),
         Map.entry("signup", List.of(new Sample("POST", "/api/users/signup", JSON))),
         Map.entry("check-user", List.of(new Sample("POST", "/api/users/check-user", JSON))),
         Map.entry("likes", List.of(new Sample("POST", "/api/likes/users/42/like", null))),

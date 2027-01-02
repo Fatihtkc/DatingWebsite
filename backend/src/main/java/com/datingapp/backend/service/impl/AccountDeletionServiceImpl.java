@@ -51,6 +51,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         "DELETE FROM photo_reviews WHERE user_id = :id", // V14: the review history goes with the account (owner's decision)
         "DELETE FROM account_decisions WHERE user_id = :id", // V17
         "DELETE FROM profile_verifications WHERE user_id = :id", // V19
+        "DELETE FROM ban_appeals WHERE user_id = :id", // V21
         "DELETE FROM user_likes WHERE liker_id = :id OR liked_id = :id",
         "DELETE FROM user_passes WHERE passer_id = :id OR passed_id = :id", // V18
         "DELETE FROM matches WHERE user1_id = :id OR user2_id = :id",

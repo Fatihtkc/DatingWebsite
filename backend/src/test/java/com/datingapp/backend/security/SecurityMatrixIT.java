@@ -79,6 +79,7 @@ class SecurityMatrixIT {
         // Public
         rows.add(row("POST", "/api/auth/login").json("{}").open());
         rows.add(row("POST", "/api/auth/login/setup").json("{}").open());
+        rows.add(row("POST", "/api/auth/appeal").json("{}").open());
         rows.add(row("POST", "/api/auth/login/verify").json("{}").open());
         rows.add(row("POST", "/api/auth/refresh").open());
         rows.add(row("POST", "/api/auth/logout").open());
@@ -106,6 +107,7 @@ class SecurityMatrixIT {
         rows.add(row("DELETE", "/api/users/{id}", "/api/users/{A}").json("{\"password\":\"WrongPassword1\"}").only(Actor.MEMBER_A));
         rows.add(row("GET", "/api/users/me/images").members());
         rows.add(row("GET", "/api/users/me/verification").members());
+        rows.add(row("POST", "/api/users/me/export").json("{\"password\":\"WrongPassword1\"}").members());
         rows.add(row("POST", "/api/users/me/verification").members());
         rows.add(row("POST", "/api/users/me/verification/selfie").files("image", "not-an-image.jpg").members());
         rows.add(row("POST", "/api/users/me/images").files("images", "not-an-image.jpg").members());
@@ -187,6 +189,9 @@ class SecurityMatrixIT {
         rows.add(row("GET", "/api/stats").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/stats/activity").allow(Actor.MANAGER));
         rows.add(row("GET", "/api/stats/team").allow(Actor.MANAGER));
+        rows.add(row("GET", "/api/moderation/appeals").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("PUT", "/api/moderation/appeals/{appealId}/accept", "/api/moderation/appeals/{NONE}/accept").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("PUT", "/api/moderation/appeals/{appealId}/reject", "/api/moderation/appeals/{NONE}/reject").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/admin/staff-actions").allow(Actor.MANAGER));
         rows.add(row("GET", "/api/admin/users/search", "/api/admin/users/search?name=matrix").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/admin/moderators/{id}", "/api/admin/moderators/{MOD}").allow(Actor.MODERATOR, Actor.MANAGER));

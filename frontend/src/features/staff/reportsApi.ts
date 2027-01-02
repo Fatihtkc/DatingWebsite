@@ -19,13 +19,13 @@ export interface ActivityReport {
   daily: (ActivityCounts & { date: string })[];
 }
 
-export type QueueType = 'MEMBERS' | 'PHOTOS' | 'VERIFICATIONS' | 'COMPLAINTS';
+export type QueueType = 'MEMBERS' | 'PHOTOS' | 'VERIFICATIONS' | 'COMPLAINTS' | 'APPEALS';
 
 /** TeamReportDTO. `oldestSince` and `medianMinutes` are null when there is nothing to tell. */
 export interface TeamReport {
   days: number;
   queues: { type: QueueType; waiting: number; oldestSince: string | null; medianMinutes: number | null }[];
-  staff: { type: Role; id: number; name: string | null; members: number; photos: number; verifications: number; complaints: number; total: number }[];
+  staff: { type: Role; id: number; name: string | null; members: number; photos: number; verifications: number; complaints: number; appeals: number; total: number }[];
 }
 
 /** StaffActionDTO. A member's name is not recorded; `actorId` is null when the server did it. */

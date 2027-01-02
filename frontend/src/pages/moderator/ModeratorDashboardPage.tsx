@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { MemberStats } from '@/components/staff/MemberStats';
 import { QueueRow } from '@/components/staff/QueueRow';
-import { listComplaints, listPendingImages, listPendingUsers } from '@/features/moderation/moderationApi';
+import { listAppeals, listComplaints, listPendingImages, listPendingUsers } from '@/features/moderation/moderationApi';
 import { listVerifications } from '@/features/verification/verificationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { MODERATOR_ROUTES } from '@/routes';
@@ -13,6 +13,7 @@ export function ModeratorDashboardPage() {
   const images = useQuery({ queryKey: ['moderation', 'count', 'images'], queryFn: async ({ signal }) => (await listPendingImages({ page: 0, size: 1 }, signal)).totalElements });
   const verifications = useQuery({ queryKey: ['moderation', 'count', 'verifications'], queryFn: async ({ signal }) => (await listVerifications({ page: 0, size: 1 }, signal)).totalElements });
   const complaints = useQuery({ queryKey: ['moderation', 'count', 'complaints'], queryFn: async ({ signal }) => (await listComplaints({ page: 0, size: 1, status: 'OPEN' }, signal)).totalElements });
+  const appeals = useQuery({ queryKey: ['moderation', 'count', 'appeals'], queryFn: async ({ signal }) => (await listAppeals({ page: 0, size: 1 }, signal)).totalElements });
 
   return (
     <div className="container page">
@@ -23,6 +24,7 @@ export function ModeratorDashboardPage() {
         <QueueRow title="Photos awaiting review" to={MODERATOR_ROUTES.pendingImages} count={images.data} error={images.error} />
         <QueueRow title="Profile verifications" to={MODERATOR_ROUTES.verifications} count={verifications.data} error={verifications.error} />
         <QueueRow title="Open complaints" to={MODERATOR_ROUTES.complaints} count={complaints.data} error={complaints.error} />
+        <QueueRow title="Ban appeals" to={MODERATOR_ROUTES.appeals} count={appeals.data} error={appeals.error} />
       </ul>
       <MemberStats />
     </div>

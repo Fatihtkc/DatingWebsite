@@ -54,6 +54,14 @@ export async function verifyLogin(challenge: string, code: string, signal?: Abor
   return parseLoginAnswer(data);
 }
 
+/**
+ * POST /api/auth/appeal (201): a banned member asks for another look, once per ban. The password is checked like a
+ * login (401, 429); 409 ALREADY_APPEALED or NOT_BANNED. The answer comes by e-mail.
+ */
+export async function appealBan(email: string, password: string, message: string, signal?: AbortSignal): Promise<void> {
+  await publicHttp.post('/api/auth/appeal', { email, password, message }, { signal });
+}
+
 /** POST /api/auth/refresh. No body: the HttpOnly cookie is the refresh token. Rotates it, so the old one is dead after this call. */
 export async function refresh(signal?: AbortSignal): Promise<AuthResult> {
   const { data } = await publicHttp.post<unknown>('/api/auth/refresh', undefined, { signal });
