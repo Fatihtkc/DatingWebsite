@@ -49,6 +49,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Page<User> findByDeletedAtIsNull(Pageable pageable);
 
+    long countByApprovedFalseAndBannedFalseAndDeletedAtIsNull();
+
     // ------------------------------------------------------------------ member visibility (Phase 6a)
     // A member sees another member only if that member is approved, not banned, and there is no block in either
     // direction. Staff endpoints do not use these. Keep the queries in step with each other and with the

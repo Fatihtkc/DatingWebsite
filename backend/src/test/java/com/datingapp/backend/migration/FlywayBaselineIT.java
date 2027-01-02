@@ -39,7 +39,7 @@ class FlywayBaselineIT {
     static final String LATEST = "15";
 
     @Container
-    private static final MySQLContainer<?> MYSQL = new MySQLContainer<>(MySqlTestcontainersConfig.MYSQL_IMAGE)
+    private static final MySQLContainer<?> MYSQL = MySqlTestcontainersConfig.inMemory(new MySQLContainer<>(MySqlTestcontainersConfig.MYSQL_IMAGE))
         .withUsername("root").withPassword("test-only");
 
     @Test

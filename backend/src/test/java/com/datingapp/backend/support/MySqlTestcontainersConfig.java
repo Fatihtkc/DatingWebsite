@@ -17,11 +17,18 @@ import org.testcontainers.utility.DockerImageName;
 public class MySqlTestcontainersConfig {
 
     /** Kept in one place so every MySQL-backed test uses the same server version. */
-    public static final DockerImageName MYSQL_IMAGE = DockerImageName.parse("mysql:8.0");
+    public static final DockerImageName MYSQL_IMAGE = DockerImageName.parse(System.getProperty("mysql.image", "mysql:8.0"));
 
     @Bean
     @ServiceConnection
     MySQLContainer<?> mysqlContainer(){
-        return new MySQLContainer<>(MYSQL_IMAGE);
+        return inMemory(new MySQLContainer<>(MYSQL_IMAGE));
+    }
+
+    /** Data in memory and no binary log: the migrations of a new database take a second instead of half a minute. */
+    public static <C extends MySQLContainer<?>> C inMemory(C container){
+        container.withTmpFs(java.util.Map.of("/var/lib/mysql", "rw"));
+        container.withCommand("--skip-log-bin");
+        return container;
     }
 }

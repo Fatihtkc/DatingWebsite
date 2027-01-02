@@ -1,0 +1,9 @@
+# Only what the build needs: never local configuration, keys or photos.
+*
+!.mvn
+!mvnw
+!pom.xml
+!src/main
+src/main/resources/application-dev.properties
+src/main/resources/firebase-*.json
+src/main/resources/*-firebase-adminsdk-*.json

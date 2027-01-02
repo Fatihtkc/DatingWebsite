@@ -41,6 +41,8 @@ class ProductionConfigValidatorTest {
 
         assertThat(ProductionConfigValidator.validateSharedState("redis", "redis://redis.example.test:6379", false))
             .singleElement().asString().contains("REDIS_URL").contains("rediss://");
+        assertThat(ProductionConfigValidator.validateSharedState("redis", "redis://redis:6379", false, true)).as("said to be on a private network").isEmpty();
+        assertThat(ProductionConfigValidator.validateSharedState("redis", "http://redis:6379", false, true)).hasSize(1);
         assertThat(ProductionConfigValidator.validateSharedState("redis", "", false)).hasSize(1);
         assertThat(ProductionConfigValidator.validateSharedState("memory", "", false))
             .singleElement().asString().contains("RATE_LIMIT_SINGLE_INSTANCE");

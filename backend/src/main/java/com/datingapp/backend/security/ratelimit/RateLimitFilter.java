@@ -1,5 +1,6 @@
 package com.datingapp.backend.security.ratelimit;
 
+import com.datingapp.backend.monitoring.AppMetrics;
 import com.datingapp.backend.security.EmailNormalizer;
 
 import io.github.bucket4j.Bandwidth;
@@ -41,6 +42,7 @@ public class RateLimitFilter extends OncePerRequestFilter{
                 String bucketKey = "http:" + rule.name() + ":" + resolveKey(request, rule.keyStrategy());
 
                 if (!store.tryConsume(bucketKey, configuration(rule))){
+                    AppMetrics.rateLimited(rule.name());
                     response.setStatus(429);
                     response.setContentType("application/json");
                     response.getWriter().write(

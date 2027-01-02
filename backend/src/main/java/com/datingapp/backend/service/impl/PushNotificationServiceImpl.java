@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.monitoring.AppMetrics;
 import com.datingapp.backend.service.NotificationService;
 import com.datingapp.backend.service.PushNotificationService;
 import com.google.firebase.FirebaseApp;
@@ -44,15 +45,18 @@ public class PushNotificationServiceImpl implements PushNotificationService {
 
         try {
             FirebaseMessaging.getInstance().send(message);
+            AppMetrics.push("sent");
         } catch (FirebaseMessagingException e){
             if(isInvalidToken(e)){
 
+                AppMetrics.push("invalid_token");
                 notificationService.clearFcmToken(userId, fcmToken);
 
                 log.warn("Removed invalid FCM token for user {}",userId);
 
             }else{
 
+                AppMetrics.push("failed");
                 log.warn("FCM notification failed for user {}: {}",userId,e.getMessage());
             }
         }

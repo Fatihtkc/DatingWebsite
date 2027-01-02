@@ -69,7 +69,7 @@ Write-Host 'Waiting for MySQL...'
 $deadline = (Get-Date).AddMinutes(2)
 do {
   Start-Sleep -Seconds 2
-  docker exec -e "MYSQL_PWD=$dbPassword" soulm-mi-mysql mysql -uroot -e 'SELECT 1' soulm_mi 2>$null | Out-Null
+  docker exec -e "MYSQL_PWD=$dbPassword" soulm-mi-mysql mysql -h127.0.0.1 -uroot -e 'SELECT 1' soulm_mi 2>$null | Out-Null
 } until ($LASTEXITCODE -eq 0 -or (Get-Date) -gt $deadline)
 if ($LASTEXITCODE -ne 0) { throw 'MySQL did not start.' }
 
@@ -87,7 +87,7 @@ $processes = @()
 foreach ($port in $ports) {
   $javaArgs = @(
     '-jar', $jar,
-    "--server.port=$port",
+    "--server.port=$port", "--management.server.port=$($port + 10)",
     '--spring.datasource.url=jdbc:mysql://localhost:3308/soulm_mi',
     '--spring.datasource.username=root',
     '--spring.mail.host=localhost', '--spring.mail.port=1026',
@@ -134,9 +134,15 @@ if (-not $up) { throw "The backend on $port did not answer in time." }
 docker exec soulm-mi-redis redis-cli FLUSHALL | Out-Null
 
 # Seed accounts (same as the single-instance E2E stack).
-$m2 = "$env:USERPROFILE\.m2\repository\org\springframework"
-$cp = "$m2\security\spring-security-crypto\6.5.11\spring-security-crypto-6.5.11.jar;$m2\spring-jcl\6.2.19\spring-jcl-6.2.19.jar"
-$hashes = java -cp $cp (Join-Path $stack 'BcryptHash.java') 'E2e-Manager-Pass1' 'E2e-Moderator-Pass1' 'E2e-Member-Pass1'
+$hashLibs = Join-Path $run 'hash-libs'
+Remove-Item $hashLibs -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $hashLibs | Out-Null
+Push-Location $hashLibs
+$entries = jar tf $jar | Where-Object { $_ -match '^BOOT-INF/lib/(spring-security-crypto|spring-jcl|commons-logging|spring-core)-[^/]+\.jar$' }
+jar xf $jar @entries
+Pop-Location
+$hashes = @(java -cp (Join-Path $hashLibs 'BOOT-INF/lib/*') (Join-Path $stack 'BcryptHash.java') 'E2e-Manager-Pass1' 'E2e-Moderator-Pass1' 'E2e-Member-Pass1' | Where-Object { $_ -like '$2?$*' })
+if ($hashes.Count -ne 3) { throw 'Hashing the seed passwords failed.' }
 $seed = (Get-Content (Join-Path $stack 'seed.sql') -Raw).Replace('{MANAGER_HASH}', $hashes[0]).Replace('{MODERATOR_HASH}', $hashes[1]).Replace('{MEMBER_HASH}', $hashes[2])
 $seed | docker exec -i -e "MYSQL_PWD=$dbPassword" soulm-mi-mysql mysql -uroot soulm_mi
 if ($LASTEXITCODE -ne 0) { throw 'Seeding failed.' }

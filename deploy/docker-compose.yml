@@ -1,0 +1,148 @@
+# SoulM on one server. Guide: deploy/README.md. Values come from deploy/.env (copy .env.example).
+name: soulm
+
+services:
+  web:
+    build:
+      context: ../frontend
+      args:
+        VITE_API_BASE_URL: https://${SITE_HOST:?set SITE_HOST in .env}
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+        VITE_FIREBASE_STORAGE_BUCKET: ${VITE_FIREBASE_STORAGE_BUCKET:-}
+        VITE_FIREBASE_MESSAGING_SENDER_ID: ${VITE_FIREBASE_MESSAGING_SENDER_ID:-}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+        VITE_FIREBASE_VAPID_KEY: ${VITE_FIREBASE_VAPID_KEY:-}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      SITE_HOST: ${SITE_HOST}
+      CADDY_TLS: ${CADDY_TLS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.80.10 # the one proxy the backend trusts (TRUSTED_PROXIES)
+    depends_on:
+      backend: { condition: service_healthy }
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      TZ: ${TIME_ZONE:-Europe/Istanbul}
+      DB_URL: jdbc:mysql://mysql:3306/soulm_schema?sslMode=REQUIRED
+      DB_USERNAME: soulm_app
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      OTP_SECRET: ${OTP_SECRET:?}
+      MAIL_USERNAME: ${MAIL_USERNAME:?}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?}
+      CORS_ALLOWED_ORIGIN: https://${SITE_HOST}
+      FRONTEND_URL: https://${SITE_HOST}
+      TRUSTED_PROXIES: 172\.30\.80\.10
+      RATE_LIMIT_STORE: redis
+      REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+      REDIS_PRIVATE_NETWORK: "true"
+      MANAGEMENT_ADDRESS: 0.0.0.0 # reachable from Prometheus; not published and not forwarded by Caddy
+      APP_FIREBASE_ENABLED: ${FIREBASE_ENABLED:-false}
+      FIREBASE_CREDENTIALS: file:/run/secrets/firebase
+      MODERATION_PROVIDER: ${MODERATION_PROVIDER:-manual}
+    secrets: [firebase]
+    volumes:
+      - uploads:/app/uploads
+    networks: [edge, data]
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+      MYSQL_DATABASE: soulm_schema
+      MYSQL_USER: soulm_app
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: ${TIME_ZONE:-Europe/Istanbul}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks: [data]
+    healthcheck:
+      # TCP, not the socket: the image's first-run setup server listens on the socket only.
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u soulm_app -e 'SELECT 1' soulm_schema"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    # Limits and presence are short-lived: nothing is written to disk.
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no --maxmemory 128mb --maxmemory-policy volatile-ttl"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d", "--storage.tsdb.retention.size=5GB"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    networks: [data]
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000" # this server only: open it through an SSH tunnel
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks: [data, edge]
+    depends_on: [prometheus]
+
+secrets:
+  firebase:
+    file: ${FIREBASE_KEY_FILE:-./firebase.disabled.json}
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/24
+  data:
+    internal: true # no way out to the internet for the database, Redis and Prometheus
+
+volumes:
+  caddy-data:
+  caddy-config:
+  mysql-data:
+  uploads:
+  prometheus-data:
+  grafana-data:

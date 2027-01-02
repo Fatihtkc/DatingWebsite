@@ -209,11 +209,12 @@ docker run -d --name soulm-e2e-mysql -e "MYSQL_ROOT_PASSWORD=$dbPassword" -e MYS
   --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci | Out-Null
 docker run -d --name soulm-e2e-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit | Out-Null
 
+# Over TCP: the image's first-run setup server answers on the socket only, before the real server is there.
 Write-Host 'Waiting for MySQL...'
 $deadline = (Get-Date).AddMinutes(2)
 do {
   Start-Sleep -Seconds 2
-  docker exec -e "MYSQL_PWD=$dbPassword" soulm-e2e-mysql mysql -uroot -e 'SELECT 1' soulm_e2e 2>$null | Out-Null
+  docker exec -e "MYSQL_PWD=$dbPassword" soulm-e2e-mysql mysql -h127.0.0.1 -uroot -e 'SELECT 1' soulm_e2e 2>$null | Out-Null
 } until ($LASTEXITCODE -eq 0 -or (Get-Date) -gt $deadline)
 if ($LASTEXITCODE -ne 0) { throw 'MySQL did not start.' }
 

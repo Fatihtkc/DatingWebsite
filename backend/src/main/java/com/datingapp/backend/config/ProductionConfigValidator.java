@@ -27,10 +27,11 @@ public class ProductionConfigValidator {
             @Value("${app.rate-limit.store:memory}") String rateLimitStore,
             @Value("${app.redis.url:}") String redisUrl,
             @Value("${app.rate-limit.single-instance:false}") boolean singleInstance,
+            @Value("${app.redis.private-network:false}") boolean redisOnPrivateNetwork,
             @Value("${app.seed.enabled:false}") boolean seedEnabled){
 
         List<String> problems = validate(corsOrigin, frontendUrl, requireSsl, showSql, trustedProxies);
-        problems.addAll(validateSharedState(rateLimitStore, redisUrl, singleInstance));
+        problems.addAll(validateSharedState(rateLimitStore, redisUrl, singleInstance, redisOnPrivateNetwork));
         problems.addAll(validateSeed(seedEnabled));
         if (!problems.isEmpty()){
             throw new IllegalStateException("Unsafe production configuration: " + String.join("; ", problems)
@@ -70,11 +71,19 @@ public class ProductionConfigValidator {
      * (RATE_LIMIT_SINGLE_INSTANCE=true with RATE_LIMIT_STORE=memory): never per-instance limits by accident.
      */
     static List<String> validateSharedState(String store, String redisUrl, boolean singleInstance){
+        return validateSharedState(store, redisUrl, singleInstance, false);
+    }
+
+    /**
+     * @param redisOnPrivateNetwork REDIS_PRIVATE_NETWORK: Redis runs on this host's own container network (deploy/),
+     *     where nothing leaves the machine, so a redis:// URL without TLS is accepted
+     */
+    static List<String> validateSharedState(String store, String redisUrl, boolean singleInstance, boolean redisOnPrivateNetwork){
         List<String> problems = new ArrayList<>();
         String chosen = store == null ? "" : store.trim().toLowerCase(Locale.ROOT);
         switch (chosen){
             case "redis" -> {
-                if (!isTlsRedis(redisUrl)){
+                if (!isRedis(redisUrl, redisOnPrivateNetwork)){
                     problems.add("app.redis.url (REDIS_URL) must be a rediss:// URL (TLS) with a host when app.rate-limit.store is redis");
                 }
             }
@@ -89,13 +98,13 @@ public class ProductionConfigValidator {
         return problems;
     }
 
-    private static boolean isTlsRedis(String value){
+    private static boolean isRedis(String value, boolean plainAllowed){
         if (value == null || value.isBlank()){
             return false;
         }
         try{
             URI uri = URI.create(value.trim());
-            return "rediss".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && !uri.getHost().isBlank();
+            return ("rediss".equalsIgnoreCase(uri.getScheme()) || (plainAllowed && "redis".equalsIgnoreCase(uri.getScheme()))) && uri.getHost() != null && !uri.getHost().isBlank();
         } catch (IllegalArgumentException e){
             return false;
         }

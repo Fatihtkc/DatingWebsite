@@ -18,6 +18,8 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
 
+    long countByStatus(com.datingapp.backend.enums.ComplaintStatus status);
+
     /**
      * The staff list, newest first, optionally one status and (V14) one category ('' for all). LEFT JOINs (F11): a complaint whose member
      * row is gone (V2 ON DELETE SET NULL, before tombstones) is still listed, so the page agrees with the count.

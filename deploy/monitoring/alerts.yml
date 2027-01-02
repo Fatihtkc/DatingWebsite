@@ -1,0 +1,41 @@
+groups:
+  - name: soulm
+    rules:
+      - alert: BackendDown
+        expr: up{job="backend"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: The backend has not answered for 2 minutes. }
+      - alert: ManyServerErrors
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.01) > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: More than 2% of requests fail with a server error. }
+      - alert: SlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: The slowest 5% of requests take more than a second. }
+      - alert: DatabasePoolExhausted
+        expr: hikaricp_connections_pending > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: Requests have been waiting for a database connection for 5 minutes. }
+      - alert: PhotoDiskAlmostFull
+        expr: disk_free_bytes / disk_total_bytes < 0.10
+        for: 10m
+        labels: { severity: critical }
+        annotations: { summary: Less than 10% of the disk that holds the photos is free. }
+      - alert: MailFailing
+        expr: increase(soulm_mails_total{result="failed"}[15m]) > 3
+        labels: { severity: critical }
+        annotations: { summary: E-mails are failing; people cannot sign up or reset a password. }
+      - alert: ManyFailedLogins
+        expr: sum(increase(soulm_logins_total{result=~"bad_credentials|locked"}[10m])) > 200
+        labels: { severity: warning }
+        annotations: { summary: An unusual number of failed logins; possibly password guessing. }
+      - alert: ModerationQueueLong
+        expr: soulm_queue_size{queue=~"photos|members|complaints"} > 100
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: 'More than 100 items wait in the moderation queue "{{ $labels.queue }}".' }

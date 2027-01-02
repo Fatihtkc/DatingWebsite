@@ -17,6 +17,7 @@
     "multi:verify": "node e2e/multi/verify.mjs",
     "multi:down": "powershell -ExecutionPolicy Bypass -File e2e/multi/multi-stack.ps1 down",
     "e2e:down": "powershell -ExecutionPolicy Bypass -File e2e/stack/stack.ps1 down",
+    "e2e:push": "node e2e/tools/push-check.mjs",
     "e2e": "playwright test --project=chromium",
     "e2e:firefox": "playwright test --project=firefox",
     "e2e:webkit": "playwright test --project=webkit"

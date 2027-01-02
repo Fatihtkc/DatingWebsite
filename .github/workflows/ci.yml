@@ -32,9 +32,13 @@ jobs:
           MAIL_PASSWORD: not-used-in-ci
 
   backend:
-    name: Backend (unit, web and MySQL tests)
+    name: Backend (MySQL ${{ matrix.mysql }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql: ['8.0', '8.4'] # 8.0: the developer databases; 8.4: the deployment
     defaults:
       run:
         working-directory: backend
@@ -45,7 +49,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: ./mvnw -B -ntp verify
+      - run: ./mvnw -B -ntp verify -Dmysql.image=mysql:${{ matrix.mysql }}
       - name: Summary
         if: always()
         run: |
@@ -60,12 +64,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: backend-test-reports
+          name: backend-test-reports-${{ matrix.mysql }}
           path: |
             backend/target/surefire-reports
             backend/target/failsafe-reports
           retention-days: 7
       - uses: actions/upload-artifact@v7
+        if: matrix.mysql == '8.4'
         with:
           name: backend-jar
           path: backend/target/backend-0.0.1-SNAPSHOT.jar
@@ -94,6 +99,27 @@ jobs:
           VITE_API_BASE_URL: https://api.example.invalid
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
+
+  deploy:
+    name: Deployment (build, start, smoke test, backup and restore)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v7
+      - name: Trial configuration
+        run: |
+          bash init-env.sh
+          sed -i "s|^SITE_HOST=.*|SITE_HOST=soulm.test|; s|^MAIL_USERNAME=.*|MAIL_USERNAME=ci@soulm.test|; s|^MAIL_PASSWORD=.*|MAIL_PASSWORD=ci-only|" .env
+          echo "CADDY_TLS=tls internal" >> .env
+      - run: docker compose up -d --build --wait --wait-timeout 240
+      - run: bash smoke.sh
+      - name: First manager, backup, wipe, restore
+        run: bash ci-restore-check.sh
+      - run: docker compose logs --tail 200
+        if: failure()
 
   e2e:
     name: End to end (${{ matrix.browser }})
@@ -125,7 +151,12 @@ jobs:
         working-directory: frontend
       - name: Start the isolated stack
         shell: pwsh
-        run: ./frontend/e2e/stack/stack.ps1 up
+        run: |
+          try { ./frontend/e2e/stack/stack.ps1 up } catch {
+            Write-Output "::error title=E2E stack::$($_.Exception.Message)"
+            if (Test-Path frontend/e2e/.run/backend.log) { Get-Content frontend/e2e/.run/backend.log -Tail 60 }
+            exit 1
+          }
       - run: npx playwright test --project=${{ matrix.browser }}
         working-directory: frontend
       - uses: actions/upload-artifact@v7

@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.monitoring.AppMetrics;
 import com.datingapp.backend.model.Token;
 import com.datingapp.backend.service.EmailService;
 
@@ -42,7 +43,9 @@ public class EmailServiceImpl implements EmailService {
 
         try{
             mailSender.send(message);
+            AppMetrics.mail("sent");
         } catch (MailException e){
+            AppMetrics.mail("failed");
             log.warn("Password reset e-mail could not be sent: {}", e.getClass().getSimpleName());
         }
     }
@@ -52,6 +55,12 @@ public class EmailServiceImpl implements EmailService {
         message.setTo(toEmail);
         message.setSubject("Your OTP Code");
         message.setText("Your verification code is: " + otp + "\nThis code will expire in 10 minutes.");
-        mailSender.send(message);
+        try{
+            mailSender.send(message);
+            AppMetrics.mail("sent");
+        } catch (MailException e){
+            AppMetrics.mail("failed");
+            throw e;
+        }
     }
 }

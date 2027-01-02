@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.monitoring.AppMetrics;
 import com.datingapp.backend.model.User;
 import com.datingapp.backend.model.Moderator;
 import com.datingapp.backend.dto.JwtResponseDTO;
@@ -50,6 +51,7 @@ public class LoginServiceImpl implements LoginService {
         String email = EmailNormalizer.normalize(loginRequest.getEmail());
 
         if(loginAttemptService.isLocked(email, ip)){
+            AppMetrics.login("locked");
             throw new TooManyLoginAttemptsException("Too many failed attempts. Please try again later.");
         }
 
@@ -65,15 +67,19 @@ public class LoginServiceImpl implements LoginService {
 
             loginAttemptService.recordAttempt(email, ip, false);
 
+            AppMetrics.login("bad_credentials");
             throw new InvalidCredentialsException();
         }
 
         LoginUser loginUser = found.get();
 
-        if(loginUser.banned())
+        if(loginUser.banned()){
+            AppMetrics.login("banned");
             throw new AccountBannedException();
+        }
 
         loginAttemptService.recordAttempt(email, ip, true);
+        AppMetrics.login("success");
 
         CustomUserDetails userDetails = new CustomUserDetails(loginUser.id(), loginUser.email(), loginUser.password(), loginUser.role(), loginUser.banned(), loginUser.tokenVersion());
 

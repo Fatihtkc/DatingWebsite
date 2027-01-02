@@ -25,6 +25,8 @@ public interface UserImageRepository extends JpaRepository<UserImage, Long> {
 
     List<UserImage> findByUserId(Long userId);
 
+    long countByModerationStatus(ModerationStatus moderationStatus);
+
     Page<UserImage> findByModerationStatus(ModerationStatus moderationStatus, Pageable pageable);
 
     /** The queue with each photo's owner loaded in the same query (Phase 7), oldest first. */

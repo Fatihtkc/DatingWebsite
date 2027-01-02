@@ -7,6 +7,10 @@
 - **2026-12-24 (bağımlılıklar):** frontend `firebase` 13.5.1 (Messaging'in çalışan kodu 13.4.0'dakiyle aynı; yalnızca sürüm metni değişti). Backend'in FCM'e bağlandığı istemci (`ApacheHttp2Transport`, httpclient5) 5.6.6'ya çıktı: Spring Boot'un dayattığı 5.5.2 başka bir alan adının sertifikasını kabul ediyordu. Bu adımlar o değişiklikten sonra da hiç çalıştırılmadı; ilk gerçek deneme ikisini birlikte doğrular.
 - **2026-11-28 (V13, cihaz sahipliği kanıtı):** bir token bir hesaba ancak tarayıcı, sunucunun o token'a **push ile gönderdiği tek kullanımlık kodu** geri gösterirse bağlanıyor (adım 3, 4 ve yeni 17–18). Ortamı bu sürümle başlatın: `powershell -ExecutionPolicy Bypass -File e2e/stack/stack.ps1 up -Build -Push`.
 
+## Otomatik gerçek-Firebase kontrolü (2027-01-02: geçti)
+
+`npm run e2e:up:push` ve ardından `npm run e2e:push` kurulu Chrome'u **geçici bir profille** açar ve gerçek FCM ile dört şeyi doğrular: kayıt (428 → 202 → 200, kod bu tarayıcıya ulaşır), SoulM kapalıyken sistem bildirimi, SoulM öndeyken yalnızca uygulama içi kutu, kapatınca cihazın silinmesi ve bildirimlerin kesilmesi. Aşağıdaki listeden 1, 2, 4 (Chrome'un genel bildirimi dışında) ve 6'nın ilk yarısı böylece doğrulandı. Kalanlar (bildirime tıklama, gizli sekme, çoklu cihaz, hesap değişimi, Windows bildirim penceresi, Firefox) hâlâ elle bakılmalıdır.
+
 ## Henüz gerçek ortamda doğrulanmamış davranışlar (2027-01-01 itibarıyla hâlâ geçerli)
 
 Hepsi yalnızca sahte Firebase ile test edildi:
@@ -20,7 +24,7 @@ Hepsi yalnızca sahte Firebase ile test edildi:
 7. Birden çok cihazın aynı anda bildirim alması (adım 16).
 8. Paylaşılan bir tarayıcının kanıtla bir hesaptan diğerine geçmesi, gerçek FCM ile (adım 17).
 
-Bu liste, birim testlerinin (sahte Firebase, jsdom) **doğrulayamadığı** davranışları gerçek FCM ve gerçek tarayıcıyla kontrol etmek içindir. Durum (2027-01-01): **hiçbir adım henüz gerçek ortamda çalıştırılmadı.** Bu adımlar bir insan gerektirir (izin penceresi, sistem bildirimleri); Playwright'ın Chromium'u gerçek FCM push alamaz, bu yüzden otomatikleştirilmedi. Her adımın sonucunu "Gözlenen" sütununa siz yazın.
+Bu liste, birim testlerinin (sahte Firebase, jsdom) **doğrulayamadığı** davranışları gerçek FCM ve gerçek tarayıcıyla kontrol etmek içindir. Durum (2027-01-01): **elle adımların hiçbiri çalıştırılmadı** (otomatik kontrol yukarıda). Bu adımlar bir insan gerektirir (izin penceresi, sistem bildirimleri); Playwright'ın Chromium'u gerçek FCM push alamaz, bu yüzden otomatikleştirilmedi. Her adımın sonucunu "Gözlenen" sütununa siz yazın.
 
 ## Güvenlik kuralları (test boyunca)
 

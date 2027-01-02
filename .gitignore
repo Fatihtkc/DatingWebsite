@@ -21,3 +21,7 @@ backend/uploads/
 Thumbs.db
 .idea/
 *.iml
+
+# Deployment values and keys (template: deploy/.env.example)
+deploy/.env
+deploy/*.local.*
