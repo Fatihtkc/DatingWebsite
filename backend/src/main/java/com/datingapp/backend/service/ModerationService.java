@@ -1,6 +1,5 @@
 package com.datingapp.backend.service;
 
-import com.datingapp.backend.dto.complaint.ComplaintDTO;
 import com.datingapp.backend.dto.user.UserAdminDTO;
 
 import org.springframework.data.domain.Page;
@@ -12,6 +11,4 @@ public interface ModerationService {
     UserAdminDTO banUser(Long userId);
 
     Page<UserAdminDTO> listPendingUsers(Pageable pageable);
-
-    Page<ComplaintDTO> listAllComplaints(Pageable pageable);    
 }

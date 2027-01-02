@@ -49,7 +49,7 @@ function readFieldErrors(value: unknown): Record<string, string> {
   return result;
 }
 
-function readErrorBody(data: unknown, status: number) {
+function readErrorBody(data: unknown) {
   if (isRecord(data)) {
     if (typeof data.code === 'string' && typeof data.message === 'string') {
       return {
@@ -58,10 +58,6 @@ function readErrorBody(data: unknown, status: number) {
         path: typeof data.path === 'string' ? data.path : null,
         fieldErrors: readFieldErrors(data.fieldErrors),
       };
-    }
-    // RateLimitFilter replies with {"error": "..."} instead of the standard envelope.
-    if (typeof data.error === 'string') {
-      return { code: status === 429 ? 'RATE_LIMITED' : null, message: data.error, path: null, fieldErrors: {} };
     }
   }
   return { code: null, message: null, path: null, fieldErrors: {} };
@@ -77,7 +73,7 @@ export function normalizeApiError(error: unknown): ApiError {
   if (axios.isAxiosError(error)) {
     if (error.response) {
       const { status, data } = error.response;
-      const body = readErrorBody(data, status);
+      const body = readErrorBody(data);
       return new ApiError({
         kind: 'http',
         status,

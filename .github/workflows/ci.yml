@@ -107,6 +107,7 @@ jobs:
     defaults:
       run:
         working-directory: deploy
+        shell: bash # with pipefail
     steps:
       - uses: actions/checkout@v7
       - name: Trial configuration
@@ -114,7 +115,15 @@ jobs:
           bash init-env.sh
           sed -i "s|^SITE_HOST=.*|SITE_HOST=soulm.test|; s|^MAIL_USERNAME=.*|MAIL_USERNAME=ci@soulm.test|; s|^MAIL_PASSWORD=.*|MAIL_PASSWORD=ci-only|" .env
           echo "CADDY_TLS=tls internal" >> .env
-      - run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Build the images
+        run: docker compose build --quiet 2>&1 | tee build.log || { tail -5 build.log | sed 's/^/::error::/'; exit 1; }
+      - name: Start
+        run: |
+          docker compose up -d --wait --wait-timeout 240 2>&1 | tail -20 | tee up.log || {
+            grep -iE "error|unhealthy|exited" up.log | tail -5 | sed 's/^/::error::/' || true
+            docker compose logs --no-log-prefix --tail 400 backend | grep -E "ERROR|Caused by|Description" | tail -5 | cut -c1-600 | sed 's/^/::error::/' || true
+            exit 1
+          }
       - run: bash smoke.sh
       - name: First manager, backup, wipe, restore
         run: bash ci-restore-check.sh

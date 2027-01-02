@@ -107,7 +107,7 @@ class ChatPhotoReportIT {
         mockMvc.perform(as(get(url), Role.USER, bob)).andExpect(status().isOk());
         mockMvc.perform(as(get(url), Role.USER, cara)).andExpect(status().isNotFound());
         mockMvc.perform(as(get(url), Role.MODERATOR, moderator)).andExpect(status().isNotFound());
-        mockMvc.perform(as(get("/api/moderation/moderation/pending-images"), Role.MODERATOR, moderator))
+        mockMvc.perform(as(get("/api/moderation/pending-images"), Role.MODERATOR, moderator))
             .andExpect(status().isOk()).andExpect(jsonPath("$.content[*].imageUrl", not(hasItem(url))));
     }
 

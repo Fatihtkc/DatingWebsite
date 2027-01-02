@@ -1,5 +1,9 @@
 package com.datingapp.backend.security.ratelimit;
 
+import tools.jackson.databind.ObjectMapper;
+import org.springframework.http.MediaType;
+import java.time.LocalDateTime;
+import com.datingapp.backend.exception.ErrorResponse;
 import com.datingapp.backend.monitoring.AppMetrics;
 import com.datingapp.backend.security.EmailNormalizer;
 
@@ -32,6 +36,7 @@ public class RateLimitFilter extends OncePerRequestFilter{
 
     private final List<RateLimitRule> rules;
     private final RateLimitStore store;
+    private final ObjectMapper objectMapper;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
@@ -44,10 +49,9 @@ public class RateLimitFilter extends OncePerRequestFilter{
                 if (!store.tryConsume(bucketKey, configuration(rule))){
                     AppMetrics.rateLimited(rule.name());
                     response.setStatus(429);
-                    response.setContentType("application/json");
-                    response.getWriter().write(
-                        "{\"error\":\"Too many requests. Please try again later.\"}"
-                    );
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    objectMapper.writeValue(response.getOutputStream(), new ErrorResponse(LocalDateTime.now(), 429, "RATE_LIMITED",
+                        "Too many requests. Please try again later.", request.getRequestURI(), null));
                     return;
                 }
 

@@ -120,7 +120,7 @@ class PhotoModerationIT {
         assertThat(reviews(imageId)).hasSize(1);
 
         // Staff read the history, newest first, with the moderator's name.
-        mockMvc.perform(as(get("/api/moderation/moderation/image-reviews").param("imageId", String.valueOf(imageId)), Role.MANAGER, manager))
+        mockMvc.perform(as(get("/api/moderation/image-reviews").param("imageId", String.valueOf(imageId)), Role.MANAGER, manager))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].imageId").value(imageId))
             .andExpect(jsonPath("$.content[0].previousStatus").value("PENDING"))
@@ -177,11 +177,11 @@ class PhotoModerationIT {
         assertThat(statusOf(imageId)).isEqualTo("PENDING");
         assertThat(reviews(imageId)).isEmpty();
 
-        mockMvc.perform(as(get("/api/moderation/moderation/pending-images"), Role.MANAGER, manager)).andExpect(status().isOk());
-        mockMvc.perform(as(get("/api/moderation/moderation/pending-images"), Role.USER, otherMember)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/moderation/moderation/pending-images")).andExpect(status().isUnauthorized());
-        mockMvc.perform(as(get("/api/moderation/moderation/image-reviews"), Role.USER, owner)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/moderation/moderation/image-reviews")).andExpect(status().isUnauthorized());
+        mockMvc.perform(as(get("/api/moderation/pending-images"), Role.MANAGER, manager)).andExpect(status().isOk());
+        mockMvc.perform(as(get("/api/moderation/pending-images"), Role.USER, otherMember)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/moderation/pending-images")).andExpect(status().isUnauthorized());
+        mockMvc.perform(as(get("/api/moderation/image-reviews"), Role.USER, owner)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/moderation/image-reviews")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -229,7 +229,7 @@ class PhotoModerationIT {
         // Replacing one's photos deletes the user_images rows (UserImageServiceImpl.replaceUserImages).
         jdbc.update("DELETE FROM user_images WHERE id = ?", imageId);
         assertThat(reviews(imageId)).hasSize(1);
-        mockMvc.perform(as(get("/api/moderation/moderation/image-reviews").param("imageId", String.valueOf(imageId)), Role.MODERATOR, moderator))
+        mockMvc.perform(as(get("/api/moderation/image-reviews").param("imageId", String.valueOf(imageId)), Role.MODERATOR, moderator))
             .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
 
         accountDeletionService.deleteAccount(owner, PASSWORD);
@@ -252,11 +252,11 @@ class PhotoModerationIT {
     }
 
     private static String approve(long imageId){
-        return "/api/moderation/moderation/images/" + imageId + "/approve";
+        return "/api/moderation/images/" + imageId + "/approve";
     }
 
     private static String reject(long imageId){
-        return "/api/moderation/moderation/images/" + imageId + "/reject";
+        return "/api/moderation/images/" + imageId + "/reject";
     }
 
     /** The recorded decisions of a photo, oldest first, as "previous>decision by TYPE id". */

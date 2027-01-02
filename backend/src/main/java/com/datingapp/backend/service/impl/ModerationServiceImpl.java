@@ -1,6 +1,5 @@
 package com.datingapp.backend.service.impl;
 
-import com.datingapp.backend.dto.complaint.ComplaintDTO;
 import com.datingapp.backend.dto.user.UserAdminDTO;
 import com.datingapp.backend.enums.Role;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,11 +65,4 @@ public class ModerationServiceImpl implements ModerationService {
 
         return users.map(user ->userMapper.toAdminDTO(user, imagesByUserId.getOrDefault(user.getId(), List.of())));
     }
-
-    @Override
-    public Page<ComplaintDTO> listAllComplaints(Pageable pageable){
-        // One list for both paths (A4): the same rows, order and evidence as GET /api/complaints.
-        return complaintService.getAllComplaints(pageable);
-    }
-    
 }

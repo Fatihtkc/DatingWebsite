@@ -155,14 +155,13 @@ class SecurityMatrixIT {
         rows.add(row("GET", "/api/moderation/pending-users").allow(Actor.MODERATOR));
         rows.add(row("PUT", "/api/moderation/approve-user/{userId}", "/api/moderation/approve-user/{NONE}").allow(Actor.MODERATOR));
         rows.add(row("PUT", "/api/moderation/ban-user/{userId}", "/api/moderation/ban-user/{NONE}").allow(Actor.MODERATOR));
-        rows.add(row("GET", "/api/moderation/complaints").allow(Actor.MODERATOR));
-        rows.add(row("GET", "/api/moderation/moderation/pending-images").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("GET", "/api/moderation/pending-images").allow(Actor.MODERATOR, Actor.MANAGER));
         // V14 (2026-12-21): photo decisions are for moderators only; managers see the queue and the history.
-        rows.add(row("PUT", "/api/moderation/moderation/images/{imageId}/approve", "/api/moderation/moderation/images/{NONE}/approve")
+        rows.add(row("PUT", "/api/moderation/images/{imageId}/approve", "/api/moderation/images/{NONE}/approve")
             .allow(Actor.MODERATOR));
-        rows.add(row("PUT", "/api/moderation/moderation/images/{imageId}/reject", "/api/moderation/moderation/images/{NONE}/reject")
+        rows.add(row("PUT", "/api/moderation/images/{imageId}/reject", "/api/moderation/images/{NONE}/reject")
             .allow(Actor.MODERATOR));
-        rows.add(row("GET", "/api/moderation/moderation/image-reviews").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("GET", "/api/moderation/image-reviews").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/stats").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/admin/users/search", "/api/admin/users/search?name=matrix").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("PUT", "/api/admin/users/{id}", "/api/admin/users/{NONE}").json("{\"approved\":false}").allow(Actor.MODERATOR, Actor.MANAGER));

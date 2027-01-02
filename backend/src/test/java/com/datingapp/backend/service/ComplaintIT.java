@@ -49,7 +49,6 @@ class ComplaintIT {
     private static final String PREFIX = "f11_";
 
     @Autowired private ComplaintService complaintService;
-    @Autowired private ModerationService moderationService;
     @Autowired private JdbcTemplate jdbc;
 
     @MockitoBean private FileStorageService fileStorage;
@@ -167,15 +166,6 @@ class ComplaintIT {
         assertThat(dto.getComplainant()).isNull();
         assertThat(dto.getComplained().getId()).isEqualTo(bob);
         assertThat(dto.getStatus()).isEqualTo(ComplaintStatus.OPEN);
-    }
-
-    @Test
-    void bothStaffPathsListTheSameComplaints(){
-        complaintService.createComplaint(ann, report(bob), List.of(photo()));
-
-        List<Long> viaComplaints = complaintService.getAllComplaints(PageRequest.of(0, 50)).getContent().stream().map(ComplaintDTO::getId).toList();
-        List<Long> viaModeration = moderationService.listAllComplaints(PageRequest.of(0, 50)).getContent().stream().map(ComplaintDTO::getId).toList();
-        assertThat(viaModeration).isEqualTo(viaComplaints);
     }
 
     @Test

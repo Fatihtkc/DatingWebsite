@@ -48,7 +48,7 @@ describe('photo moderation for staff (V14)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Approve' }));
 
-    await waitFor(() => expect(put).toHaveBeenCalledWith('/api/moderation/moderation/images/12/approve', null, expect.anything()));
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/api/moderation/images/12/approve', null, expect.anything()));
     expect(screen.getByRole('link', { name: 'See the review history' })).toHaveAttribute('href', '/moderator/photo-reviews');
   });
 
@@ -77,7 +77,7 @@ describe('photo moderation for staff (V14)', () => {
     expect(await screen.findByText('Rejected')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: /Photo #12 of Ayla/ })).toBeInTheDocument();
     expect(screen.getByText(/By Mia Mod \(moderator #9\)/)).toHaveTextContent('was awaiting review');
-    expect(get).toHaveBeenCalledWith('/api/moderation/moderation/image-reviews', expect.objectContaining({ params: { page: 0, size: 20 } }));
+    expect(get).toHaveBeenCalledWith('/api/moderation/image-reviews', expect.objectContaining({ params: { page: 0, size: 20 } }));
   });
 
   it('lists reported chat photos under their own heading', async () => {

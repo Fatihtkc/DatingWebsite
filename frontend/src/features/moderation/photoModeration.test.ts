@@ -27,8 +27,8 @@ describe('photo moderation API (V14)', () => {
     await approveImage(12);
     await rejectImage(13);
 
-    expect(put).toHaveBeenNthCalledWith(1, '/api/moderation/moderation/images/12/approve', null, expect.anything());
-    expect(put).toHaveBeenNthCalledWith(2, '/api/moderation/moderation/images/13/reject', null, expect.anything());
+    expect(put).toHaveBeenNthCalledWith(1, '/api/moderation/images/12/approve', null, expect.anything());
+    expect(put).toHaveBeenNthCalledWith(2, '/api/moderation/images/13/reject', null, expect.anything());
   });
 
   it('reads the review history, optionally for one photo', async () => {
@@ -36,7 +36,7 @@ describe('photo moderation API (V14)', () => {
 
     const result = await listPhotoReviews({ page: 0, size: 20, imageId: 12 });
 
-    expect(get).toHaveBeenCalledWith('/api/moderation/moderation/image-reviews', expect.objectContaining({ params: { page: 0, size: 20, imageId: 12 } }));
+    expect(get).toHaveBeenCalledWith('/api/moderation/image-reviews', expect.objectContaining({ params: { page: 0, size: 20, imageId: 12 } }));
     expect(result.content[0]).toMatchObject({ decision: 'APPROVED', reviewer: { type: 'MODERATOR', id: 9, name: 'Mia Mod' } });
     expect(result.content[1]).toMatchObject({ imageUrl: null, reviewer: { name: null } });
   });

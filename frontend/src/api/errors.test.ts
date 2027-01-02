@@ -28,7 +28,7 @@ describe('normalizeApiError', () => {
   });
 
   it('reads the rate-limit filter body, which has no code', () => {
-    const error = normalizeApiError(httpError(429, { error: 'Too many requests. Please try again later.' }));
+    const error = normalizeApiError(httpError(429, { code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' }));
     expect(error.status).toBe(429);
     expect(error.code).toBe('RATE_LIMITED');
     expect(error.message).toBe('Too many requests. Please try again later.');

@@ -70,33 +70,33 @@ const pendingImageSchema = z.object({
 });
 
 /**
- * GET /api/moderation/moderation/pending-images (MODERATOR, MANAGER); the doubled "moderation" is in the
+ * GET /api/moderation/pending-images (MODERATOR, MANAGER); the doubled "moderation" is in the
  * controller. Since Phase 7 each row is a PendingImageDTO {id, imageUrl, moderationStatus, user {id, username,
  * firstName}}, oldest first; validated defensively anyway. Photos are PENDING when the automatic screening sent
  * them to a person (for example non-explicit nudity or weapons) or could not decide. Staff load the file with
  * their token: pending files are not public.
  */
 export async function listPendingImages(params: PageParams, signal?: AbortSignal): Promise<Page<PendingImage>> {
-  const { data } = await http.get<Page<unknown>>('/api/moderation/moderation/pending-images', { params, signal });
+  const { data } = await http.get<Page<unknown>>('/api/moderation/pending-images', { params, signal });
   const parsed = z.array(pendingImageSchema).safeParse(data.content);
   if (!parsed.success) throw new ApiError({ kind: 'unknown', message: 'Unexpected response from the server.', cause: parsed.error });
   return { ...data, content: parsed.data.map((row): PendingImage => ({ id: row.id, imageUrl: row.imageUrl, user: row.user ?? null })) };
 }
 
 /**
- * PUT /api/moderation/moderation/images/{id}/approve (MODERATOR only since V14; a manager gets 403), 204. Recorded
+ * PUT /api/moderation/images/{id}/approve (MODERATOR only since V14; a manager gets 403), 204. Recorded
  * with the moderator and the time. Already approved: nothing changes. A rejected photo: 409 (its file is gone).
  */
 export async function approveImage(imageId: number, signal?: AbortSignal): Promise<void> {
-  await http.put(`/api/moderation/moderation/images/${imageId}/approve`, null, { signal });
+  await http.put(`/api/moderation/images/${imageId}/approve`, null, { signal });
 }
 
 /**
- * PUT /api/moderation/moderation/images/{id}/reject (MODERATOR only since V14), 204, idempotent (Phase 7). The photo
+ * PUT /api/moderation/images/{id}/reject (MODERATOR only since V14), 204, idempotent (Phase 7). The photo
  * is no longer served and its file is deleted after commit; the owner sees it as rejected. Recorded (V14).
  */
 export async function rejectImage(imageId: number, signal?: AbortSignal): Promise<void> {
-  await http.put(`/api/moderation/moderation/images/${imageId}/reject`, null, { signal });
+  await http.put(`/api/moderation/images/${imageId}/reject`, null, { signal });
 }
 
 const photoStatusSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
@@ -115,12 +115,12 @@ const photoReviewSchema = z.object({
 });
 
 /**
- * GET /api/moderation/moderation/image-reviews?imageId= (MODERATOR, MANAGER; V14): every moderator decision that
+ * GET /api/moderation/image-reviews?imageId= (MODERATOR, MANAGER; V14): every moderator decision that
  * changed a photo, newest first; without imageId, all photos. Kept when the owner replaces their photos; removed
  * with the owner's account.
  */
 export async function listPhotoReviews(params: PageParams & { imageId?: number }, signal?: AbortSignal): Promise<Page<PhotoReview>> {
-  const { data } = await http.get<Page<unknown>>('/api/moderation/moderation/image-reviews', { params, signal });
+  const { data } = await http.get<Page<unknown>>('/api/moderation/image-reviews', { params, signal });
   const parsed = z.array(photoReviewSchema).safeParse(data.content);
   if (!parsed.success) throw new ApiError({ kind: 'unknown', message: 'Unexpected response from the server.', cause: parsed.error });
   return {

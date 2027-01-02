@@ -75,7 +75,7 @@ export interface StaffProfile {
 }
 
 /**
- * An element of GET /api/moderation/moderation/pending-images (PendingImageDTO since Phase 7). Fields are kept
+ * An element of GET /api/moderation/pending-images (PendingImageDTO since Phase 7). Fields are kept
  * optional where the backend may leave them out, and validated defensively in moderationApi.ts.
  */
 export interface PendingImage {
@@ -88,7 +88,7 @@ export interface PendingImage {
 export type PhotoStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 /**
- * An element of GET /api/moderation/moderation/image-reviews (PhotoReviewDTO, V14): one moderator decision that
+ * An element of GET /api/moderation/image-reviews (PhotoReviewDTO, V14): one moderator decision that
  * changed a photo. imageUrl is served to staff only while the photo exists and is not rejected.
  */
 export interface PhotoReview {
