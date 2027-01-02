@@ -110,7 +110,8 @@ test('a manager bans a member, who is signed out, appeals, and is let in again',
   expect(await latestMailText(KEREM.email, decided)).toContain('lifted the suspension');
 
   // Back in, the member takes a copy of everything stored about them.
-  await login(memberPage, KEREM, /\/app\/likes$/);
+  // login() opens /login by its address: a new visit in Firefox (Discover), a reload in the others (the page they were on).
+  await login(memberPage, KEREM, /\/app\/(likes|discover)$/);
   await memberPage.goto('/app/settings');
   await memberPage.getByLabel('Password to download').fill(KEREM.password);
   const download = memberPage.waitForEvent('download');
