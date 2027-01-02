@@ -1,7 +1,6 @@
 import { http } from '@/api/axiosInstance';
 import type { Page, PageParams } from '@/types/api';
 import type { StaffAccountRequest, StaffProfile, UserAccountFlags, UserAdmin, UserStats } from '@/types/account';
-import { Role } from '@/types/enums';
 import type { UserProfile } from '@/types/user';
 
 const UPLOAD_TIMEOUT_MS = 120_000;
@@ -15,14 +14,12 @@ export interface PasswordChange {
 export type StaffKind = 'moderator' | 'manager';
 
 /**
- * PUT /api/admin/moderator/change-password (MODERATOR only) or /manager/change-password (MANAGER only),
- * PasswordChangeRequestDTO → 204. Since Phase 5 each endpoint admits only its own role (another role gets
- * 403), and a successful change ends EVERY session of the account, this one included: the caller must sign
- * out. Wrong current password: 400 INVALID_PASSWORD. 5 attempts per 15 minutes.
+ * PUT /api/admin/me/password (MODERATOR, MANAGER), PasswordChangeRequestDTO → 204. A successful change ends EVERY
+ * session of the account, this one included: the caller must sign out. Wrong current password: 400 INVALID_PASSWORD.
+ * 5 attempts per 15 minutes.
  */
-export async function changeMyStaffPassword(role: typeof Role.MODERATOR | typeof Role.MANAGER, change: PasswordChange, signal?: AbortSignal): Promise<void> {
-  const path = role === Role.MODERATOR ? '/api/admin/moderator/change-password' : '/api/admin/manager/change-password';
-  await http.put(path, change, { signal });
+export async function changeMyStaffPassword(change: PasswordChange, signal?: AbortSignal): Promise<void> {
+  await http.put('/api/admin/me/password', change, { signal });
 }
 
 /**
@@ -34,9 +31,9 @@ export async function listStaff(kind: StaffKind, params: PageParams, signal?: Ab
   return data;
 }
 
-/** GET /api/admin/moderator/{id} (MANAGER, MODERATOR) or /api/admin/manager/{id} (MANAGER only). No "me" endpoint. */
+/** GET /api/admin/moderators/{id} (MANAGER, MODERATOR) or /api/admin/managers/{id} (MANAGER only). No "me" endpoint. */
 export async function getStaff(kind: StaffKind, id: number, signal?: AbortSignal): Promise<StaffProfile> {
-  const { data } = await http.get<StaffProfile>(`/api/admin/${kind}/${id}`, { signal });
+  const { data } = await http.get<StaffProfile>(`/api/admin/${kind}s/${id}`, { signal });
   return data;
 }
 

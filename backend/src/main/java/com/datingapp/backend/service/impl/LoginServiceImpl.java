@@ -1,5 +1,27 @@
 package com.datingapp.backend.service.impl;
 
+import java.util.List;
+import java.time.LocalDateTime;
+import java.time.Duration;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpStatus;
+import io.github.bucket4j.BucketConfiguration;
+import io.github.bucket4j.Bandwidth;
+import com.datingapp.backend.service.TwoFactorService;
+import com.datingapp.backend.service.OtpService;
+import com.datingapp.backend.service.OtpHashService;
+import com.datingapp.backend.service.KnownDeviceService;
+import com.datingapp.backend.service.EmailService;
+import com.datingapp.backend.service.CustomUserDetailsService;
+import com.datingapp.backend.security.ratelimit.RateLimitStore;
+import com.datingapp.backend.security.Tokens;
+import com.datingapp.backend.security.ClientAddress;
+import com.datingapp.backend.records.LoginResult;
+import com.datingapp.backend.exception.CodedException;
+import com.datingapp.backend.enums.LoginStep;
+import com.datingapp.backend.dto.TwoFactorSetupDTO;
+import com.datingapp.backend.dto.LoginChallengeDTO;
 import com.datingapp.backend.monitoring.AppMetrics;
 import com.datingapp.backend.model.User;
 import com.datingapp.backend.model.Moderator;
@@ -39,23 +61,45 @@ public class LoginServiceImpl implements LoginService {
     private final LoginAttemptService loginAttemptService;
     private final RefreshTokenService refreshTokenService;
     private final JwtUtil jwtUtil;
+    private final TwoFactorService twoFactor;
+    private final KnownDeviceService knownDevices;
+    private final CustomUserDetailsService accounts;
+    private final OtpService otpService;
+    private final OtpHashService otpHashService;
+    private final EmailService emailService;
+    private final RateLimitStore rateLimits;
+    private final JdbcTemplate jdbc;
 
     private record LoginUser(Long id, String username, String email, String password, Role role, boolean banned, int tokenVersion){}
+
+    private record Pending(String hash, CustomUserDetails account, LoginStep step, String codeHash){}
+
+    private static final Duration CHALLENGE_TTL = Duration.ofMinutes(10);
+    private static final int MAX_CODE_ATTEMPTS = 5;
+    private static final BucketConfiguration LOGIN_CODES = BucketConfiguration.builder()
+        .addLimit(Bandwidth.builder().capacity(5).refillGreedy(5, Duration.ofHours(1)).build()).build();
 
     private volatile String dummyHash;
 
     @Override
-    public JwtResponseDTO login(LoginRequestDTO loginRequest, String ip){
+    public LoginResult login(LoginRequestDTO loginRequest, String remoteAddress, String deviceToken){
 
         // Normalised once: the lookup, the lockout key and the tokens all use the same form (Phase 6b).
         String email = EmailNormalizer.normalize(loginRequest.getEmail());
 
-        if(loginAttemptService.isLocked(email, ip)){
+        String ip = ClientAddress.key(remoteAddress);
+
+        Optional<LoginUser> found = findLoginUser(email);
+
+        // S11: a lockout belongs to where the guesses come from, so nobody can lock somebody else's account. A browser
+        // that logged in before is counted on its own, even behind the same address as whoever is guessing.
+        boolean known = found.isPresent() && knownDevices.isKnown(deviceToken, found.get().role(), found.get().id());
+        String source = known ? "device:" + deviceToken : ip;
+
+        if(loginAttemptService.isLocked(email, source, ip)){
             AppMetrics.login("locked");
             throw new TooManyLoginAttemptsException("Too many failed attempts. Please try again later.");
         }
-
-        Optional<LoginUser> found = findLoginUser(email);
 
         // S9: the same work and the same bookkeeping whether or not the account exists. An unknown e-mail is
         // checked against a dummy BCrypt hash of the same cost, and its failure is recorded, so neither the
@@ -65,7 +109,7 @@ public class LoginServiceImpl implements LoginService {
 
         if(found.isEmpty() || !passwordMatches){
 
-            loginAttemptService.recordAttempt(email, ip, false);
+            loginAttemptService.recordAttempt(email, source, ip, false);
 
             AppMetrics.login("bad_credentials");
             throw new InvalidCredentialsException();
@@ -78,15 +122,115 @@ public class LoginServiceImpl implements LoginService {
             throw new AccountBannedException();
         }
 
-        loginAttemptService.recordAttempt(email, ip, true);
+        loginAttemptService.recordAttempt(email, source, ip, true);
+
+        CustomUserDetails account = new CustomUserDetails(loginUser.id(), loginUser.email(), loginUser.password(), loginUser.role(), false, loginUser.tokenVersion());
+
+        if(twoFactor.isEnabled(account.getRole(), account.getId())){
+            return LoginResult.next(challenge(account, LoginStep.TOTP, null));
+        }
+        if(!known && loginAttemptService.isUnderAttack(email)){
+            return LoginResult.next(emailCode(account));
+        }
+        return setUpOrSignIn(account, loginUser.username(), deviceToken);
+    }
+
+    @Override
+    @Transactional(noRollbackFor = CodedException.class)
+    public TwoFactorSetupDTO beginSetup(String challenge){
+        Pending pending = pending(challenge, LoginStep.TOTP_SETUP);
+        return twoFactor.begin(pending.account());
+    }
+
+    @Override
+    @Transactional(noRollbackFor = CodedException.class) // a wrong code is counted although the call fails
+    public LoginResult verify(String challenge, String code, String deviceToken){
+
+        Pending pending = pending(challenge, null);
+        CustomUserDetails account = pending.account();
+        List<String> recoveryCodes = null;
+
+        jdbc.update("UPDATE login_challenges SET attempts = attempts + 1 WHERE token_hash = ?", pending.hash());
+        try {
+            switch(pending.step()){
+                case TOTP -> twoFactor.check(account, code);
+                case TOTP_SETUP -> recoveryCodes = twoFactor.enable(account, code);
+                case EMAIL_CODE -> {
+                    if(!hashOf(pending.hash(), code.trim()).equals(pending.codeHash())){
+                        throw TwoFactorServiceImpl.invalidCode();
+                    }
+                }
+            }
+        } catch (CodedException e){
+            AppMetrics.login("bad_code");
+            throw e;
+        }
+
+        jdbc.update("DELETE FROM login_challenges WHERE token_hash = ?", pending.hash());
+
+        if(pending.step() == LoginStep.EMAIL_CODE){
+            return setUpOrSignIn(account, account.getUsername(), deviceToken);
+        }
+        return signIn(account, account.getUsername(), deviceToken, recoveryCodes);
+    }
+
+    private LoginResult setUpOrSignIn(CustomUserDetails account, String username, String deviceToken){
+        if(account.getRole() != Role.USER){
+            return LoginResult.next(challenge(account, LoginStep.TOTP_SETUP, null));
+        }
+        return signIn(account, username, deviceToken, null);
+    }
+
+    private LoginResult signIn(CustomUserDetails account, String username, String deviceToken, List<String> recoveryCodes){
+        String access = jwtUtil.generateJwtToken(account);
+        String refresh = refreshTokenService.create(account);
         AppMetrics.login("success");
+        return LoginResult.signedIn(new JwtResponseDTO(account.getId(), username, access, refresh, account.getRole(), recoveryCodes),
+            knownDevices.remember(deviceToken, account.getRole(), account.getId()));
+    }
 
-        CustomUserDetails userDetails = new CustomUserDetails(loginUser.id(), loginUser.email(), loginUser.password(), loginUser.role(), loginUser.banned(), loginUser.tokenVersion());
+    private LoginChallengeDTO emailCode(CustomUserDetails account){
+        // Its own limit: the address-wide one of sign-up codes can be used up by anybody, this one only with the password.
+        if(!rateLimits.tryConsume("login-code:" + account.getRole() + ":" + account.getId(), LOGIN_CODES)){
+            throw new TooManyLoginAttemptsException("Too many login codes were sent. Please try again later.");
+        }
+        String code = otpService.generateOtp();
+        LoginChallengeDTO challenge = challenge(account, LoginStep.EMAIL_CODE, code);
+        emailService.sendLoginCodeEmail(account.getEmail(), code);
+        return challenge;
+    }
 
-        String jwt = jwtUtil.generateJwtToken(userDetails);
-        String refreshToken = refreshTokenService.create(userDetails);
+    private LoginChallengeDTO challenge(CustomUserDetails account, LoginStep step, String code){
+        String token = Tokens.random();
+        String hash = Tokens.sha256(token);
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("DELETE FROM login_challenges WHERE expires_at < ?", now);
+        jdbc.update("""
+            INSERT INTO login_challenges (token_hash, account_type, account_id, token_version, step, code_hash, expires_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, hash, account.getRole().name(), account.getId(), account.getTokenVersion(), step.name(),
+            code == null ? null : hashOf(hash, code), now.plus(CHALLENGE_TTL));
+        return new LoginChallengeDTO(token, step);
+    }
 
-        return new JwtResponseDTO(loginUser.id(), loginUser.username(), jwt, refreshToken, loginUser.role());
+    /** The open login behind this challenge, locked until the transaction ends. Everything that closed it gives one answer. */
+    private Pending pending(String token, LoginStep required){
+        String hash = Tokens.sha256(token);
+        return jdbc.query("SELECT * FROM login_challenges WHERE token_hash = ? AND expires_at > ? AND attempts < ? FOR UPDATE",
+                (row, n) -> {
+                    int version = row.getInt("token_version");
+                    LoginStep step = LoginStep.valueOf(row.getString("step"));
+                    String codeHash = row.getString("code_hash");
+                    return accounts.loadAccount(Role.valueOf(row.getString("account_type")), row.getLong("account_id"))
+                        .filter(account -> !account.isBanned() && account.getTokenVersion() == version) // banned or reset meanwhile
+                        .map(account -> new Pending(hash, account, step, codeHash));
+                }, hash, LocalDateTime.now(), MAX_CODE_ATTEMPTS).stream().flatMap(Optional::stream)
+            .filter(pending -> required == null || pending.step() == required).findFirst()
+            .orElseThrow(() -> new CodedException(HttpStatus.UNAUTHORIZED, "LOGIN_EXPIRED", "This login has expired. Please start again."));
+    }
+
+    private String hashOf(String challengeHash, String code){
+        return otpHashService.hash(challengeHash, code, LoginStep.EMAIL_CODE.name());
     }
 
     /**

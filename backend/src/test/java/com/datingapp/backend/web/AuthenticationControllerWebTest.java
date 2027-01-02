@@ -1,5 +1,9 @@
 package com.datingapp.backend.web;
 
+import com.datingapp.backend.records.LoginResult;
+import com.datingapp.backend.enums.LoginStep;
+import com.datingapp.backend.dto.LoginChallengeDTO;
+import jakarta.servlet.http.Cookie;
 import com.datingapp.backend.controller.AuthenticationController;
 import com.datingapp.backend.dto.JwtResponseDTO;
 import com.datingapp.backend.dto.LoginRequestDTO;
@@ -18,12 +22,18 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,8 +57,8 @@ class AuthenticationControllerWebTest {
 
     @Test
     void loginIsPublicAndReturnsTheTokenContract() throws Exception {
-        when(loginService.login(any(LoginRequestDTO.class), anyString()))
-            .thenReturn(new JwtResponseDTO(5L, "member", "access-token", "refresh-token", Role.USER));
+        when(loginService.login(any(LoginRequestDTO.class), anyString(), any()))
+            .thenReturn(LoginResult.signedIn(new JwtResponseDTO(5L, "member", "access-token", "refresh-token", Role.USER), "device-token"));
 
         mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -57,8 +67,29 @@ class AuthenticationControllerWebTest {
             .andExpect(jsonPath("$.id").value(5))
             .andExpect(jsonPath("$.username").value("member"))
             .andExpect(jsonPath("$.token").value("access-token"))
-            .andExpect(jsonPath("$.refreshToken").value("refresh-token"))
+            .andExpect(jsonPath("$.recoveryCodes").doesNotExist())
+            .andExpect(cookie().value("soulm_device", "device-token"))
+            .andExpect(cookie().httpOnly("soulm_device", true))
+            .andExpect(jsonPath("$.refreshToken").doesNotExist())
+            .andExpect(header().string("Set-Cookie", allOf(startsWith("soulm_refresh=refresh-token;"), containsString("Path=/api/auth"),
+                containsString("Max-Age=2592000"), containsString("HttpOnly"), containsString("SameSite=Strict"), not(containsString("Secure")))))
             .andExpect(jsonPath("$.role").value("USER"));
+    }
+
+    @Test
+    void aLoginWithAnotherStepAnswersWithTheChallengeAndNoCookie() throws Exception {
+        when(loginService.login(any(LoginRequestDTO.class), anyString(), any()))
+            .thenReturn(LoginResult.next(new LoginChallengeDTO("challenge-token", LoginStep.TOTP)));
+
+        mockMvc.perform(post("/api/auth/login")
+                .with(fromAddress("198.51.100.23"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"member@example.test\",\"password\":\"Password12345\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.challenge").value("challenge-token"))
+            .andExpect(jsonPath("$.step").value("TOTP"))
+            .andExpect(jsonPath("$.token").doesNotExist())
+            .andExpect(header().doesNotExist("Set-Cookie"));
     }
 
     @Test
@@ -76,7 +107,7 @@ class AuthenticationControllerWebTest {
 
     @Test
     void wrongCredentialsAre401InvalidCredentials() throws Exception {
-        when(loginService.login(any(LoginRequestDTO.class), anyString())).thenThrow(new InvalidCredentialsException());
+        when(loginService.login(any(LoginRequestDTO.class), anyString(), any())).thenThrow(new InvalidCredentialsException());
 
         mockMvc.perform(post("/api/auth/login")
                 .with(fromAddress("198.51.100.21"))
@@ -89,7 +120,7 @@ class AuthenticationControllerWebTest {
 
     @Test
     void bannedAccountIs403AccountBanned() throws Exception {
-        when(loginService.login(any(LoginRequestDTO.class), anyString())).thenThrow(new AccountBannedException());
+        when(loginService.login(any(LoginRequestDTO.class), anyString(), any())).thenThrow(new AccountBannedException());
 
         mockMvc.perform(post("/api/auth/login")
                 .with(fromAddress("198.51.100.22"))
@@ -105,8 +136,7 @@ class AuthenticationControllerWebTest {
         when(refreshTokenService.refresh("dead-token")).thenThrow(new InvalidRefreshTokenException());
 
         mockMvc.perform(post("/api/auth/refresh")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"refreshToken\":\"dead-token\"}"))
+                .cookie(new Cookie("soulm_refresh", "dead-token")))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"))
             .andExpect(jsonPath("$.message").value(InvalidRefreshTokenException.MESSAGE));
@@ -123,10 +153,42 @@ class AuthenticationControllerWebTest {
     @Test
     void logoutIsPublicAndRevokesTheTokenFamily() throws Exception {
         mockMvc.perform(post("/api/auth/logout")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"refreshToken\":\"some-refresh-token\"}"))
-            .andExpect(status().isNoContent());
+                .cookie(new Cookie("soulm_refresh", "some-refresh-token")))
+            .andExpect(status().isNoContent())
+            .andExpect(cookie().maxAge("soulm_refresh", 0))
+            .andExpect(cookie().path("soulm_refresh", "/api/auth"));
 
         verify(refreshTokenService).revoke("some-refresh-token");
+    }
+
+    @Test
+    void refreshRotatesTheCookieAndNeverShowsTheTokenToScripts() throws Exception {
+        when(refreshTokenService.refresh("current")).thenReturn(new RefreshTokenService.AuthTokens(5L, "member", "new-access", "next", Role.USER));
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(new Cookie("soulm_refresh", "current")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").value("new-access"))
+            .andExpect(jsonPath("$.refreshToken").doesNotExist())
+            .andExpect(cookie().value("soulm_refresh", "next"))
+            .andExpect(cookie().httpOnly("soulm_refresh", true));
+    }
+
+    @Test
+    void withoutTheCookieARefreshIsRefusedAndATokenInTheBodyIsIgnored() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content("{\"refreshToken\":\"current\"}"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"));
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+
+        verifyNoInteractions(refreshTokenService);
+    }
+
+    @Test
+    void anotherOriginCannotUseTheCookie() throws Exception {
+        for (String path : new String[]{"/api/auth/refresh", "/api/auth/logout"}){
+            mockMvc.perform(post(path).header("Origin", "https://evil.example.test").cookie(new Cookie("soulm_refresh", "current")))
+                .andExpect(status().isForbidden());
+        }
+        verifyNoInteractions(refreshTokenService);
     }
 }

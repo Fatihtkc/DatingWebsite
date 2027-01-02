@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FlywayBaselineIT {
 
     /** The newest migration version; update it with every new migration. */
-    static final String LATEST = "15";
+    static final String LATEST = "16";
 
     @Container
     private static final MySQLContainer MYSQL = MySqlTestcontainersConfig.inMemory(new MySQLContainer(MySqlTestcontainersConfig.MYSQL_IMAGE))
@@ -63,7 +63,7 @@ class FlywayBaselineIT {
 
         assertThat(result.migrationsExecuted)
         .as("V1 must be baselined, every later migration must execute")
-        .isEqualTo(14);
+        .isEqualTo(Integer.parseInt(LATEST) - 1);
         Flyway migratedFlyway = flyway(url);
 
         MigrationInfo current = migratedFlyway.info().current();
@@ -85,7 +85,7 @@ class FlywayBaselineIT {
                 assertThat(migration.getVersion().getVersion()).isEqualTo(LATEST);
                 assertThat(migration.getState()).isEqualTo(MigrationState.SUCCESS);
             });
-        assertThat(countTables(url, "legacy_schema")).as("only flyway_schema_history, account_emails (V5), file_deletions (V6), push_devices (V12), push_device_challenges (V13) and photo_reviews (V14) are added; no existing table is dropped").isEqualTo(tablesBefore + 6);
+        assertThat(countTables(url, "legacy_schema")).as("only flyway_schema_history, account_emails (V5), file_deletions (V6), push_devices (V12), push_device_challenges (V13), photo_reviews (V14) and the four login tables of V16 are added; no existing table is dropped").isEqualTo(tablesBefore + 10);
         assertThat(singleString(url, "SELECT username FROM users WHERE id = 42")).isEqualTo("existing_member");
     }
 
@@ -95,10 +95,10 @@ class FlywayBaselineIT {
 
         MigrateResult result = flyway(url).migrate();
 
-        assertThat(result.migrationsExecuted).isEqualTo(15);
+        assertThat(result.migrationsExecuted).isEqualTo(Integer.parseInt(LATEST));
         assertThat(flyway(url).info().current().getVersion().getVersion()).isEqualTo(LATEST);
         assertThat(flyway(url).info().current().getType().isBaseline()).isFalse();
-        assertThat(countTables(url, "fresh_schema")).as("23 entity tables (account_emails V5, file_deletions V6, push_devices V12, push_device_challenges V13, photo_reviews V14) + flyway_schema_history").isEqualTo(24);
+        assertThat(countTables(url, "fresh_schema")).as("27 tables of the application + flyway_schema_history").isEqualTo(28);
     }
 
     /**
@@ -244,7 +244,7 @@ class FlywayBaselineIT {
         flyway(url).migrate();
 
         assertThatThrownBy(() -> flyway(url).clean()).isInstanceOf(FlywayException.class);
-        assertThat(countTables(url, "clean_guard")).isEqualTo(24);
+        assertThat(countTables(url, "clean_guard")).isEqualTo(28);
     }
 
     /** Same settings as spring.flyway.* in application.properties. */

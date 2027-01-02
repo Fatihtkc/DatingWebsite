@@ -1,11 +1,17 @@
 package com.datingapp.backend.controller;
 
+import com.datingapp.backend.records.LoginResult;
+import com.datingapp.backend.dto.TwoFactorSetupDTO;
+import com.datingapp.backend.dto.LoginVerifyRequestDTO;
+import com.datingapp.backend.dto.LoginSetupRequestDTO;
+import org.springframework.http.HttpHeaders;
+import com.datingapp.backend.security.SessionCookies;
+import com.datingapp.backend.exception.InvalidRefreshTokenException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.datingapp.backend.service.LoginService;
 import com.datingapp.backend.service.RefreshTokenService;
 import com.datingapp.backend.dto.JwtResponseDTO;
 import com.datingapp.backend.dto.LoginRequestDTO;
-import com.datingapp.backend.dto.RefreshRequestDTO;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,35 +27,54 @@ public class AuthenticationController{
 
     private final LoginService loginService;
     private final RefreshTokenService refreshTokenService;
+    private final SessionCookies sessionCookies;
 
 
+    /** A session (JwtResponseDTO) or, when the login has another step, a LoginChallengeDTO. */
     @PostMapping("/login")
     @PreAuthorize("permitAll()") // public (Phase 10: every handler states its rule)
-    public ResponseEntity<JwtResponseDTO> authenticateUser(@Valid @RequestBody LoginRequestDTO loginRequest, HttpServletRequest request){
+    public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequestDTO loginRequest, HttpServletRequest request,
+            @CookieValue(name = SessionCookies.DEVICE, required = false) String device){
 
-        String ip = resolveIp(request);
-
-        JwtResponseDTO response = loginService.login(loginRequest, ip);
-
-        return ResponseEntity.ok(response);
+        return answer(loginService.login(loginRequest, request.getRemoteAddr(), device));
     }
 
-    private String resolveIp(HttpServletRequest request){
-        
-        return request.getRemoteAddr();
+    @PostMapping("/login/setup")
+    @PreAuthorize("permitAll()") // public: the challenge proves the password
+    public ResponseEntity<TwoFactorSetupDTO> beginSetup(@Valid @RequestBody LoginSetupRequestDTO request){
+        return ResponseEntity.ok(loginService.beginSetup(request.challenge()));
+    }
+
+    /** Wrong code: 400 INVALID_CODE. Expired, used up (five codes) or unknown challenge: 401 LOGIN_EXPIRED. */
+    @PostMapping("/login/verify")
+    @PreAuthorize("permitAll()") // public: the challenge proves the password
+    public ResponseEntity<?> verifyLogin(@Valid @RequestBody LoginVerifyRequestDTO request,
+            @CookieValue(name = SessionCookies.DEVICE, required = false) String device){
+
+        return answer(loginService.verify(request.challenge(), request.code(), device));
+    }
+
+    private ResponseEntity<?> answer(LoginResult result){
+        return result.challenge() != null ? ResponseEntity.ok(result.challenge())
+            : sessionCookies.signedIn(result.session(), result.deviceToken());
     }
 
      @PostMapping("/refresh")
      @PreAuthorize("permitAll()") // public (Phase 10: every handler states its rule)
-    public ResponseEntity<JwtResponseDTO> refresh(@Valid @RequestBody RefreshRequestDTO req){
-        var t = refreshTokenService.refresh(req.getRefreshToken());
-        return ResponseEntity.ok(new JwtResponseDTO(t.id(), t.username(), t.accessToken(), t.refreshToken(), t.role()));
+    public ResponseEntity<JwtResponseDTO> refresh(@CookieValue(name = SessionCookies.REFRESH, required = false) String refreshToken){
+        if(refreshToken == null || refreshToken.isBlank()){
+            throw new InvalidRefreshTokenException();
+        }
+        var t = refreshTokenService.refresh(refreshToken);
+        return sessionCookies.signedIn(new JwtResponseDTO(t.id(), t.username(), t.accessToken(), t.refreshToken(), t.role()));
     }
 
     @PostMapping("/logout")
     @PreAuthorize("permitAll()") // public (Phase 10: every handler states its rule)
-    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequestDTO req){
-        refreshTokenService.revoke(req.getRefreshToken());
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<Void> logout(@CookieValue(name = SessionCookies.REFRESH, required = false) String refreshToken){
+        if(refreshToken != null && !refreshToken.isBlank()){
+            refreshTokenService.revoke(refreshToken);
+        }
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, sessionCookies.cleared()).build();
     }
 }

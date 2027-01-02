@@ -1,49 +1,40 @@
 /**
- * Token storage under the backend's actual contract.
+ * What the browser keeps about a session.
  *
- * The API issues a bearer JWT (15 min) plus a rotating refresh token (30 days) in the
- * response body, and CORS is configured with allowCredentials=false, so HttpOnly cookies
- * are not available without a backend change.
+ *  - Access token (15 min): module memory only. Lost on reload, recovered with the refresh cookie.
+ *  - Refresh token (30 days): an HttpOnly cookie that only the server sets and reads (SessionCookies). No script can
+ *    see it, so an XSS bug cannot steal a session that outlives the page.
+ *  - SESSION_KEY in localStorage: a marker, not a secret. It says that this browser has a session, so visitors
+ *    without one cause no refresh request, and removing it logs the other tabs out.
  *
- *  - Access token: module memory only. Lost on reload, recovered through the refresh token.
- *  - Refresh token: localStorage. This survives reloads but is readable by any script on
- *    the page, so an XSS bug would expose it. Keep dependencies lean, avoid
- *    dangerouslySetInnerHTML and ship a strict Content-Security-Policy.
- *
- * Passwords, OTPs and reset tokens are never stored.
+ * Passwords, codes and reset tokens are never stored.
  */
-export const REFRESH_TOKEN_KEY = 'soulm.refreshToken';
+export const SESSION_KEY = 'soulm.session';
+
+/** Held the refresh token itself before it moved into the cookie. */
+const LEGACY_REFRESH_TOKEN_KEY = 'soulm.refreshToken';
 
 let accessToken: string | null = null;
 
-function readStorage(): string | null {
+function storage<T>(access: (local: Storage) => T, fallback: T): T {
   try {
-    return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+    return access(window.localStorage);
   } catch {
-    return null; // storage disabled (private mode, blocked cookies)
+    return fallback; // storage disabled (private mode): the session simply won't survive a reload
   }
 }
 
-function writeStorage(value: string | null): void {
-  try {
-    if (value === null) window.localStorage.removeItem(REFRESH_TOKEN_KEY);
-    else window.localStorage.setItem(REFRESH_TOKEN_KEY, value);
-  } catch {
-    // Nothing to do: the session simply won't survive a reload.
-  }
-}
+storage((local) => local.removeItem(LEGACY_REFRESH_TOKEN_KEY), undefined);
 
 export const tokenStore = {
   getAccessToken: (): string | null => accessToken,
-  setAccessToken(token: string | null): void {
+  hasSession: (): boolean => storage((local) => local.getItem(SESSION_KEY) !== null, false),
+  start(token: string): void {
     accessToken = token;
-  },
-  getRefreshToken: (): string | null => readStorage(),
-  setRefreshToken(token: string | null): void {
-    writeStorage(token);
+    storage((local) => local.setItem(SESSION_KEY, '1'), undefined);
   },
   clear(): void {
     accessToken = null;
-    writeStorage(null);
+    storage((local) => local.removeItem(SESSION_KEY), undefined);
   },
 };

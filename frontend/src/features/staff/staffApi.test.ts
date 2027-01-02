@@ -37,7 +37,7 @@ describe('staff account API (ManagerController)', () => {
     await getStaff('moderator', 4);
     await getStaff('manager', 5);
 
-    expect(get.mock.calls.map((call) => call[0])).toEqual(['/api/admin/moderators', '/api/admin/managers', '/api/admin/moderator/4', '/api/admin/manager/5']);
+    expect(get.mock.calls.map((call) => call[0])).toEqual(['/api/admin/moderators', '/api/admin/managers', '/api/admin/moderators/4', '/api/admin/managers/5']);
   });
 
   it('builds the DTO: trimmed, lower-cased e-mail, compact phone, empty date as null, password only when hiring', () => {

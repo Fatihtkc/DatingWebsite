@@ -1,5 +1,6 @@
 package com.datingapp.backend.support;
 
+import com.datingapp.backend.security.SessionCookies;
 import com.datingapp.backend.config.RateLimitConfig;
 import com.datingapp.backend.config.SecurityConfig;
 import com.datingapp.backend.security.CustomAccessDeniedHandler;
@@ -28,7 +29,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 @ActiveProfiles("test")
-@Import({SecurityConfig.class, RateLimitConfig.class, CustomAccessDeniedHandler.class, CustomAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, RateLimitConfig.class, CustomAccessDeniedHandler.class, CustomAuthenticationEntryPoint.class, SessionCookies.class})
 @MockitoBean(types = {JwtUtil.class, CustomUserDetailsServiceImpl.class, AccessTokenAuthenticator.class})
 public @interface SecuredWebMvcTest {
 }

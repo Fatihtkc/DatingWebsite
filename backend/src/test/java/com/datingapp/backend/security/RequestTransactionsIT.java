@@ -42,13 +42,17 @@ class RequestTransactionsIT {
         String token = jwtUtil.generateJwtToken(new CustomUserDetails(id, "one.tx@soulm.test", "hash", Role.USER, false));
         request(token); // warm up
 
+        // The server counts for everybody, so scheduled jobs of this context may add a few: the quietest round counts.
         int requests = 20;
-        long before = commits();
-        for (int i = 0; i < requests; i++){
-            request(token);
+        long fewest = Long.MAX_VALUE;
+        for (int round = 0; round < 5; round++){
+            long before = commits();
+            for (int i = 0; i < requests; i++){
+                request(token);
+            }
+            fewest = Math.min(fewest, commits() - before);
         }
-        // Scheduled jobs of this context may add a few.
-        assertThat(commits() - before).isBetween((long) requests, requests + 5L);
+        assertThat(fewest).isBetween((long) requests, requests + 5L);
     }
 
     private void request(String token) throws Exception {

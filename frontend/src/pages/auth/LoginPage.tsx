@@ -8,6 +8,8 @@ import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { FormField } from '@/components/common/FormField';
 import * as authApi from '@/features/auth/authApi';
+import type { LoginChallenge } from '@/features/auth/authApi';
+import { LoginSteps } from '@/features/auth/LoginSteps';
 import { loginErrorMessage } from '@/features/auth/loginErrors';
 import { clearLoginNotice, readLoginNotice } from '@/features/auth/loginNotice';
 import { loginSchema, type LoginValues } from '@/features/auth/schemas';
@@ -23,22 +25,47 @@ export function LoginPage() {
   const [notice] = useState(readLoginNotice);
   useEffect(() => clearLoginNotice(), []);
 
+  const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
+  const [stepExpired, setStepExpired] = useState(false);
+
   // On success signIn() flips the auth state and <PublicOnly> performs the redirect (to the page the
   // person came from if it is theirs to open, otherwise their role's home).
   const mutation = useMutation({
     mutationFn: (values: LoginValues) => authApi.login(values.email, values.password),
-    onSuccess: (result) => signIn(result),
+    onSuccess: (answer) => {
+      if (answer.challenge) setChallenge(answer.challenge);
+      else signIn(answer.result);
+    },
   });
 
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } });
 
   const fieldErrors: Readonly<Record<string, string>> = mutation.error instanceof ApiError ? mutation.error.fieldErrors : {};
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
   const expired = state.status === 'anonymous' && state.expired;
+
+  if (challenge) {
+    return (
+      <div className="container auth-page">
+        <h1 className="auth-page__title">{challenge.step === 'TOTP_SETUP' ? 'Set up two-step verification' : 'One more step'}</h1>
+        <LoginSteps
+          challenge={challenge}
+          onSignedIn={signIn}
+          onRestart={(tooLate) => {
+            setStepExpired(tooLate);
+            setChallenge(null);
+            reset();
+            mutation.reset();
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="container auth-page">
@@ -50,6 +77,7 @@ export function LoginPage() {
           <Alert tone="success">Your password was changed and you were signed out everywhere. Log in with your new password.</Alert>
         )}
         {expired && !notice && !mutation.isError && <Alert tone="info">Your session has ended. Log in again to continue.</Alert>}
+        {stepExpired && !mutation.isError && <Alert tone="info">That login expired. Enter your password again.</Alert>}
         {mutation.isError && !hasFieldErrors && <Alert tone="error">{loginErrorMessage(mutation.error)}</Alert>}
         <FormField
           label="Email address"

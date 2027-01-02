@@ -15,5 +15,6 @@ export interface Session {
 export interface AuthResult {
   session: Session;
   accessToken: string;
-  refreshToken: string;
+  /** Only after a login that set up two-step verification; shown once. */
+  recoveryCodes?: string[];
 }

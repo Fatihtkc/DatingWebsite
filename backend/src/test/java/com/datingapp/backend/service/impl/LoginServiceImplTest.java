@@ -1,5 +1,15 @@
 package com.datingapp.backend.service.impl;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import com.datingapp.backend.security.ratelimit.RateLimitStore;
+import com.datingapp.backend.service.EmailService;
+import com.datingapp.backend.service.OtpHashService;
+import com.datingapp.backend.service.OtpService;
+import com.datingapp.backend.service.KnownDeviceService;
+import com.datingapp.backend.service.TwoFactorService;
+import com.datingapp.backend.records.LoginResult;
+import com.datingapp.backend.model.Moderator;
+import com.datingapp.backend.enums.LoginStep;
 import com.datingapp.backend.dto.LoginRequestDTO;
 import com.datingapp.backend.exception.AccountBannedException;
 import com.datingapp.backend.exception.InvalidCredentialsException;
@@ -21,6 +31,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -41,6 +52,13 @@ class LoginServiceImplTest {
     @Mock private LoginAttemptService loginAttemptService;
     @Mock private RefreshTokenService refreshTokenService;
     @Mock private JwtUtil jwtUtil;
+    @Mock private TwoFactorService twoFactor;
+    @Mock private KnownDeviceService knownDevices;
+    @Mock private OtpService otpService;
+    @Mock private OtpHashService otpHashService;
+    @Mock private EmailService emailService;
+    @Mock private RateLimitStore rateLimits;
+    @Mock private JdbcTemplate jdbc;
 
     @Test
     void tokensCarryTheStoredEmailTheAccountTableAndItsVersion(){
@@ -57,7 +75,7 @@ class LoginServiceImplTest {
         LoginRequestDTO dto = new LoginRequestDTO();
         dto.setEmail("  MEMBER@Example.test ");
         dto.setPassword("Password12345");
-        loginService.login(dto, IP);
+        loginService.login(dto, IP, null);
 
         org.mockito.ArgumentCaptor<CustomUserDetails> issued = org.mockito.ArgumentCaptor.forClass(CustomUserDetails.class);
         verify(refreshTokenService).create(issued.capture());
@@ -75,7 +93,7 @@ class LoginServiceImplTest {
         when(moderatorRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
         when(managerRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> loginService.login(request("Password12345"), IP))
+        assertThatThrownBy(() -> loginService.login(request("Password12345"), IP, null))
             .isInstanceOf(InvalidCredentialsException.class)
             .hasMessage(InvalidCredentialsException.MESSAGE);
     }
@@ -91,13 +109,13 @@ class LoginServiceImplTest {
         LoginRequestDTO dto = request("Password12345");
         dto.setEmail(" Member@EXAMPLE.test ");
 
-        assertThatThrownBy(() -> loginService.login(dto, IP)).isInstanceOf(InvalidCredentialsException.class);
-        assertThatThrownBy(() -> loginService.login(dto, IP)).isInstanceOf(InvalidCredentialsException.class);
+        assertThatThrownBy(() -> loginService.login(dto, IP, null)).isInstanceOf(InvalidCredentialsException.class);
+        assertThatThrownBy(() -> loginService.login(dto, IP, null)).isInstanceOf(InvalidCredentialsException.class);
 
         verify(passwordUtil, org.mockito.Mockito.times(2)).checkPassword("Password12345", "$2a$10$dummy");
         verify(passwordUtil, org.mockito.Mockito.times(1)).encodePassword(org.mockito.ArgumentMatchers.anyString());
-        verify(loginAttemptService, org.mockito.Mockito.times(2)).recordAttempt(EMAIL, IP, false);
-        verify(loginAttemptService, org.mockito.Mockito.times(2)).isLocked(EMAIL, IP);
+        verify(loginAttemptService, org.mockito.Mockito.times(2)).recordAttempt(EMAIL, IP, IP, false);
+        verify(loginAttemptService, org.mockito.Mockito.times(2)).isLocked(EMAIL, IP, IP);
     }
 
     @Test
@@ -105,11 +123,11 @@ class LoginServiceImplTest {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user(false)));
         when(passwordUtil.checkPassword("wrong", "stored-hash")).thenReturn(false);
 
-        assertThatThrownBy(() -> loginService.login(request("wrong"), IP))
+        assertThatThrownBy(() -> loginService.login(request("wrong"), IP, null))
             .isInstanceOf(InvalidCredentialsException.class)
             .hasMessage(InvalidCredentialsException.MESSAGE);
 
-        verify(loginAttemptService).recordAttempt(EMAIL, IP, false);
+        verify(loginAttemptService).recordAttempt(EMAIL, IP, IP, false);
     }
 
     @Test
@@ -117,7 +135,7 @@ class LoginServiceImplTest {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user(true)));
         when(passwordUtil.checkPassword("Password12345", "stored-hash")).thenReturn(true);
 
-        assertThatThrownBy(() -> loginService.login(request("Password12345"), IP))
+        assertThatThrownBy(() -> loginService.login(request("Password12345"), IP, null))
             .isInstanceOf(AccountBannedException.class);
 
         verify(refreshTokenService, never()).create(any());
@@ -129,8 +147,54 @@ class LoginServiceImplTest {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user(true)));
         when(passwordUtil.checkPassword("wrong", "stored-hash")).thenReturn(false);
 
-        assertThatThrownBy(() -> loginService.login(request("wrong"), IP))
+        assertThatThrownBy(() -> loginService.login(request("wrong"), IP, null))
             .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void guessesElsewhereNeverStopAKnownBrowser(){
+        // S11: the browser is counted on its own and needs no e-mailed code, however many failures the e-mail has.
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user(false)));
+        when(knownDevices.isKnown("browser", Role.USER, 5L)).thenReturn(true);
+        when(passwordUtil.checkPassword("Password12345", "stored-hash")).thenReturn(true);
+
+        LoginResult result = loginService.login(request("Password12345"), IP, "browser");
+
+        assertThat(result.session()).isNotNull();
+        verify(loginAttemptService).isLocked(EMAIL, "device:browser", IP);
+        verify(loginAttemptService, never()).isUnderAttack(any());
+    }
+
+    @Test
+    void anUnknownBrowserNeedsAnEmailedCodeWhileSomebodyIsGuessing(){
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user(false)));
+        when(passwordUtil.checkPassword("Password12345", "stored-hash")).thenReturn(true);
+        when(loginAttemptService.isUnderAttack(EMAIL)).thenReturn(true);
+        when(rateLimits.tryConsume(any(), any())).thenReturn(true);
+        when(otpService.generateOtp()).thenReturn("123456");
+
+        LoginResult result = loginService.login(request("Password12345"), IP, null);
+
+        assertThat(result.session()).isNull();
+        assertThat(result.challenge().step()).isEqualTo(LoginStep.EMAIL_CODE);
+        verify(emailService).sendLoginCodeEmail(EMAIL, "123456");
+        verify(refreshTokenService, never()).create(any());
+    }
+
+    @Test
+    void staffWithoutTwoStepVerificationMustSetItUpFirst(){
+        Moderator moderator = new Moderator();
+        moderator.setId(3L);
+        moderator.setEmail(EMAIL);
+        moderator.setPassword("stored-hash");
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+        when(moderatorRepository.findByEmail(EMAIL)).thenReturn(Optional.of(moderator));
+        when(passwordUtil.checkPassword("Password12345", "stored-hash")).thenReturn(true);
+
+        LoginResult result = loginService.login(request("Password12345"), IP, null);
+
+        assertThat(result.challenge().step()).isEqualTo(LoginStep.TOTP_SETUP);
+        verify(refreshTokenService, never()).create(any());
     }
 
     private static LoginRequestDTO request(String password){

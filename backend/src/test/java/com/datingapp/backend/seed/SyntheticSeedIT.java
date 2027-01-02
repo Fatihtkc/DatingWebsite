@@ -1,5 +1,6 @@
 package com.datingapp.backend.seed;
 
+import com.datingapp.backend.enums.LoginStep;
 import com.datingapp.backend.dto.LoginRequestDTO;
 import com.datingapp.backend.dto.user.NearbyUserDTO;
 import com.datingapp.backend.enums.ModerationStatus;
@@ -120,11 +121,11 @@ class SyntheticSeedIT {
     }
 
     private void assertStaffAccountsWork(SyntheticDataSeeder.Credentials credentials){
-        assertThat(loginService.login(login(SyntheticDataSeeder.MODERATOR_EMAIL, credentials.moderatorPassword()), "203.0.113.70").getRole())
-            .isEqualTo(Role.MODERATOR);
-        assertThat(loginService.login(login(SyntheticDataSeeder.MANAGER_EMAIL, credentials.managerPassword()), "203.0.113.71").getRole())
-            .isEqualTo(Role.MANAGER);
-        assertThat(loginService.login(login(SyntheticPeople.emailOf(1), credentials.memberPassword()), "203.0.113.72").getRole())
+        assertThat(loginService.login(login(SyntheticDataSeeder.MODERATOR_EMAIL, credentials.moderatorPassword()), "203.0.113.70", null).challenge().step())
+            .isEqualTo(LoginStep.TOTP_SETUP);
+        assertThat(loginService.login(login(SyntheticDataSeeder.MANAGER_EMAIL, credentials.managerPassword()), "203.0.113.71", null).challenge().step())
+            .isEqualTo(LoginStep.TOTP_SETUP);
+        assertThat(loginService.login(login(SyntheticPeople.emailOf(1), credentials.memberPassword()), "203.0.113.72", null).session().getRole())
             .isEqualTo(Role.USER);
     }
 

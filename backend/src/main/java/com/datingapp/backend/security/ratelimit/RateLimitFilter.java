@@ -1,5 +1,6 @@
 package com.datingapp.backend.security.ratelimit;
 
+import com.datingapp.backend.security.ClientAddress;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.http.MediaType;
 import java.time.LocalDateTime;
@@ -99,6 +100,6 @@ public class RateLimitFilter extends OncePerRequestFilter{
     }
 
     private String resolveIp(HttpServletRequest request){
-        return request.getRemoteAddr();
+        return ClientAddress.key(request.getRemoteAddr());
     }
 }

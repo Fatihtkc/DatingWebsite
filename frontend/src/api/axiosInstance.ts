@@ -10,12 +10,13 @@ const baseConfig = {
   baseURL: env.apiBaseUrl,
   timeout: REQUEST_TIMEOUT_MS,
   headers: { Accept: 'application/json' },
+  withCredentials: true, // the HttpOnly refresh cookie: set by login, signup and password change, sent to /api/auth
 } as const;
 
 /** Wired up by the auth feature, so this module needs no knowledge of the login/refresh DTOs. */
 export interface AuthHandlers {
   /**
-   * Exchange the stored refresh token for a new session and store it.
+   * Exchange the refresh cookie for a new session and store it.
    * Resolve with the new access token, or null when the server rejected the refresh token.
    * Reject for transient failures (network, 5xx) so the session is kept.
    * Must use `publicHttp`, never `http`.

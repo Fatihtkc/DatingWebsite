@@ -41,6 +41,21 @@ public class RateLimitConfig {
             ),
 
             new RateLimitRule(
+                // Codes of an open login; each challenge also takes five at most, each account ten in 15 minutes.
+                "login-verify",
+                req -> req.getRequestURI().equals("/api/auth/login/verify") || req.getRequestURI().equals("/api/auth/login/setup"),
+                15, Duration.ofMinutes(1),
+                RateLimitRule.KeyStrategy.IP
+            ),
+
+            new RateLimitRule(
+                "two-factor",
+                req -> "POST".equalsIgnoreCase(req.getMethod()) && req.getRequestURI().startsWith("/api/two-factor/"),
+                15, Duration.ofMinutes(15),
+                RateLimitRule.KeyStrategy.USER
+            ),
+
+            new RateLimitRule(
                 "signup",
                 req -> req.getRequestURI().equals("/api/users/signup") && "POST".equalsIgnoreCase(req.getMethod()),
                 3, Duration.ofMinutes(10),
@@ -152,8 +167,7 @@ public class RateLimitConfig {
                 "password-change",
                 request -> request.getMethod().equals("PUT") && (
                     request.getRequestURI().equals("/api/users/me/password")
-                    || request.getRequestURI().equals("/api/admin/moderator/change-password")
-                    || request.getRequestURI().equals("/api/admin/manager/change-password")),
+                    || request.getRequestURI().equals("/api/admin/me/password")),
                 5,
                 Duration.ofMinutes(15),
                 RateLimitRule.KeyStrategy.USER

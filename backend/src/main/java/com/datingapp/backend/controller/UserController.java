@@ -1,5 +1,6 @@
 package com.datingapp.backend.controller;
 
+import com.datingapp.backend.security.SessionCookies;
 import com.datingapp.backend.dto.CheckUserRequest;
 import com.datingapp.backend.dto.JwtResponseDTO;
 import com.datingapp.backend.dto.PasswordChangeRequestDTO;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
+    private final SessionCookies sessionCookies;
 
     @GetMapping("/profile")
     @PreAuthorize("isAuthenticated() and hasRole('USER')")
@@ -88,7 +90,7 @@ public class UserController {
     @PreAuthorize("permitAll()") // public (Phase 10: every handler states its rule)
     public ResponseEntity<JwtResponseDTO> createUser(@RequestBody @Valid UserCreateDTO dto){
         
-        return ResponseEntity.ok(userService.createUser(dto));
+        return sessionCookies.signedIn(userService.createUser(dto));
     }
 
     @PutMapping("/profile/{id}")
@@ -142,7 +144,7 @@ public class UserController {
         @AuthenticationPrincipal CustomUserDetails principal,
         @RequestBody @Valid PasswordChangeRequestDTO dto){
 
-        return ResponseEntity.ok(userService.changeOwnPassword(principal.getId(), dto.getOldPassword(), dto.getNewPassword()));
+        return sessionCookies.signedIn(userService.changeOwnPassword(principal.getId(), dto.getOldPassword(), dto.getNewPassword()));
     }
 
     @PutMapping("/me/location")

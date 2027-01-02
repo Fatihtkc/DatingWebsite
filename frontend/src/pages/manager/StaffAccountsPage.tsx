@@ -5,11 +5,13 @@ import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { ProfileImage } from '@/components/common/ProfileImage';
 import { EmptyState, ErrorState, ListSkeleton, LoadMore } from '@/components/common/StateViews';
+import { ResetTwoFactorButton } from '@/components/staff/ResetTwoFactorButton';
 import { useAuth } from '@/features/auth/useAuth';
 import { StaffAccountDialog } from '@/features/staff/StaffAccountDialog';
 import { fireStaff, listStaff, type StaffKind } from '@/features/staff/staffApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import type { StaffProfile } from '@/types/account';
+import { Role } from '@/types/enums';
 import { formatDate, fullName, nextPageParam } from '@/utils/format';
 
 const TEXT: Record<StaffKind, { title: string; one: string; empty: string }> = {
@@ -98,6 +100,7 @@ export function StaffAccountsPage({ kind }: { kind: StaffKind }) {
                     <Button variant="secondary" onClick={() => openDialog(account)}>
                       Edit
                     </Button>
+                    {!isMe(account) && <ResetTwoFactorButton accountType={kind === 'manager' ? Role.MANAGER : Role.MODERATOR} id={account.id} name={name} />}
                     {!isMe(account) && (
                       <Button variant="ghost" onClick={() => setFiring(account)}>
                         Remove

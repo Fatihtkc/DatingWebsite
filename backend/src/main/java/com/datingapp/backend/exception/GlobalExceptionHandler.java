@@ -76,6 +76,12 @@ public class GlobalExceptionHandler{
         return buildResponse(HttpStatus.FORBIDDEN, "MESSAGING_NOT_ALLOWED", ex.getMessage(), request);
     }
 
+    @ExceptionHandler(CodedException.class)
+    public ResponseEntity<ErrorResponse> handleCoded(CodedException ex, HttpServletRequest request){
+
+        return buildResponse(ex.getStatus(), ex.getCode(), ex.getMessage(), request);
+    }
+
     @ExceptionHandler(TooManyLoginAttemptsException.class)
     public ResponseEntity<ErrorResponse> handleTooManyLoginAttempts(TooManyLoginAttemptsException ex, HttpServletRequest request){
 

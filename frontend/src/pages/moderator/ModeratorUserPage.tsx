@@ -9,6 +9,8 @@ import { ImageGallery } from '@/components/common/ImageGallery';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
 import { ProfileDetails } from '@/components/dating/ProfileDetails';
 import { ModerationActions } from '@/components/staff/ModerationActions';
+import { ResetTwoFactorButton } from '@/components/staff/ResetTwoFactorButton';
+import { Role } from '@/types/enums';
 import { approvedImages } from '@/features/media/images';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useStaffArea } from '@/features/staff/useStaffArea';
@@ -25,7 +27,7 @@ function readAdminState(state: unknown): UserAdmin | null {
 }
 
 export function ModeratorUserPage() {
-  const { routes } = useStaffArea();
+  const { routes, isModerator } = useStaffArea();
   const { userId } = useParams();
   const id = userId !== undefined && /^\d+$/.test(userId) ? Number(userId) : null;
   const location = useLocation();
@@ -89,6 +91,7 @@ export function ModeratorUserPage() {
           )}
           <div className="profile__actions">
             <ModerationActions user={admin ?? { id: person.id, approved: false, banned: false }} name={label} onUpdated={setAdmin} />
+            {!isModerator && <ResetTwoFactorButton accountType={Role.USER} id={person.id} name={label} />}
           </div>
 
           <ProfileDetails profile={person} />

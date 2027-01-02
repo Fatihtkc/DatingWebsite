@@ -136,8 +136,8 @@ export async function listPhotoReviews(params: PageParams & { imageId?: number }
   };
 }
 
-/** GET /api/admin/moderator/{id} (MANAGER, MODERATOR). There is no "me" endpoint: the id comes from the session. */
+/** GET /api/admin/moderators/{id} (MANAGER, MODERATOR). There is no "me" endpoint: the id comes from the session. */
 export async function getModerator(id: number, signal?: AbortSignal): Promise<StaffProfile> {
-  const { data } = await http.get<StaffProfile>(`/api/admin/moderator/${id}`, { signal });
+  const { data } = await http.get<StaffProfile>(`/api/admin/moderators/${id}`, { signal });
   return data;
 }

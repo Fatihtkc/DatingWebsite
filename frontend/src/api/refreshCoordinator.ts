@@ -4,9 +4,9 @@
  * Two concurrent refreshes with the same token would therefore log the user out everywhere.
  *
  *  - Within a tab, all callers share one in-flight promise.
- *  - Across tabs, the Web Locks API serialises refreshes. The callback must read the refresh
- *    token from storage *inside* the lock, so a waiting tab picks up the token another tab
- *    just rotated instead of re-using the old one.
+ *  - Across tabs, the Web Locks API serialises refreshes. The browser attaches the cookie when the
+ *    request is sent, which is inside the lock, so a waiting tab uses the token another tab just
+ *    rotated instead of re-using the old one.
  */
 const LOCK_NAME = 'soulm:token-refresh';
 

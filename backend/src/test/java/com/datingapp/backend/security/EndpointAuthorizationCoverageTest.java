@@ -28,7 +28,7 @@ class EndpointAuthorizationCoverageTest {
 
     /** The only handlers open to everyone. Adding one here is a security decision. */
     private static final Set<String> PUBLIC = Set.of(
-        "AuthenticationController.authenticateUser", "AuthenticationController.refresh", "AuthenticationController.logout",
+        "AuthenticationController.authenticateUser", "AuthenticationController.beginSetup", "AuthenticationController.verifyLogin", "AuthenticationController.refresh", "AuthenticationController.logout",
         "VerificationController.sendVerification", "VerificationController.verifyOtp", "VerificationController.forgotPassword",
         "VerificationController.validateToken", "VerificationController.resetPassword",
         "UserController.checkUser", "UserController.createUser",

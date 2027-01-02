@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { ProfileImage } from '@/components/common/ProfileImage';
 import { ErrorState, LoadingState } from '@/components/common/StateViews';
+import { TwoFactorSection } from '@/features/auth/TwoFactorSection';
 import { useAuth } from '@/features/auth/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import type { StaffProfile } from '@/types/account';
@@ -71,6 +72,7 @@ export function StaffProfilePage({ load, queryKey, passwordTo, editNote }: Staff
           Change password
         </Link>
       </div>
+      <TwoFactorSection />
     </div>
   );
 }

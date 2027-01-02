@@ -45,37 +45,23 @@ class StaffPasswordWebTest {
     @Test
     @WithMockAccount(id = 3, role = Role.MODERATOR, email = "moderator-3@example.test")
     void aModeratorChangesTheirOwnPasswordWith204(){
-        perform("/api/admin/moderator/change-password", 204);
+        perform("/api/admin/me/password", 204);
         verify(managerService).updatePasswordModerator(eq(3L), any(PasswordChangeRequestDTO.class));
-    }
-
-    @Test
-    @WithMockAccount(id = 3, role = Role.MODERATOR, email = "moderator-3b@example.test")
-    void aModeratorCannotUseTheManagerEndpoint(){
-        // Before Phase 5 this reached the manager with id 3.
-        perform("/api/admin/manager/change-password", 403);
-        verifyNoInteractions(managerService);
+        verify(managerService, never()).updatePasswordManager(anyLong(), any()); // not the manager with the same id (S2)
     }
 
     @Test
     @WithMockAccount(id = 4, role = Role.MANAGER, email = "manager-4@example.test")
     void aManagerChangesTheirOwnPasswordWith204(){
-        perform("/api/admin/manager/change-password", 204);
+        perform("/api/admin/me/password", 204);
         verify(managerService).updatePasswordManager(eq(4L), any(PasswordChangeRequestDTO.class));
-    }
-
-    @Test
-    @WithMockAccount(id = 4, role = Role.MANAGER, email = "manager-4b@example.test")
-    void aManagerCannotUseTheModeratorEndpoint(){
-        perform("/api/admin/moderator/change-password", 403);
         verify(managerService, never()).updatePasswordModerator(anyLong(), any());
     }
 
     @Test
     @WithMockAccount(id = 4, role = Role.USER, email = "member-4@example.test")
-    void membersCannotUseEitherEndpoint(){
-        perform("/api/admin/moderator/change-password", 403);
-        perform("/api/admin/manager/change-password", 403);
+    void membersCannotUseIt(){
+        perform("/api/admin/me/password", 403);
         verifyNoInteractions(managerService);
     }
 
@@ -83,9 +69,9 @@ class StaffPasswordWebTest {
     @WithMockAccount(id = 8, role = Role.MANAGER, email = "manager-8@example.test")
     void passwordChangesAreLimitedTo5Per15Minutes() throws Exception {
         for(int i = 0; i < 5; i++){
-            perform("/api/admin/manager/change-password", 204);
+            perform("/api/admin/me/password", 204);
         }
-        mockMvc.perform(put("/api/admin/manager/change-password").contentType(MediaType.APPLICATION_JSON).content(BODY))
+        mockMvc.perform(put("/api/admin/me/password").contentType(MediaType.APPLICATION_JSON).content(BODY))
             .andExpect(status().isTooManyRequests());
     }
 

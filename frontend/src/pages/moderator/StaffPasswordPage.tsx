@@ -11,14 +11,12 @@ import { setLoginNotice } from '@/features/auth/loginNotice';
 import { PASSWORD_HINT, passwordChangeSchema, type PasswordChangeValues } from '@/features/auth/schemas';
 import { changeMyStaffPassword } from '@/features/staff/staffApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { Role } from '@/types/enums';
 
 type FormValues = PasswordChangeValues;
 
 export function StaffPasswordPage({ backTo }: { backTo: string }) {
   usePageTitle('Change password');
-  const { state, signOut } = useAuth();
-  const role = state.status === 'authenticated' ? state.session.role : null;
+  const { signOut } = useAuth();
 
   const {
     register,
@@ -28,10 +26,7 @@ export function StaffPasswordPage({ backTo }: { backTo: string }) {
   } = useForm<FormValues>({ resolver: zodResolver(passwordChangeSchema), defaultValues: { oldPassword: '', newPassword: '', confirmPassword: '' } });
 
   const change = useMutation({
-    mutationFn: (values: FormValues) => {
-      if (role !== Role.MODERATOR && role !== Role.MANAGER) throw new Error('Not a staff account.');
-      return changeMyStaffPassword(role, { oldPassword: values.oldPassword, newPassword: values.newPassword });
-    },
+    mutationFn: (values: FormValues) => changeMyStaffPassword({ oldPassword: values.oldPassword, newPassword: values.newPassword }),
     // The change ends every session of the account, this one included (Phase 5): sign out and say why.
     onSuccess: () => {
       reset();

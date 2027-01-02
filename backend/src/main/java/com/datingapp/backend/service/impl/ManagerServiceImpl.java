@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.service.TwoFactorService;
 import com.datingapp.backend.dto.PasswordChangeRequestDTO;
 import com.datingapp.backend.dto.manager.ManagerCreateDTO;
 import com.datingapp.backend.dto.manager.ManagerUpdateDTO;
@@ -58,6 +59,7 @@ public class ManagerServiceImpl implements ManagerService {
     private final UserImageService userImageService;
     private final RefreshTokenService refreshTokenService;
     private final AccountEmailService accountEmailService;
+    private final TwoFactorService twoFactorService;
     private final com.datingapp.backend.repository.TokenRepository tokenRepository;
 
     @Override
@@ -100,6 +102,7 @@ public class ManagerServiceImpl implements ManagerService {
         refreshTokenService.revokeAllForAccount(Role.MODERATOR, moderatorId);
         tokenRepository.deleteByAccount(Role.MODERATOR, moderatorId); // F12: no reset link outlives the account
         accountEmailService.release(Role.MODERATOR, moderatorId);
+        twoFactorService.remove(Role.MODERATOR, moderatorId);
         moderatorRepo.deleteById(moderatorId);
     }
 
@@ -240,6 +243,7 @@ public class ManagerServiceImpl implements ManagerService {
         refreshTokenService.revokeAllForAccount(Role.MANAGER, managerId);
         tokenRepository.deleteByAccount(Role.MANAGER, managerId); // F12: no reset link outlives the account
         accountEmailService.release(Role.MANAGER, managerId);
+        twoFactorService.remove(Role.MANAGER, managerId);
         managerRepo.deleteById(managerId);
     }
 

@@ -65,7 +65,7 @@ public class SecurityConfig {
                 config.setAllowedOrigins(List.of(allowedOrigin));
                 config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                 config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-                config.setAllowCredentials(false);
+                config.setAllowCredentials(true); // the refresh cookie (SessionCookies); only with one exact origin
 
                 return config;
             }))

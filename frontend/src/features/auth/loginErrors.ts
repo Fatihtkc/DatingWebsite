@@ -4,8 +4,8 @@ import { normalizeApiError, toUserMessage } from '@/api/errors';
  * Text for a failed POST /api/auth/login, chosen by the backend's error code (Phase 4):
  * - 401 INVALID_CREDENTIALS: unknown e-mail or wrong password (deliberately one case);
  * - 403 ACCOUNT_BANNED: the password was right but the account is suspended;
- * - 429 TOO_MANY_LOGIN_ATTEMPTS: lockout (5 per e-mail or 15 per IP in 15 min);
- * - 429 RATE_LIMITED: the per-IP request limit (5 per minute), in the rate limiter's own body shape.
+ * - 429 TOO_MANY_LOGIN_ATTEMPTS: five wrong passwords for this e-mail from here, or fifteen from this address, in 15 min;
+ * - 429 RATE_LIMITED: the per-IP request limit (5 per minute).
  * Anything else falls back to the generic text, so 5xx details never show.
  */
 export function loginErrorMessage(error: unknown): string {

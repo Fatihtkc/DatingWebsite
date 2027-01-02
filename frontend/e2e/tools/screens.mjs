@@ -2,6 +2,7 @@
 // and reports horizontal overflow and page errors for each. Run the E2E suite first if you want an open chat:
 // its photo-moderation test leaves Ayla with a conversation.
 // Usage: node e2e/tools/screens.mjs <label>   (needs: stack.ps1 up, and the Vite dev server on :3000)
+import { completeLoginSteps } from '../support/totp.mjs';
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
@@ -22,6 +23,7 @@ async function login(page, email, password) {
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: /log in/i }).click();
+  await completeLoginSteps(page, email);
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 }
 

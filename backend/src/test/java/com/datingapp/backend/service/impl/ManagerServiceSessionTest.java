@@ -40,6 +40,7 @@ class ManagerServiceSessionTest {
     @Mock private UserMapper userMapper;
     @Mock private RefreshTokenService refreshTokenService;
     @Mock private AccountEmailService accountEmailService;
+    @Mock private com.datingapp.backend.service.TwoFactorService twoFactorService;
     @Mock private com.datingapp.backend.repository.TokenRepository tokenRepository;
 
     @InjectMocks

@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -93,7 +94,8 @@ class UserControllerSecurityWebTest {
                 .content("{\"oldPassword\":\"OldPassword123\",\"newPassword\":\"NewPassword1234\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").value("new-access"))
-            .andExpect(jsonPath("$.refreshToken").value("new-refresh"));
+            .andExpect(jsonPath("$.refreshToken").doesNotExist())
+            .andExpect(cookie().value("soulm_refresh", "new-refresh"));
     }
 
     @Test

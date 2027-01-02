@@ -33,6 +33,12 @@ class RateLimitRulePathsIT {
     /** One or more real requests per rule name. */
     private static final Map<String, List<Sample>> SAMPLES = Map.ofEntries(
         Map.entry("login", List.of(new Sample("POST", "/api/auth/login", JSON))),
+        Map.entry("login-verify", List.of(new Sample("POST", "/api/auth/login/verify", JSON), new Sample("POST", "/api/auth/login/setup", JSON))),
+        Map.entry("two-factor", List.of(
+            new Sample("POST", "/api/two-factor/setup", null),
+            new Sample("POST", "/api/two-factor/enable", JSON),
+            new Sample("POST", "/api/two-factor/disable", JSON),
+            new Sample("POST", "/api/two-factor/recovery-codes", JSON))),
         Map.entry("signup", List.of(new Sample("POST", "/api/users/signup", JSON))),
         Map.entry("check-user", List.of(new Sample("POST", "/api/users/check-user", JSON))),
         Map.entry("likes", List.of(new Sample("POST", "/api/likes/users/42/like", null))),
@@ -48,8 +54,7 @@ class RateLimitRulePathsIT {
         Map.entry("nearby", List.of(new Sample("GET", "/api/users/nearby", null))),
         Map.entry("password-change", List.of(
             new Sample("PUT", "/api/users/me/password", JSON),
-            new Sample("PUT", "/api/admin/moderator/change-password", JSON),
-            new Sample("PUT", "/api/admin/manager/change-password", JSON))),
+            new Sample("PUT", "/api/admin/me/password", JSON))),
         Map.entry("location-update", List.of(new Sample("PUT", "/api/users/me/location", JSON))),
         Map.entry("account-delete", List.of(new Sample("DELETE", "/api/users/42", JSON))),
         Map.entry("push-challenge", List.of(new Sample("POST", "/api/notifications/fcm-token/challenge", JSON))),

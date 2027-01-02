@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.service.TwoFactorService;
 import com.datingapp.backend.repository.MessageRepository;
 
 import com.datingapp.backend.enums.Role;
@@ -64,6 +65,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final AccountEmailService accountEmailService;
+    private final TwoFactorService twoFactorService;
     private final FileDeletionService fileDeletionService;
     private final ApplicationEventPublisher events;
     private final EntityManager entityManager;
@@ -105,6 +107,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         userRepository.save(user);
 
         refreshTokenService.revokeAllForAccount(Role.USER, userId);
+        twoFactorService.remove(Role.USER, userId);
         accountEmailService.release(Role.USER, userId);
 
         // After commit: photo files through the outbox, and a notice on every removed conversation's topic.

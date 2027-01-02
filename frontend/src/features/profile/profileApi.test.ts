@@ -7,14 +7,13 @@ describe('changeMyPassword', () => {
 
   it('PUTs /api/users/me/password and returns the new session from the login-shaped response', async () => {
     const put = vi.spyOn(http, 'put').mockResolvedValue({
-      data: { id: 3, username: 'member', token: 'new-access', refreshToken: 'new-refresh', role: 'USER' },
+      data: { id: 3, username: 'member', token: 'new-access', role: 'USER' },
     });
 
     const result = await changeMyPassword({ oldPassword: 'OldPassword123', newPassword: 'NewPassword1234' });
 
     expect(put).toHaveBeenCalledWith('/api/users/me/password', { oldPassword: 'OldPassword123', newPassword: 'NewPassword1234' }, { signal: undefined });
     expect(result.accessToken).toBe('new-access');
-    expect(result.refreshToken).toBe('new-refresh');
     expect(result.session.userId).toBe(3);
   });
 });

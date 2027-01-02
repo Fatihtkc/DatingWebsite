@@ -98,7 +98,7 @@ class AccountEmailRegistryIT {
         LoginRequestDTO login = new LoginRequestDTO();
         login.setEmail(PREFIX.toUpperCase() + "MIXED@example.TEST");
         login.setPassword("Password12345");
-        assertThat(loginService.login(login, "203.0.113.9").getToken()).isNotBlank();
+        assertThat(loginService.login(login, "203.0.113.9", null).session().getToken()).isNotBlank();
 
         // Signup and login each issued a session; every one carries the normalised address.
         assertThat(count("SELECT COUNT(*) FROM refresh_tokens WHERE BINARY subject = ?", stored)).isEqualTo(2);

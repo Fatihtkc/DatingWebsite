@@ -78,8 +78,10 @@ class SecurityMatrixIT {
 
         // Public
         rows.add(row("POST", "/api/auth/login").json("{}").open());
-        rows.add(row("POST", "/api/auth/refresh").json("{\"refreshToken\":\"not-a-token\"}").open());
-        rows.add(row("POST", "/api/auth/logout").json("{\"refreshToken\":\"not-a-token\"}").open());
+        rows.add(row("POST", "/api/auth/login/setup").json("{}").open());
+        rows.add(row("POST", "/api/auth/login/verify").json("{}").open());
+        rows.add(row("POST", "/api/auth/refresh").open());
+        rows.add(row("POST", "/api/auth/logout").open());
         // S9: bodies, not query strings (an empty body is a 400 for everyone, which the matrix accepts as "admitted").
         rows.add(row("POST", "/api/auth/send-verification").json("{}").open());
         rows.add(row("POST", "/api/auth/verify").json("{}").open());
@@ -142,7 +144,14 @@ class SecurityMatrixIT {
         rows.add(row("POST", "/api/complaints/chat-photo").json("{\"conversationId\":{CONV},\"messageId\":{NONE}}")
             .only(Actor.MEMBER_A, Actor.MEMBER_B).expect(Actor.MEMBER_C, Expect.NOT_FOUND));
 
+        // Two-step verification: an admitted caller passes the rule and is refused for the wrong code.
+        rows.add(row("POST", "/api/two-factor/setup").members());
+        rows.add(row("POST", "/api/two-factor/enable").json("{\"code\":\"000000\"}").members());
+        rows.add(row("POST", "/api/two-factor/disable").json("{\"password\":\"WrongPassword1\",\"code\":\"000000\"}").members());
+
         // Everyone signed in
+        rows.add(row("GET", "/api/two-factor").signedIn());
+        rows.add(row("POST", "/api/two-factor/recovery-codes").json("{}").signedIn());
         rows.add(row("GET", "/api/users/{id}", "/api/users/{B}").signedIn());
         rows.add(row("GET", "/api/users/{userId}/images", "/api/users/{B}/images").signedIn());
 
@@ -162,20 +171,19 @@ class SecurityMatrixIT {
         rows.add(row("PUT", "/api/moderation/images/{imageId}/reject", "/api/moderation/images/{NONE}/reject")
             .allow(Actor.MODERATOR));
         rows.add(row("GET", "/api/moderation/image-reviews").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("DELETE", "/api/admin/two-factor/{accountType}/{id}", "/api/admin/two-factor/USER/{NONE}").allow(Actor.MANAGER));
         rows.add(row("GET", "/api/stats").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/admin/users/search", "/api/admin/users/search?name=matrix").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("PUT", "/api/admin/users/{id}", "/api/admin/users/{NONE}").json("{\"approved\":false}").allow(Actor.MODERATOR, Actor.MANAGER));
-        rows.add(row("GET", "/api/admin/moderator/{id}", "/api/admin/moderator/{MOD}").allow(Actor.MODERATOR, Actor.MANAGER));
-        rows.add(row("PUT", "/api/admin/moderator/change-password").json("{\"oldPassword\":\"WrongPassword1\"," + strongPassword + "}")
-            .allow(Actor.MODERATOR));
+        rows.add(row("GET", "/api/admin/moderators/{id}", "/api/admin/moderators/{MOD}").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("PUT", "/api/admin/me/password").json("{\"oldPassword\":\"WrongPassword1\"," + strongPassword + "}")
+            .allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/admin/moderators").allow(Actor.MANAGER));
         rows.add(row("POST", "/api/admin/moderators").part("data", staffBody("hire-mod")).allow(Actor.MANAGER));
         rows.add(row("PUT", "/api/admin/moderators/{id}", "/api/admin/moderators/{NONE}").part("data", staffBody("upd-mod")).allow(Actor.MANAGER));
         rows.add(row("DELETE", "/api/admin/moderators/{id}", "/api/admin/moderators/{NONE}").allow(Actor.MANAGER));
         rows.add(row("GET", "/api/admin/managers").allow(Actor.MANAGER));
-        rows.add(row("GET", "/api/admin/manager/{id}", "/api/admin/manager/{MGR}").allow(Actor.MANAGER));
-        rows.add(row("PUT", "/api/admin/manager/change-password").json("{\"oldPassword\":\"WrongPassword1\"," + strongPassword + "}")
-            .allow(Actor.MANAGER));
+        rows.add(row("GET", "/api/admin/managers/{id}", "/api/admin/managers/{MGR}").allow(Actor.MANAGER));
         rows.add(row("POST", "/api/admin/managers").part("data", staffBody("hire-mgr")).allow(Actor.MANAGER));
         rows.add(row("PUT", "/api/admin/managers/{id}", "/api/admin/managers/{NONE}").part("data", staffBody("upd-mgr")).allow(Actor.MANAGER));
         rows.add(row("DELETE", "/api/admin/managers/{id}", "/api/admin/managers/{NONE}").allow(Actor.MANAGER));

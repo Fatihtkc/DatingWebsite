@@ -25,6 +25,10 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
+    /** The sender: the SMTP account unless MAIL_FROM names another address. */
+    @Value("${app.mail.from}")
+    private String from;
+
     /** Asynchronous (Phase 10): the request does not wait for SMTP, and a failure is logged (no address), not answered. */
     @Override
     @Async
@@ -39,7 +43,7 @@ public class EmailServiceImpl implements EmailService {
         message.setTo(to);
         message.setSubject("Password Reset");
         message.setText(body);
-        message.setFrom("soulm.dating@gmail.com");
+        message.setFrom(from);
 
         try{
             mailSender.send(message);
@@ -50,11 +54,24 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
+    @Override
     public void sendOtpEmail(String toEmail, String otp){
+        send(toEmail, "Your OTP Code", "Your verification code is: " + otp + "\nThis code will expire in 10 minutes.");
+    }
+
+    @Override
+    public void sendLoginCodeEmail(String toEmail, String code){
+        send(toEmail, "Your SoulM login code", "Your login code is: " + code + "\nThis code will expire in 10 minutes.\n\n"
+            + "We ask for it because there were many failed logins for your account. If you are not logging in right now, "
+            + "somebody knows your password: reset it on the login page.");
+    }
+
+    private void send(String to, String subject, String text){
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(toEmail);
-        message.setSubject("Your OTP Code");
-        message.setText("Your verification code is: " + otp + "\nThis code will expire in 10 minutes.");
+        message.setTo(to);
+        message.setSubject(subject);
+        message.setText(text);
+        message.setFrom(from);
         try{
             mailSender.send(message);
             AppMetrics.mail("sent");

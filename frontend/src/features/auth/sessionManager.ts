@@ -13,8 +13,7 @@ export function getCurrentSession(): Session | null {
 }
 
 export function applyAuthResult(result: AuthResult): void {
-  tokenStore.setAccessToken(result.accessToken);
-  tokenStore.setRefreshToken(result.refreshToken);
+  tokenStore.start(result.accessToken);
   currentSession = result.session;
 }
 
@@ -24,16 +23,15 @@ export function clearSession(): void {
 }
 
 /**
- * Resolves with a new access token, or null when the server rejected the refresh token (or none
- * is stored). Throws when the outcome is unknown (network failure, 5xx, 429), so the session is
- * kept. The refresh token is read here, inside the cross-tab lock, on purpose.
+ * Resolves with a new access token, or null when the server rejected the refresh cookie (or this
+ * browser has no session). Throws when the outcome is unknown (network failure, 5xx, 429), so the
+ * session is kept.
  */
 async function renew(): Promise<string | null> {
-  const stored = tokenStore.getRefreshToken();
-  if (!stored) return null;
+  if (!tokenStore.hasSession()) return null;
 
   try {
-    const result = await authApi.refresh(stored);
+    const result = await authApi.refresh();
     applyAuthResult(result);
     return result.accessToken;
   } catch (error) {

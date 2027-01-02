@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import type { Account } from './accounts';
+import { completeLoginSteps } from './totp.mjs';
 
 /**
  * The backend allows 5 logins per minute per IP, and every browser here is 127.0.0.1. The log of recent logins
@@ -35,5 +36,6 @@ export async function login(page: Page, account: Account, expectedPath: RegExp):
   await page.getByLabel('Email address').fill(account.email);
   await page.getByLabel('Password', { exact: true }).fill(account.password);
   await page.getByRole('button', { name: /log in/i }).click();
+  await completeLoginSteps(page, account.email);
   await expect(page).toHaveURL(expectedPath);
 }

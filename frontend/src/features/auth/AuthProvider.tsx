@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { registerAuthHandlers } from '@/api/axiosInstance';
-import { REFRESH_TOKEN_KEY, tokenStore } from '@/api/tokenStore';
+import { SESSION_KEY, tokenStore } from '@/api/tokenStore';
 import * as authApi from './authApi';
 import { AuthContext, type AuthContextValue, type AuthState } from './authContext';
 import { applyAuthResult, clearSession, getCurrentSession, renewSession } from './sessionManager';
@@ -26,12 +26,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [queryClient]);
 
-  // Restore the session on page load: the access token lives in memory only, so trade the stored refresh token for one.
+  // Restore the session on page load: the access token lives in memory only, so trade the refresh cookie for one.
   useEffect(() => {
     let cancelled = false;
 
     async function restore() {
-      if (!tokenStore.getRefreshToken()) {
+      if (!tokenStore.hasSession()) {
         setState({ status: 'anonymous', expired: false });
         return;
       }
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Logging out in one tab logs out the others.
   useEffect(() => {
     function onStorage(event: StorageEvent) {
-      if (event.key === REFRESH_TOKEN_KEY && event.newValue === null) {
+      if (event.key === SESSION_KEY && event.newValue === null) {
         clearSession();
         queryClient.removeQueries();
         setState({ status: 'anonymous', expired: false });
@@ -85,13 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    const refreshToken = tokenStore.getRefreshToken();
+    const hadSession = tokenStore.hasSession() || tokenStore.getAccessToken() !== null;
     clearSession();
     queryClient.removeQueries();
     setState({ status: 'anonymous', expired: false });
-    if (refreshToken) {
+    if (hadSession) {
       try {
-        await authApi.logout(refreshToken);
+        await authApi.logout();
       } catch {
         // Best effort: the device is already signed out; the server-side token simply expires on its own.
       }

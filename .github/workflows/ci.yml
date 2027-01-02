@@ -49,11 +49,14 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: ./mvnw -B -ntp verify -Dmysql.image=mysql:${{ matrix.mysql }}
+      - name: Unit and integration tests
+        shell: bash # with pipefail
+        run: ./mvnw -B -ntp verify -Dmysql.image=mysql:${{ matrix.mysql }} | tee verify.log
       - name: Summary
         if: always()
         run: |
           echo "### Backend tests" >> "$GITHUB_STEP_SUMMARY"
+          grep -hE '^\[ERROR\] +[A-Za-z]+(IT|Test)[.>]' verify.log | sort -u | head -8 | cut -c1-500 | sed 's/^/::error::/' || true
           for kind in surefire failsafe; do
             grep -ho '<testsuite [^>]*' target/$kind-reports/TEST-*.xml 2>/dev/null | awk -v k=$kind '
               { if (match($0, / tests="[0-9]+"/)) t += substr($0, RSTART+8, RLENGTH-9)

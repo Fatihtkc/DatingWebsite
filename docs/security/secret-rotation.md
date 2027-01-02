@@ -93,3 +93,11 @@ Run `bash backend/scripts/check-secrets.sh` from Git Bash. It prints only names 
 - [ ] The old Gmail app password no longer appears in the Google account, and a test e-mail arrives.
 - [ ] Logging in to MySQL with the old password fails, for `root` and for any account that reused it.
 - [ ] Every other environment (server, CI) has been updated.
+
+## OTP_SECRET and two-step verification
+
+`OTP_SECRET` also protects the stored authenticator keys. After it changes, codes from authenticator apps stop working. Recovery codes still work. Then:
+
+- members turn two-step verification off with a recovery code and on again, or a manager resets it;
+- a manager resets it for staff (Moderators, Managers), who set it up again at the next login;
+- if no manager can get in, run `DELETE FROM two_factor WHERE account_type = 'MANAGER' AND account_id = <id>;` on the server and log in again.
