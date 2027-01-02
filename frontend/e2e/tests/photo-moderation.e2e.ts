@@ -10,12 +10,11 @@ import { testPng } from '../support/png';
  */
 test.describe.configure({ mode: 'serial' });
 
-async function replacePhotos(page: Page, name: string, colour: [number, number, number]) {
+async function addPhoto(page: Page, name: string, colour: [number, number, number]) {
   await page.goto('/app/settings/profile');
   await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'image/png', buffer: testPng(400, 400, colour) });
-  await page.getByRole('button', { name: 'Replace my photos' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Replace photos' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('button', { name: 'Add photo', exact: true }).click();
+  await expect(page.getByText('1 photo was added.')).toBeVisible();
 }
 
 test('only a moderator decides on a photo, and the decision is in the history', async ({ browser }) => {
@@ -23,7 +22,7 @@ test('only a moderator decides on a photo, and the decision is in the history', 
   const memberContext = await browser.newContext();
   const member = await memberContext.newPage();
   await login(member, DENIZ, /\/app\/discover$/);
-  await replacePhotos(member, 'deniz.png', [40, 90, 160]);
+  await addPhoto(member, 'deniz.png', [40, 90, 160]);
   await member.goto('/app/profile');
   await expect(member.getByRole('status').getByText('Under review')).toBeVisible();
 
@@ -45,6 +44,7 @@ test('only a moderator decides on a photo, and the decision is in the history', 
   await moderator.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Photos', exact: true }).click();
   const row = moderator.getByRole('listitem').filter({ hasText: DENIZ.firstName }).first();
   await row.getByRole('button', { name: 'Reject' }).click();
+  await moderator.getByRole('dialog').getByRole('radio', { name: 'Face not clearly visible' }).check();
   await moderator.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
   await expect(moderator.getByRole('listitem').filter({ hasText: DENIZ.firstName })).toHaveCount(0);
 
@@ -59,6 +59,15 @@ test('only a moderator decides on a photo, and the decision is in the history', 
   await member.reload();
   await expect(member.getByText(/1 photo was not accepted and removed/)).toBeVisible();
 
+  // V17: the reason reaches the member, who deletes the rejected entry.
+  await member.goto('/app/notifications');
+  await expect(member.getByText("Your face isn't clearly visible.")).toBeVisible();
+  await member.getByRole('link', { name: 'Open my photos' }).first().click();
+  const rejected = member.getByRole('listitem').filter({ hasText: 'Face not clearly visible' });
+  await rejected.getByRole('button', { name: /^Delete photo/ }).click();
+  await member.getByRole('dialog').getByRole('button', { name: 'Delete photo' }).click();
+  await expect(rejected).toHaveCount(0);
+
   await memberContext.close();
   await managerContext.close();
   await moderatorContext.close();
@@ -66,9 +75,16 @@ test('only a moderator decides on a photo, and the decision is in the history', 
 
 async function likeOnDiscover(page: Page, name: string) {
   await page.goto('/app/discover');
-  const card = page.getByRole('article').filter({ hasText: name });
-  await expect(card.first()).toBeVisible();
-  await card.first().getByRole('button', { name: 'Like' }).click();
+  // Who comes first is the server's choice: pass on the others until the wanted person is shown.
+  const card = page.getByRole('article');
+  for (let others = 0; others < 5; others++) {
+    await expect(card).toBeVisible();
+    const shown = await card.getByRole('heading', { level: 2 }).innerText();
+    if (shown.startsWith(name)) break;
+    await card.getByRole('button', { name: 'Pass' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: shown })).toHaveCount(0);
+  }
+  await card.filter({ hasText: name }).getByRole('button', { name: 'Like' }).click();
 }
 
 test('a chat photo is sent without review, reported by its recipient and handled by a moderator', async ({ browser }) => {
@@ -126,6 +142,7 @@ test('a chat photo is sent without review, reported by its recipient and handled
   await expect(moderator.getByRole('img', { name: 'The reported chat photo' })).toBeVisible();
   await expect(moderator.getByText('I did not want to receive this.')).toBeVisible();
   await moderator.getByRole('button', { name: 'Ban', exact: true }).click();
+  await moderator.getByRole('dialog').getByRole('radio', { name: 'Inappropriate photos or messages' }).check();
   await moderator.getByRole('dialog').getByRole('button', { name: 'Ban', exact: true }).click();
   await expect(moderator.getByText('Banned', { exact: true }).first()).toBeVisible();
 

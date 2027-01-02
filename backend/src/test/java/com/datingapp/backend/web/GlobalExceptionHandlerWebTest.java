@@ -59,7 +59,7 @@ class GlobalExceptionHandlerWebTest {
         String doThrow(@PathVariable String kind){
             switch(kind){
                 case "invalid-credentials" -> throw new InvalidCredentialsException();
-                case "account-banned" -> throw new AccountBannedException();
+                case "account-banned" -> throw new AccountBannedException(null);
                 case "invalid-refresh" -> throw new InvalidRefreshTokenException();
                 case "bad-credentials" -> throw new BadCredentialsException("Refresh token reuse detected");
                 case "username-not-found" -> throw new UsernameNotFoundException("Not found: " + SECRET_VALUE);

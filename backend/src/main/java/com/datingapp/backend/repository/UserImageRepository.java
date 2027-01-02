@@ -19,11 +19,13 @@ import java.util.Optional;
 @Repository
 public interface UserImageRepository extends JpaRepository<UserImage, Long> {
 
-    List<UserImage> findByUserIdAndModerationStatus(Long userId, ModerationStatus moderationStatus);
+    @Query("SELECT i FROM UserImage i WHERE i.user.id = :userId AND i.moderationStatus = :moderationStatus ORDER BY i.sortOrder, i.id")
+    List<UserImage> findByUserIdAndModerationStatus(@Param("userId") Long userId, @Param("moderationStatus") ModerationStatus moderationStatus);
 
     Optional<UserImage> findByIdAndModerationStatus(Long imageId, ModerationStatus moderationStatus);
 
-    List<UserImage> findByUserId(Long userId);
+    @Query("SELECT i FROM UserImage i WHERE i.user.id = :userId ORDER BY i.sortOrder, i.id")
+    List<UserImage> findByUserId(@Param("userId") Long userId);
 
     long countByModerationStatus(ModerationStatus moderationStatus);
 
@@ -45,10 +47,6 @@ public interface UserImageRepository extends JpaRepository<UserImage, Long> {
     /** The row behind a stored upload URL, for MediaController (Phase 7). */
     Optional<UserImage> findFirstByImageUrl(String imageUrl);
     
-    @Modifying
-    @Query("DELETE FROM UserImage ui WHERE ui.user.id = :userId")
-    void deleteAllByUserId(@Param("userId") Long userId);
-
-    @Query("SELECT i FROM UserImage i WHERE i.user.id IN :userIds AND i.moderationStatus = :status")
+    @Query("SELECT i FROM UserImage i WHERE i.user.id IN :userIds AND i.moderationStatus = :status ORDER BY i.sortOrder, i.id")
     List<UserImage> findImagesByUserIdsAndStatus(@Param("userIds") Collection<Long> userIds, @Param("status") ModerationStatus status);
 }

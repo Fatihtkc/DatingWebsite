@@ -1,15 +1,9 @@
 package com.datingapp.backend.dto.complaint;
 
-import jakarta.validation.constraints.Size;
+import com.datingapp.backend.enums.ComplaintResolution;
 
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import jakarta.validation.constraints.NotNull;
 
-/** PUT /api/complaints/{id}/resolve (F11): an optional note for the other staff, never shown to members. */
-@Data
-@NoArgsConstructor
-public class ComplaintResolveDTO {
-
-    @Size(max = 1000)
-    private String note;
+/** PUT /api/complaints/{id}/resolve: the outcome, seen by staff only. */
+public record ComplaintResolveDTO(@NotNull(message = "Choose an outcome.") ComplaintResolution resolution){
 }

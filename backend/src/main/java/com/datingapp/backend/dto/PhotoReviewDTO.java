@@ -16,6 +16,7 @@ public record PhotoReviewDTO(
     PendingImageDTO.Owner user,
     ModerationStatus previousStatus,
     ModerationStatus decision,
+    com.datingapp.backend.enums.PhotoRejectionReason reason,
     Reviewer reviewer,
     LocalDateTime reviewedAt
 ){

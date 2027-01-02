@@ -39,6 +39,7 @@ public class ImageMapper{
         dto.setImageUrl(image.getImageUrl());
         // Phase 7: always filled (it never was), so an owner sees which of their photos is under review.
         dto.setModerationStatus(image.getModerationStatus());
+        dto.setRejectionReason(image.getRejectionReason());
 
         return dto;
     }

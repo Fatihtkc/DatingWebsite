@@ -129,12 +129,4 @@ public class ManagerController {
 
         return ResponseEntity.ok(managerService.searchUsersByName(name, pageable));
     }
-
-    @PutMapping("/users/{id}")
-    @PreAuthorize("hasRole('MANAGER') or hasRole('MODERATOR')")
-    public ResponseEntity<UserAdminDTO> updateUserInfo(@PathVariable Long id, @RequestBody @Valid UserAdminDTO user){
-
-        return ResponseEntity.ok(managerService.updateUserInfo(id, user));
-        
-    }
 }

@@ -168,6 +168,7 @@ public class UserMapper {
         dto.setAge(Ages.ageOrNull(user.getBirthDate(), today()));
         dto.setApproved(user.isApproved());
         dto.setBanned(user.isBanned());
+        dto.setBanReason(user.getBanReason());
         dto.setConfirmed(user.isConfirmed());
         dto.setPersonalityScore(user.getPersonalityScore());
         dto.setImages(user.getImages() != null ? user.getImages().stream().map(userImageMapper::toDTO).toList() : null);
@@ -188,6 +189,7 @@ public class UserMapper {
         dto.setAge(Ages.ageOrNull(user.getBirthDate(), today()));
         dto.setApproved(user.isApproved());
         dto.setBanned(user.isBanned());
+        dto.setBanReason(user.getBanReason());
         dto.setConfirmed(user.isConfirmed());
         dto.setPersonalityScore(user.getPersonalityScore());
 

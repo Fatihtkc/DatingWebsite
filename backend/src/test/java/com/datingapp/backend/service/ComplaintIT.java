@@ -1,5 +1,6 @@
 package com.datingapp.backend.service;
 
+import com.datingapp.backend.enums.ComplaintResolution;
 import com.datingapp.backend.dto.complaint.ComplaintCreateDTO;
 import com.datingapp.backend.dto.complaint.ComplaintDTO;
 import com.datingapp.backend.dto.ImageDTO;
@@ -39,7 +40,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * F11 against MySQL with real commits: nobody reports themselves, deleted members cannot be reported, every
- * evidence image reaches staff (it used to be none), complaints are resolved (once, by whom, with a note) and
+ * evidence image reaches staff (it used to be none), complaints are resolved (once, by whom, with an outcome) and
  * listed by status with right counts, complaints from before V10 and with a missing member row still show, both
  * staff paths list the same rows, and deleting a complaint hands its files to the outbox.
  */
@@ -124,28 +125,28 @@ class ComplaintIT {
         ComplaintDTO created = complaintService.createComplaint(ann, report(bob), List.of(photo()));
         CustomUserDetails moderator = new CustomUserDetails(ann, "mod@example.test", "x", Role.MODERATOR, false); // same id as a member
 
-        ComplaintDTO resolved = complaintService.resolveComplaint(created.getId(), moderator, "  warned the member  ");
+        ComplaintDTO resolved = complaintService.resolveComplaint(created.getId(), moderator, ComplaintResolution.ACTION_TAKEN);
 
         assertThat(resolved.getStatus()).isEqualTo(ComplaintStatus.RESOLVED);
         assertThat(resolved.getResolvedByType()).isEqualTo(Role.MODERATOR);
         assertThat(resolved.getResolvedById()).isEqualTo(ann);
         assertThat(resolved.getResolvedAt()).isNotNull();
-        assertThat(resolved.getResolutionNote()).isEqualTo("warned the member");
+        assertThat(resolved.getResolution()).isEqualTo(ComplaintResolution.ACTION_TAKEN);
         assertThat(resolved.getImages()).hasSize(1);
 
         CustomUserDetails other = new CustomUserDetails(999L, "mod2@example.test", "x", Role.MODERATOR, false);
-        ComplaintDTO again = complaintService.resolveComplaint(created.getId(), other, "second opinion");
+        ComplaintDTO again = complaintService.resolveComplaint(created.getId(), other, ComplaintResolution.NO_VIOLATION);
         assertThat(again.getResolvedById()).as("the first resolution stays").isEqualTo(ann);
-        assertThat(again.getResolutionNote()).isEqualTo("warned the member");
+        assertThat(again.getResolution()).isEqualTo(ComplaintResolution.ACTION_TAKEN);
 
-        assertThatThrownBy(() -> complaintService.resolveComplaint(Long.MAX_VALUE, moderator, null)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> complaintService.resolveComplaint(Long.MAX_VALUE, moderator, ComplaintResolution.DUPLICATE)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
     void theListFiltersByStatusWithMatchingCounts(){
         ComplaintDTO open = complaintService.createComplaint(ann, report(bob), null);
         ComplaintDTO done = complaintService.createComplaint(bob, report(ann), null);
-        complaintService.resolveComplaint(done.getId(), new CustomUserDetails(1L, "m@example.test", "x", Role.MODERATOR, false), null);
+        complaintService.resolveComplaint(done.getId(), new CustomUserDetails(1L, "m@example.test", "x", Role.MODERATOR, false), ComplaintResolution.DUPLICATE);
 
         assertThat(listed(ComplaintStatus.OPEN)).extracting(ComplaintDTO::getId).contains(open.getId()).doesNotContain(done.getId());
         assertThat(listed(ComplaintStatus.RESOLVED)).extracting(ComplaintDTO::getId).contains(done.getId()).doesNotContain(open.getId());

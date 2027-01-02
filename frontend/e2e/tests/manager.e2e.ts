@@ -73,6 +73,7 @@ test('a manager bans a member found in the people search, and the member is sign
   await expect(kerem.getByText('Approved')).toBeVisible();
 
   await kerem.getByRole('button', { name: 'Ban' }).click();
+  await page.getByRole('dialog').getByRole('radio', { name: 'Spam or advertising' }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Ban' }).click();
   await expect(kerem.getByText('Banned')).toBeVisible();
 

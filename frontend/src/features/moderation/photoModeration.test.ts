@@ -21,14 +21,14 @@ const review = {
 describe('photo moderation API (V14)', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('approves and rejects with no body', async () => {
+  it('approves without a body and rejects with a reason', async () => {
     const put = vi.spyOn(http, 'put').mockResolvedValue({ data: undefined });
 
     await approveImage(12);
-    await rejectImage(13);
+    await rejectImage(13, 'NUDITY');
 
     expect(put).toHaveBeenNthCalledWith(1, '/api/moderation/images/12/approve', null, expect.anything());
-    expect(put).toHaveBeenNthCalledWith(2, '/api/moderation/images/13/reject', null, expect.anything());
+    expect(put).toHaveBeenNthCalledWith(2, '/api/moderation/images/13/reject', { reason: 'NUDITY' }, expect.anything());
   });
 
   it('reads the review history, optionally for one photo', async () => {

@@ -1,5 +1,7 @@
 package com.datingapp.backend.controller;
 
+import jakarta.validation.Valid;
+import com.datingapp.backend.dto.PhotoOrderDTO;
 import com.datingapp.backend.dto.ImageDTO;
 import com.datingapp.backend.dto.UploadedImagesResponseDTO;
 import com.datingapp.backend.security.CustomUserDetails;
@@ -45,12 +47,28 @@ public class UserImageController {
         return ResponseEntity.ok(userImageService.findByUserId(userId));
     }
 
+    /** Adds photos to the existing ones (V17; it used to replace them). 409 PHOTO_LIMIT_REACHED over ten. */
     @PostMapping(value = "/me/images", consumes = "multipart/form-data")
     @PreAuthorize("isAuthenticated() and hasRole('USER')")
-    public ResponseEntity<UploadedImagesResponseDTO> replaceUserImages(@AuthenticationPrincipal CustomUserDetails principal, @RequestPart("images") List<MultipartFile> files){
+    public ResponseEntity<UploadedImagesResponseDTO> addMyImages(@AuthenticationPrincipal CustomUserDetails principal, @RequestPart("images") List<MultipartFile> files){
 
-        UploadedImagesResponseDTO response = userImageService.replaceUserImages(principal.getId(), files);
+        return ResponseEntity.status(HttpStatus.CREATED).body(userImageService.addUserImages(principal.getId(), files));
+    }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    @DeleteMapping("/me/images/{imageId}")
+    @PreAuthorize("isAuthenticated() and hasRole('USER')")
+    public ResponseEntity<Void> deleteMyImage(@AuthenticationPrincipal CustomUserDetails principal, @PathVariable Long imageId){
+
+        userImageService.deleteOwnImage(principal.getId(), imageId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The first id becomes the main photo. Returns the photos in their new order. */
+    @PutMapping("/me/images/order")
+    @PreAuthorize("isAuthenticated() and hasRole('USER')")
+    public ResponseEntity<List<ImageDTO>> orderMyImages(@AuthenticationPrincipal CustomUserDetails principal, @RequestBody @Valid PhotoOrderDTO order){
+
+        return ResponseEntity.ok(userImageService.reorderOwnImages(principal.getId(), order.imageIds()));
     }
 }

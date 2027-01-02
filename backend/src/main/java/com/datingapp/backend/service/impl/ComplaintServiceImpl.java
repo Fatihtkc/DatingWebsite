@@ -175,7 +175,7 @@ public class ComplaintServiceImpl implements ComplaintService{
 
     @Override
     @Transactional
-    public ComplaintDTO resolveComplaint(Long id, CustomUserDetails staff, String note){
+    public ComplaintDTO resolveComplaint(Long id, CustomUserDetails staff, com.datingapp.backend.enums.ComplaintResolution resolution){
 
         Complaint complaint = complaintRepository.findByIdForUpdate(id)
             .orElseThrow(() -> new ResourceNotFoundException("Complaint not found with id: " + id));
@@ -185,7 +185,7 @@ public class ComplaintServiceImpl implements ComplaintService{
             complaint.setResolvedAt(LocalDateTime.now(clock));
             complaint.setResolvedByType(staff.getRole());
             complaint.setResolvedById(staff.getId());
-            complaint.setResolutionNote(note == null || note.isBlank() ? null : note.trim());
+            complaint.setResolution(resolution);
             complaintRepository.saveAndFlush(complaint);
         }
 

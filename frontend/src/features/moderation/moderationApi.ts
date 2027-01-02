@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { http } from '@/api/axiosInstance';
 import { ApiError } from '@/api/errors';
+import type { BanReason, ComplaintResolution, PhotoRejectionReason } from '@/types/enums';
+import { PHOTO_REASONS } from './reasons';
 import type { Page, PageParams } from '@/types/api';
-import type { Complaint, ComplaintCategory, ComplaintStatus, PendingImage, PhotoReview, StaffProfile, UserAdmin } from '@/types/account';
+import type { Complaint, ComplaintCategory, ComplaintStatus, MemberReview, PendingImage, PhotoReview, StaffProfile, UserAdmin } from '@/types/account';
 
 /** GET /api/moderation/pending-users (MODERATOR). Everyone with approved=false, including banned people. */
 export async function listPendingUsers(params: PageParams, signal?: AbortSignal): Promise<Page<UserAdmin>> {
@@ -10,15 +12,24 @@ export async function listPendingUsers(params: PageParams, signal?: AbortSignal)
   return data;
 }
 
-/** PUT /api/moderation/approve-user/{id} (MODERATOR). Sets approved=true AND banned=false, so it also lifts a ban. */
+/** PUT /api/moderation/approve-user/{id} (MODERATOR, MANAGER). Sets approved=true AND banned=false, so it also lifts a ban. */
 export async function approveUser(userId: number, signal?: AbortSignal): Promise<UserAdmin> {
   const { data } = await http.put<UserAdmin>(`/api/moderation/approve-user/${userId}`, null, { signal });
   return data;
 }
 
-/** PUT /api/moderation/ban-user/{id} (MODERATOR). Revokes the person's refresh tokens; no reason is accepted. */
-export async function banUser(userId: number, signal?: AbortSignal): Promise<UserAdmin> {
-  const { data } = await http.put<UserAdmin>(`/api/moderation/ban-user/${userId}`, null, { signal });
+/**
+ * PUT /api/moderation/ban-user/{id} {reason} (MODERATOR, MANAGER). Ends the person's sessions. The reason is recorded
+ * and shown to them when they try to log in. Someone already banned keeps the first reason.
+ */
+export async function banUser(userId: number, reason: BanReason, signal?: AbortSignal): Promise<UserAdmin> {
+  const { data } = await http.put<UserAdmin>(`/api/moderation/ban-user/${userId}`, { reason }, { signal });
+  return data;
+}
+
+/** GET /api/moderation/users/{id} (MODERATOR, MANAGER): the account state and its decisions. */
+export async function getMemberReview(userId: number, signal?: AbortSignal): Promise<MemberReview> {
+  const { data } = await http.get<MemberReview>(`/api/moderation/users/${userId}`, { signal });
   return data;
 }
 
@@ -41,11 +52,11 @@ export async function listComplaints(
 }
 
 /**
- * PUT /api/complaints/{id}/resolve {note?} (MODERATOR only, F11): 200 with the complaint. Resolving one that is
- * already resolved changes nothing (the first resolution stays). The evidence is kept. note: at most 1000 characters.
+ * PUT /api/complaints/{id}/resolve {resolution} (MODERATOR only): 200 with the complaint. Resolving one that is
+ * already resolved changes nothing (the first resolution stays). The evidence is kept.
  */
-export async function resolveComplaint(id: number, note: string, signal?: AbortSignal): Promise<Complaint> {
-  const { data } = await http.put<Complaint>(`/api/complaints/${id}/resolve`, { note: note.trim() === '' ? null : note.trim() }, { signal });
+export async function resolveComplaint(id: number, resolution: ComplaintResolution, signal?: AbortSignal): Promise<Complaint> {
+  const { data } = await http.put<Complaint>(`/api/complaints/${id}/resolve`, { resolution }, { signal });
   return data;
 }
 
@@ -93,10 +104,10 @@ export async function approveImage(imageId: number, signal?: AbortSignal): Promi
 
 /**
  * PUT /api/moderation/images/{id}/reject (MODERATOR only since V14), 204, idempotent (Phase 7). The photo
- * is no longer served and its file is deleted after commit; the owner sees it as rejected. Recorded (V14).
+ * is no longer served and its file is deleted after commit; the owner is notified and sees the reason (V17).
  */
-export async function rejectImage(imageId: number, signal?: AbortSignal): Promise<void> {
-  await http.put(`/api/moderation/images/${imageId}/reject`, null, { signal });
+export async function rejectImage(imageId: number, reason: PhotoRejectionReason, signal?: AbortSignal): Promise<void> {
+  await http.put(`/api/moderation/images/${imageId}/reject`, { reason }, { signal });
 }
 
 const photoStatusSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
@@ -110,6 +121,7 @@ const photoReviewSchema = z.object({
     .nullish(),
   previousStatus: photoStatusSchema,
   decision: photoStatusSchema,
+  reason: z.enum(PHOTO_REASONS.map((reason) => reason.value)).nullish(),
   reviewer: z.object({ type: z.enum(['MODERATOR', 'MANAGER']), id: z.number(), name: z.string().nullish() }).loose(),
   reviewedAt: z.string(),
 });
@@ -129,6 +141,7 @@ export async function listPhotoReviews(params: PageParams & { imageId?: number }
       (row): PhotoReview => ({
         ...row,
         imageUrl: row.imageUrl ?? null,
+        reason: row.reason ?? null,
         user: row.user ?? null,
         reviewer: { type: row.reviewer.type, id: row.reviewer.id, name: row.reviewer.name ?? null },
       }),

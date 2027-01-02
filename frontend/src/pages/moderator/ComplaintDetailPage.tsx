@@ -7,16 +7,16 @@ import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { ProfileImage } from '@/components/common/ProfileImage';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
-import { TextAreaField } from '@/components/common/TextAreaField';
 import { ModerationActions } from '@/components/staff/ModerationActions';
+import { ReasonPicker } from '@/components/staff/ReasonPicker';
+import { COMPLAINT_OUTCOMES, reasonLabel } from '@/features/moderation/reasons';
 import { adminName } from '@/utils/format';
 import { deleteComplaint, getComplaint, resolveComplaint } from '@/features/moderation/moderationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useStaffArea } from '@/features/staff/useStaffArea';
 import { ComplaintCategory, ComplaintStatus, type Complaint, type UserAdmin } from '@/types/account';
+import type { ComplaintResolution } from '@/types/enums';
 import { formatDate } from '@/utils/format';
-
-const NOTE_MAX = 1000; // ComplaintResolveDTO @Size(max = 1000)
 
 function Party({ label, user }: { label: string; user: UserAdmin | null }) {
   const { routes } = useStaffArea();
@@ -51,9 +51,9 @@ function Party({ label, user }: { label: string; user: UserAdmin | null }) {
 
 function ResolveForm({ complaint, onResolved }: { complaint: Complaint; onResolved: (next: Complaint) => void }) {
   const queryClient = useQueryClient();
-  const [note, setNote] = useState('');
+  const [outcome, setOutcome] = useState<ComplaintResolution | null>(null);
   const resolve = useMutation({
-    mutationFn: () => resolveComplaint(complaint.id, note),
+    mutationFn: (choice: ComplaintResolution) => resolveComplaint(complaint.id, choice),
     onSuccess: (next) => {
       void queryClient.invalidateQueries({ queryKey: ['moderation'] });
       onResolved(next);
@@ -62,21 +62,15 @@ function ResolveForm({ complaint, onResolved }: { complaint: Complaint; onResolv
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (note.length <= NOTE_MAX) resolve.mutate();
+    if (outcome) resolve.mutate(outcome);
   }
 
   return (
     <form className="resolve-form" noValidate onSubmit={onSubmit}>
       {resolve.isError && <Alert tone="error">{toUserMessage(resolve.error, "We couldn't resolve the complaint.")}</Alert>}
-      <TextAreaField
-        label="Note for the team (optional)"
-        hint="Only staff see it. The complaint and its screenshots are kept."
-        maxLength={NOTE_MAX}
-        value={note}
-        error={resolve.error instanceof ApiError ? resolve.error.fieldErrors.note : undefined}
-        onChange={(event) => setNote(event.target.value)}
-      />
-      <Button type="submit" loading={resolve.isPending}>
+      <ReasonPicker legend="Outcome" choices={COMPLAINT_OUTCOMES} value={outcome} onChange={setOutcome} />
+      <p className="form-note">Only staff see it. The complaint and its screenshots are kept.</p>
+      <Button type="submit" loading={resolve.isPending} disabled={outcome === null}>
         Mark as resolved
       </Button>
     </form>
@@ -155,6 +149,7 @@ function ComplaintView({ complaint: initial }: { complaint: Complaint }) {
               by a {complaint.resolvedByType === 'MANAGER' ? 'manager' : 'moderator'}
               {complaint.resolvedById !== null ? ` (#${complaint.resolvedById})` : ''}.
             </p>
+            {complaint.resolution && <p>Outcome: {reasonLabel(COMPLAINT_OUTCOMES, complaint.resolution)}</p>}
             {complaint.resolutionNote && <p className="complaint-reason">{complaint.resolutionNote}</p>}
           </div>
         ) : isModerator ? (

@@ -24,9 +24,8 @@ test('a member uploads a photo and a moderator approves it', async ({ browser })
   await login(member, SELIN, /\/app\/discover$/);
   await member.goto('/app/settings/profile');
   await member.locator('input[type="file"]').setInputFiles({ name: 'selin.png', mimeType: 'image/png', buffer: testPng(400, 400, [208, 44, 90]) });
-  await member.getByRole('button', { name: 'Replace my photos' }).click();
-  await member.getByRole('dialog').getByRole('button', { name: 'Replace photos' }).click();
-  await expect(member.getByRole('dialog')).toBeHidden();
+  await member.getByRole('button', { name: 'Add photo', exact: true }).click();
+  await expect(member.getByText('1 photo was added.')).toBeVisible();
   await member.goto('/app/profile');
   await expect(member.getByRole('status').getByText('Under review')).toBeVisible();
 

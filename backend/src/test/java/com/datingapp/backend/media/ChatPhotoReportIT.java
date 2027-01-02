@@ -150,7 +150,7 @@ class ChatPhotoReportIT {
             .andExpect(status().isOk()).andExpect(jsonPath("$.images[0].imageUrl").value(evidence));
 
         // The moderator bans the sender (the existing action).
-        mockMvc.perform(as(put("/api/moderation/ban-user/" + bob), Role.MODERATOR, moderator)).andExpect(status().isOk());
+        mockMvc.perform(as(put("/api/moderation/ban-user/" + bob).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"INAPPROPRIATE_CONTENT\"}"), Role.MODERATOR, moderator)).andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT banned FROM users WHERE id = ?", Boolean.class, bob)).isTrue();
     }
 

@@ -9,7 +9,10 @@ import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/components/com
 import { approveImage, listPendingImages, rejectImage } from '@/features/moderation/moderationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useStaffArea } from '@/features/staff/useStaffArea';
+import { PHOTO_REASONS } from '@/features/moderation/reasons';
+import { ReasonPicker } from '@/components/staff/ReasonPicker';
 import type { PendingImage } from '@/types/account';
+import type { PhotoRejectionReason } from '@/types/enums';
 import { nextPageParam } from '@/utils/format';
 
 type Decision = 'approve' | 'reject';
@@ -26,7 +29,7 @@ const DECISIONS: Record<Decision, { title: string; label: string; fallback: stri
     label: 'Reject',
     fallback: "We couldn't reject the photo.",
     explanation:
-      'The photo is removed for good: it stops being shown at once and its file is deleted. The person sees that it was rejected. Copies a browser already cached while it was approved can show for up to an hour.',
+      'The photo is removed for good: it stops being shown at once and its file is deleted. The person is told the reason. Copies a browser already cached while it was approved can show for up to an hour.',
   },
 };
 
@@ -35,8 +38,9 @@ function PendingImageRow({ image }: { image: PendingImage }) {
   const { routes, isModerator } = useStaffArea();
   const queryClient = useQueryClient();
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [reason, setReason] = useState<PhotoRejectionReason | null>(null);
   const decide = useMutation({
-    mutationFn: (choice: Decision) => (choice === 'approve' ? approveImage(image.id) : rejectImage(image.id)),
+    mutationFn: (choice: Decision) => (choice === 'approve' ? approveImage(image.id) : rejectImage(image.id, reason!)),
     onSuccess: () => {
       setDecision(null);
       void queryClient.invalidateQueries({ queryKey: ['moderation'] });
@@ -73,6 +77,7 @@ function PendingImageRow({ image }: { image: PendingImage }) {
         confirmLabel={copy?.label ?? ''}
         destructive={decision === 'reject'}
         busy={decide.isPending}
+        confirmDisabled={decision === 'reject' && reason === null}
         error={decide.isError && copy ? toUserMessage(decide.error, copy.fallback) : null}
         onConfirm={() => {
           if (decision) decide.mutate(decision);
@@ -80,11 +85,13 @@ function PendingImageRow({ image }: { image: PendingImage }) {
         onCancel={() => {
           if (!decide.isPending) {
             setDecision(null);
+            setReason(null);
             decide.reset();
           }
         }}
       >
         <p>{copy?.explanation}</p>
+        {decision === 'reject' && <ReasonPicker legend="Why is it rejected?" choices={PHOTO_REASONS} value={reason} onChange={setReason} />}
       </ConfirmDialog>
     </li>
   );

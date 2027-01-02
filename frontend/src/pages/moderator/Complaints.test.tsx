@@ -56,20 +56,21 @@ describe('staff complaints (F11)', () => {
     expect((get.mock.calls.at(-1)?.[1] as { params: object }).params).not.toHaveProperty('status');
   });
 
-  it('shows every screenshot and lets a moderator resolve with a note', async () => {
+  it('shows every screenshot and lets a moderator resolve with an outcome', async () => {
     vi.spyOn(http, 'get').mockResolvedValue({ data: complaint() });
     const put = vi.spyOn(http, 'put').mockResolvedValue({
-      data: complaint({ status: 'RESOLVED', resolvedAt: '2026-11-21T09:00:00', resolvedByType: 'MODERATOR', resolvedById: 9, resolutionNote: 'warned' }),
+      data: complaint({ status: 'RESOLVED', resolvedAt: '2026-11-21T09:00:00', resolvedByType: 'MODERATOR', resolvedById: 9, resolution: 'ACTION_TAKEN' }),
     });
     renderDetail(Role.MODERATOR);
 
     expect(await screen.findAllByRole('img', { name: /Screenshot \d of 3/ })).toHaveLength(3);
-    await userEvent.type(screen.getByLabelText('Note for the team (optional)'), 'warned');
+    expect(screen.getByRole('button', { name: 'Mark as resolved' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'Action taken' }));
     await userEvent.click(screen.getByRole('button', { name: 'Mark as resolved' }));
 
-    expect(put).toHaveBeenCalledWith('/api/complaints/4/resolve', { note: 'warned' }, expect.anything());
+    expect(put).toHaveBeenCalledWith('/api/complaints/4/resolve', { resolution: 'ACTION_TAKEN' }, expect.anything());
     expect(await screen.findByText(/Resolved on/)).toBeInTheDocument();
-    expect(screen.getByText('warned')).toBeInTheDocument();
+    expect(screen.getByText('Outcome: Action taken')).toBeInTheDocument();
   });
 
   it('managers see the state but cannot resolve or delete', async () => {

@@ -8,7 +8,15 @@ public class AccountBannedException extends RuntimeException{
 
     public static final String MESSAGE = "This account has been suspended.";
 
-    public AccountBannedException(){
-        super(MESSAGE);
+    /** Null for a ban from before reasons were recorded. */
+    private final com.datingapp.backend.enums.BanReason reason;
+
+    public AccountBannedException(com.datingapp.backend.enums.BanReason reason){
+        super(reason == null ? MESSAGE : MESSAGE + " Reason: " + reason.getText());
+        this.reason = reason;
+    }
+
+    public com.datingapp.backend.enums.BanReason getReason(){
+        return reason;
     }
 }

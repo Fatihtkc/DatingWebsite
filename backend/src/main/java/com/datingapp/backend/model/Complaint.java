@@ -54,6 +54,10 @@ public class Complaint {
     @Column(name = "resolved_by_id")
     private Long resolvedById;
 
+    /** V17: the outcome; null while open and for complaints resolved earlier (they may have a note). */
+    @Enumerated(EnumType.STRING)
+    private com.datingapp.backend.enums.ComplaintResolution resolution;
+
     @Column(name = "resolution_note", length = 1000)
     private String resolutionNote;
 

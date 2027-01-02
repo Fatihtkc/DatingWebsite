@@ -1,5 +1,6 @@
 package com.datingapp.backend.web;
 
+import com.datingapp.backend.enums.ComplaintResolution;
 import com.datingapp.backend.controller.ComplaintController;
 import com.datingapp.backend.dto.complaint.ComplaintDTO;
 import com.datingapp.backend.enums.ComplaintCategory;
@@ -45,41 +46,41 @@ class ComplaintWebTest {
 
     @Test
     @WithMockAccount(id = 7, role = Role.MODERATOR)
-    void aModeratorResolvesAComplaintWithANote() throws Exception {
+    void aModeratorResolvesAComplaintWithAnOutcome() throws Exception {
         ComplaintDTO resolved = new ComplaintDTO();
         resolved.setId(3L);
         resolved.setStatus(ComplaintStatus.RESOLVED);
-        when(complaintService.resolveComplaint(eq(3L), any(), eq("handled"))).thenReturn(resolved);
+        when(complaintService.resolveComplaint(eq(3L), any(), eq(ComplaintResolution.NO_VIOLATION))).thenReturn(resolved);
 
-        mockMvc.perform(put("/api/complaints/3/resolve").contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"handled\"}"))
+        mockMvc.perform(put("/api/complaints/3/resolve").contentType(MediaType.APPLICATION_JSON).content("{\"resolution\":\"NO_VIOLATION\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("RESOLVED"));
 
-        verify(complaintService).resolveComplaint(eq(3L), argThat((CustomUserDetails staff) -> staff.getId() == 7L && staff.getRole() == Role.MODERATOR), eq("handled"));
+        verify(complaintService).resolveComplaint(eq(3L), argThat((CustomUserDetails staff) -> staff.getId() == 7L && staff.getRole() == Role.MODERATOR), eq(ComplaintResolution.NO_VIOLATION));
     }
 
     @Test
     @WithMockAccount(id = 7, role = Role.MODERATOR)
-    void theNoteIsOptionalAndLimitedTo1000Characters() throws Exception {
-        mockMvc.perform(put("/api/complaints/3/resolve")).andExpect(status().isOk());
-        verify(complaintService).resolveComplaint(eq(3L), any(), isNull());
-
-        mockMvc.perform(put("/api/complaints/3/resolve").contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"" + "x".repeat(1001) + "\"}"))
+    void anOutcomeFromTheListIsRequired() throws Exception {
+        mockMvc.perform(put("/api/complaints/3/resolve").contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.fieldErrors.note").exists());
+            .andExpect(jsonPath("$.fieldErrors.resolution").exists());
+        mockMvc.perform(put("/api/complaints/3/resolve").contentType(MediaType.APPLICATION_JSON).content("{\"resolution\":\"my own words\"}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(complaintService);
     }
 
     @Test
     @WithMockAccount(id = 7, role = Role.MANAGER)
     void managersAndMembersCannotResolve() throws Exception {
-        mockMvc.perform(put("/api/complaints/3/resolve")).andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/complaints/3/resolve").contentType(MediaType.APPLICATION_JSON).content("{\"resolution\":\"DUPLICATE\"}")).andExpect(status().isForbidden());
         verifyNoInteractions(complaintService);
     }
 
     @Test
     @WithMockAccount(id = 7, role = Role.USER)
     void aMemberCannotResolveEither() throws Exception {
-        mockMvc.perform(put("/api/complaints/3/resolve")).andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/complaints/3/resolve").contentType(MediaType.APPLICATION_JSON).content("{\"resolution\":\"DUPLICATE\"}")).andExpect(status().isForbidden());
         verifyNoInteractions(complaintService);
     }
 

@@ -104,6 +104,8 @@ class SecurityMatrixIT {
         rows.add(row("DELETE", "/api/users/{id}", "/api/users/{A}").json("{\"password\":\"WrongPassword1\"}").only(Actor.MEMBER_A));
         rows.add(row("GET", "/api/users/me/images").members());
         rows.add(row("POST", "/api/users/me/images").files("images", "not-an-image.jpg").members());
+        rows.add(row("DELETE", "/api/users/me/images/{imageId}", "/api/users/me/images/{NONE}").members());
+        rows.add(row("PUT", "/api/users/me/images/order").json("{\"imageIds\":[{NONE}]}").members());
         rows.add(row("GET", "/api/likes/mylikes").members());
         rows.add(row("POST", "/api/likes/users/{likedId}/like", "/api/likes/users/{NONE}/like").members());
         rows.add(row("DELETE", "/api/likes/{id}", "/api/likes/{LIKE_AB}").only(Actor.MEMBER_A));
@@ -160,21 +162,21 @@ class SecurityMatrixIT {
         rows.add(row("GET", "/api/complaints").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/complaints/{id}", "/api/complaints/{NONE}").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("DELETE", "/api/complaints/{id}", "/api/complaints/{NONE}").allow(Actor.MODERATOR));
-        rows.add(row("PUT", "/api/complaints/{id}/resolve", "/api/complaints/{NONE}/resolve").json("{\"note\":\"matrix\"}").allow(Actor.MODERATOR));
+        rows.add(row("PUT", "/api/complaints/{id}/resolve", "/api/complaints/{NONE}/resolve").json("{\"resolution\":\"NO_VIOLATION\"}").allow(Actor.MODERATOR));
         rows.add(row("GET", "/api/moderation/pending-users").allow(Actor.MODERATOR));
-        rows.add(row("PUT", "/api/moderation/approve-user/{userId}", "/api/moderation/approve-user/{NONE}").allow(Actor.MODERATOR));
-        rows.add(row("PUT", "/api/moderation/ban-user/{userId}", "/api/moderation/ban-user/{NONE}").allow(Actor.MODERATOR));
+        rows.add(row("PUT", "/api/moderation/approve-user/{userId}", "/api/moderation/approve-user/{NONE}").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("PUT", "/api/moderation/ban-user/{userId}", "/api/moderation/ban-user/{NONE}").json("{\"reason\":\"SPAM\"}").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("GET", "/api/moderation/users/{userId}", "/api/moderation/users/{NONE}").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/moderation/pending-images").allow(Actor.MODERATOR, Actor.MANAGER));
         // V14 (2026-12-21): photo decisions are for moderators only; managers see the queue and the history.
         rows.add(row("PUT", "/api/moderation/images/{imageId}/approve", "/api/moderation/images/{NONE}/approve")
             .allow(Actor.MODERATOR));
-        rows.add(row("PUT", "/api/moderation/images/{imageId}/reject", "/api/moderation/images/{NONE}/reject")
+        rows.add(row("PUT", "/api/moderation/images/{imageId}/reject", "/api/moderation/images/{NONE}/reject").json("{\"reason\":\"NUDITY\"}")
             .allow(Actor.MODERATOR));
         rows.add(row("GET", "/api/moderation/image-reviews").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("DELETE", "/api/admin/two-factor/{accountType}/{id}", "/api/admin/two-factor/USER/{NONE}").allow(Actor.MANAGER));
         rows.add(row("GET", "/api/stats").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/admin/users/search", "/api/admin/users/search?name=matrix").allow(Actor.MODERATOR, Actor.MANAGER));
-        rows.add(row("PUT", "/api/admin/users/{id}", "/api/admin/users/{NONE}").json("{\"approved\":false}").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/admin/moderators/{id}", "/api/admin/moderators/{MOD}").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("PUT", "/api/admin/me/password").json("{\"oldPassword\":\"WrongPassword1\"," + strongPassword + "}")
             .allow(Actor.MODERATOR, Actor.MANAGER));

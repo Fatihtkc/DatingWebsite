@@ -67,42 +67,4 @@ class ManagerServiceSessionTest {
         service.fireManager(4L);
         verify(refreshTokenService).revokeAllForAccount(Role.MANAGER, 4L);
     }
-
-    @Test
-    void aStaffPasswordChangeEndsEverySession(){
-        Moderator moderator = new Moderator();
-        moderator.setId(3L);
-        moderator.setPassword("old-hash");
-        when(moderatorRepo.findById(3L)).thenReturn(Optional.of(moderator));
-        when(passwordEncoder.matches("OldPassword123", "old-hash")).thenReturn(true);
-        when(passwordEncoder.encode("NewPassword1234")).thenReturn("new-hash");
-
-        PasswordChangeRequestDTO request = new PasswordChangeRequestDTO();
-        request.setOldPassword("OldPassword123");
-        request.setNewPassword("NewPassword1234");
-        service.updatePasswordModerator(3L, request);
-
-        assertThat(moderator.getPassword()).isEqualTo("new-hash");
-        assertThat(moderator.getTokenVersion()).isEqualTo(1);
-        verify(refreshTokenService).revokeAllForAccount(Role.MODERATOR, 3L);
-    }
-
-    @Test
-    void banningThroughTheAdminUpdateEndsSessionsButUnbanningDoesNot(){
-        User user = new User();
-        user.setId(5L);
-        when(userRepo.findById(5L)).thenReturn(Optional.of(user));
-        when(userRepo.save(user)).thenReturn(user);
-
-        UserAdminDTO ban = new UserAdminDTO();
-        ban.setBanned(true);
-        service.updateUserInfo(5L, ban);
-
-        assertThat(user.getTokenVersion()).isEqualTo(1);
-        verify(refreshTokenService).revokeAllForAccount(Role.USER, 5L);
-
-        // Already banned: saving it again changes nothing about sessions.
-        service.updateUserInfo(5L, ban);
-        assertThat(user.getTokenVersion()).isEqualTo(1);
-    }
 }

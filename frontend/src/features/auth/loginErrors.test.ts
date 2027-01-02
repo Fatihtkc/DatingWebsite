@@ -8,7 +8,9 @@ const http = (status: number, code: string | null, message = 'server text') => n
 describe('loginErrorMessage', () => {
   it('maps each Phase 4 login code to its own text', () => {
     expect(loginErrorMessage(http(401, 'INVALID_CREDENTIALS'))).toMatch(/don't match/);
-    expect(loginErrorMessage(http(403, 'ACCOUNT_BANNED'))).toMatch(/suspended/);
+    expect(loginErrorMessage(http(403, 'ACCOUNT_BANNED'))).toMatch(/suspended\. If/);
+    expect(loginErrorMessage(new ApiError({ kind: 'http', status: 403, code: 'ACCOUNT_BANNED', message: 'x', reason: 'SCAM' }))).toMatch(/suspended for fraud/);
+    expect(loginErrorMessage(new ApiError({ kind: 'http', status: 403, code: 'ACCOUNT_BANNED', message: 'x', reason: 'NEW_ONE' }))).toMatch(/suspended\. If/);
     expect(loginErrorMessage(http(429, 'TOO_MANY_LOGIN_ATTEMPTS'))).toMatch(/15 minutes/);
     expect(loginErrorMessage(http(429, 'RATE_LIMITED'))).toMatch(/Wait a minute/);
   });

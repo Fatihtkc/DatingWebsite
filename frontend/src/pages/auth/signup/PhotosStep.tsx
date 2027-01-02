@@ -26,7 +26,7 @@ export function PhotosStep({ onFinish }: PhotosStepProps) {
             {rejected === 1 ? '1 photo was' : `${rejected} photos were`} skipped because it didn&rsquo;t pass our checks (content rules or file type).
           </Alert>
         )}
-        <p>Photos are screened automatically before they appear on your profile.</p>
+        <p>A moderator looks at each photo before it appears on your profile.</p>
         <Button onClick={onFinish}>Continue</Button>
       </div>
     );
@@ -35,7 +35,7 @@ export function PhotosStep({ onFinish }: PhotosStepProps) {
   return (
     <div className="auth-card">
       <p>
-        Add up to {MAX_PHOTOS} photos (JPG or PNG, 5 MB each). Photos are screened automatically before they appear on your profile.
+        Add up to {MAX_PHOTOS} photos (JPG or PNG, 5 MB each). A moderator looks at each photo before it appears on your profile.
       </p>
       {upload.isError && <Alert tone="error">{toUserMessage(upload.error, "We couldn't upload your photos. Please try again.")}</Alert>}
       <PhotoPicker

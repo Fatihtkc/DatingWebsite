@@ -103,6 +103,7 @@ public class User {
     private Point locationPoint;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sortOrder ASC, id ASC")
     private List<UserImage> images;
 
     //Moderation
@@ -111,6 +112,11 @@ public class User {
 
     @Column(nullable = false)
     private boolean banned = false;
+
+    /** V17: why the account is banned now. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ban_reason")
+    private com.datingapp.backend.enums.BanReason banReason;
 
     @Column(nullable = false)
     private boolean confirmed = false;

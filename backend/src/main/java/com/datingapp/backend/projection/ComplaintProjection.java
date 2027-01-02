@@ -12,6 +12,7 @@ public interface ComplaintProjection {
     LocalDateTime getResolvedAt();
     String getResolvedByType();
     Long getResolvedById();
+    String getResolution();
     String getResolutionNote();
     /** V14: PROFILE or CHAT_PHOTO. */
     String getCategory();

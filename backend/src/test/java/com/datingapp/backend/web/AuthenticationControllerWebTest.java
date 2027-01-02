@@ -120,14 +120,15 @@ class AuthenticationControllerWebTest {
 
     @Test
     void bannedAccountIs403AccountBanned() throws Exception {
-        when(loginService.login(any(LoginRequestDTO.class), anyString(), any())).thenThrow(new AccountBannedException());
+        when(loginService.login(any(LoginRequestDTO.class), anyString(), any())).thenThrow(new AccountBannedException(com.datingapp.backend.enums.BanReason.SCAM));
 
         mockMvc.perform(post("/api/auth/login")
                 .with(fromAddress("198.51.100.22"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"member@example.test\",\"password\":\"Password12345\"}"))
             .andExpect(status().isForbidden())
-            .andExpect(jsonPath("$.code").value("ACCOUNT_BANNED"));
+            .andExpect(jsonPath("$.code").value("ACCOUNT_BANNED"))
+            .andExpect(jsonPath("$.reason").value("SCAM"));
     }
 
     @Test

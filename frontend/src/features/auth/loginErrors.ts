@@ -1,4 +1,21 @@
+import type { BanReason } from '@/types/enums';
 import { normalizeApiError, toUserMessage } from '@/api/errors';
+
+/** What a banned member reads, by ban reason (V17). */
+const BAN_TEXTS: Record<BanReason, string> = {
+  FAKE_PROFILE: 'a fake profile or pretending to be someone else',
+  HARASSMENT: 'harassment or threats',
+  INAPPROPRIATE_CONTENT: 'inappropriate photos or messages',
+  SCAM: 'fraud or asking for money',
+  SPAM: 'spam or advertising',
+  UNDERAGE: 'being under 18',
+  OTHER: 'breaking the community rules',
+};
+
+function bannedMessage(reason: string | null): string {
+  const why = reason !== null && Object.hasOwn(BAN_TEXTS, reason) ? ` for ${BAN_TEXTS[reason as BanReason]}` : '';
+  return `This account has been suspended${why}. If you think this is a mistake, contact SoulM support.`;
+}
 
 /**
  * Text for a failed POST /api/auth/login, chosen by the backend's error code (Phase 4):
@@ -16,7 +33,7 @@ export function loginErrorMessage(error: unknown): string {
       case 'INVALID_CREDENTIALS':
         return "That email and password don't match. Check them and try again.";
       case 'ACCOUNT_BANNED':
-        return 'This account has been suspended. If you think this is a mistake, contact SoulM support.';
+        return bannedMessage(apiError.reason);
       case 'TOO_MANY_LOGIN_ATTEMPTS':
         return 'Too many failed attempts. Wait 15 minutes, then try again.';
       case 'RATE_LIMITED':

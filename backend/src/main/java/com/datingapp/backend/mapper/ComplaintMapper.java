@@ -35,6 +35,7 @@ public class ComplaintMapper {
         dto.setResolvedAt(projection.getResolvedAt());
         dto.setResolvedByType(projection.getResolvedByType() != null ? Role.valueOf(projection.getResolvedByType()) : null);
         dto.setResolvedById(projection.getResolvedById());
+        dto.setResolution(projection.getResolution() != null ? com.datingapp.backend.enums.ComplaintResolution.valueOf(projection.getResolution()) : null);
         dto.setResolutionNote(projection.getResolutionNote());
         dto.setCategory(projection.getCategory() != null ? ComplaintCategory.valueOf(projection.getCategory()) : ComplaintCategory.PROFILE);
         dto.setMessageId(projection.getMessageId());
@@ -75,7 +76,7 @@ public class ComplaintMapper {
     /**
      * The member's real moderation flags. They used to be left at their defaults (approved false), so the staff
      * screen showed everyone as awaiting approval and a manager's action from a complaint, which sends all four
-     * flags (PUT /api/admin/users/{id}), could have un-approved the member.
+     * flags (the former PUT /api/admin/users/{id}), could have un-approved the member.
      */
     private static void flags(UserAdminDTO person, Boolean approved, Boolean banned, Boolean confirmed, Integer personalityScore){
         person.setApproved(Boolean.TRUE.equals(approved));

@@ -16,7 +16,6 @@ import com.datingapp.backend.model.UserImage;
 public interface UserImageService {
     ImageDTO getImageById(Long imageId);
     List<ImageDTO> findByUserId(Long userId);
-    void deleteByUserId(Long userId);
     /** The moderators' queue (PENDING), as DTOs with the owner (Phase 7). */
     Page<PendingImageDTO> getPendingImages(Pageable pageable);
     /**
@@ -27,9 +26,10 @@ public interface UserImageService {
     /**
      * Rejects a photo (Phase 7): the row stays REJECTED so the owner sees what happened, the file is deleted
      * after commit through the outbox, and the URL stops being served at once. Works on PENDING and APPROVED
-     * (a takedown); already rejected: nothing changes. V14: recorded with the moderator and the time.
+     * (a takedown); already rejected: nothing changes. Recorded with the moderator, the time and the reason (V17), and the owner
+     * is notified.
      */
-    void rejectImage(Long imageId, com.datingapp.backend.security.CustomUserDetails reviewer);
+    void rejectImage(Long imageId, com.datingapp.backend.enums.PhotoRejectionReason reason, com.datingapp.backend.security.CustomUserDetails reviewer);
     /** V14: the review history, newest first; {@code imageId} null for every photo. Staff only. */
     Page<com.datingapp.backend.dto.PhotoReviewDTO> getPhotoReviews(Long imageId, Pageable pageable);
     /**
@@ -37,7 +37,18 @@ public interface UserImageService {
      * one (its file is gone).
      */
     List<ImageDTO> findOwnImages(Long userId);
-    UploadedImagesResponseDTO replaceUserImages(Long userId, List<MultipartFile> files);
+    /** The most photos a member can have; rejected ones do not count. */
+    int MAX_PHOTOS = 10;
+
+    /** Adds photos after the existing ones. 409 PHOTO_LIMIT_REACHED when they would not all fit. */
+    UploadedImagesResponseDTO addUserImages(Long userId, List<MultipartFile> files);
+
+    /** Deletes one own photo and its file (outbox). 404 when it is not the caller's. */
+    void deleteOwnImage(Long userId, Long imageId);
+
+    /** Puts the photos in this order, the main one first. 409 when the ids are not exactly the caller's photos. */
+    List<ImageDTO> reorderOwnImages(Long userId, List<Long> imageIds);
+
     Map<Long, List<UserImage>> loadApprovedImages(List<User> users);
 
     /** F10: the same, by user id (for query projections such as nearby). */

@@ -1,20 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { ApiError, toUserMessage } from '@/api/errors';
-import { getMyImages, getMyProfile, uploadMyImages } from '@/api/userApi';
+import { getMyProfile } from '@/api/userApi';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormField } from '@/components/common/FormField';
-import { PhotoPicker } from '@/components/common/PhotoPicker';
-import { ProfileImage } from '@/components/common/ProfileImage';
 import { SelectField } from '@/components/common/SelectField';
 import { ErrorState, LoadingState } from '@/components/common/StateViews';
 import { TextAreaField } from '@/components/common/TextAreaField';
-import { approvedImages, ownPhotoStatus } from '@/features/media/images';
 import { editProfileSchema, type EditProfileValues } from '@/features/profile/editSchema';
 import {
   ALCOHOL_OPTIONS,
@@ -24,91 +20,14 @@ import {
   RELATIONSHIP_OPTIONS,
   SMOKING_OPTIONS,
 } from '@/features/profile/options';
-import { checkPhotos, MAX_PHOTOS } from '@/features/profile/photoRules';
+import { PhotoManager } from '@/features/profile/PhotoManager';
 import { updateMyProfile } from '@/features/profile/profileApi';
 import { buildUpdateRequest, toEditDefaults } from '@/features/profile/updatePayload';
 import { LocationUpdateControl } from '@/features/location/LocationUpdateControl';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { APP_ROUTES } from '@/routes';
-import type { OwnImage } from '@/types/social';
 import type { UserProfile } from '@/types/user';
 import { formatDate } from '@/utils/format';
-
-function PhotoSection({ profile }: { profile: UserProfile }) {
-  const queryClient = useQueryClient();
-  // Phase 7: every own photo with its status; until it loads, the approved ones from the profile.
-  const own = useQuery({ queryKey: ['my-images'], queryFn: ({ signal }) => getMyImages(signal) });
-  const current: OwnImage[] = own.data ?? approvedImages(profile.images);
-  const [files, setFiles] = useState<File[]>([]);
-  const [confirming, setConfirming] = useState(false);
-  const problems = useMemo(() => checkPhotos(files), [files]);
-
-  const replace = useMutation({
-    mutationFn: () => uploadMyImages(files),
-    onSuccess: () => {
-      setConfirming(false);
-      setFiles([]);
-      void queryClient.invalidateQueries({ queryKey: ['my-profile'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-images'] });
-      void queryClient.invalidateQueries({ queryKey: ['user', profile.id] });
-    },
-  });
-
-  return (
-    <section className="edit-section" aria-labelledby="photos-heading">
-      <h2 id="photos-heading" className="profile__heading">
-        Photos
-      </h2>
-      {current.length > 0 ? (
-        <ul className="photo-grid">
-          {current.map((image, index) => {
-            const status = ownPhotoStatus(image.moderationStatus);
-            return (
-              <li key={image.id} className="photo-grid__item">
-                {image.imageUrl ? (
-                  <ProfileImage src={image.imageUrl} alt={`Your photo ${index + 1} of ${current.length}`} initial="" />
-                ) : (
-                  <span className="form-note">Removed by a moderator</span>
-                )}
-                {status && <span className={status === 'Under review' ? 'badge badge--wait' : 'badge'}>{status}</span>}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="form-note">You have no visible photos yet.</p>
-      )}
-      <p className="form-note">
-        Uploading photos <strong>replaces all of your current photos</strong>: photos cannot be added or removed one at a time. Choose up to {MAX_PHOTOS}{' '}
-        (JPG or PNG, 5 MB each). New photos are screened first; some wait for a moderator ("Under review") and only you can see them until then.
-      </p>
-      {replace.isSuccess && (
-        <Alert tone="success">
-          {replace.data.accepted > 0 ? 'Your photos were replaced.' : 'No photos were added.'}
-          {replace.data.rejected > 0 && ` ${replace.data.rejected} could not be used (content rules or file type).`}
-        </Alert>
-      )}
-      <PhotoPicker files={files} problems={problems} onChange={(next) => { replace.reset(); setFiles(next); }} label="Choose new photos" />
-      <div>
-        <Button variant="secondary" disabled={files.length === 0 || problems.length > 0} onClick={() => setConfirming(true)}>
-          Replace my photos
-        </Button>
-      </div>
-      <ConfirmDialog
-        open={confirming}
-        title="Replace all your photos?"
-        confirmLabel="Replace photos"
-        destructive
-        busy={replace.isPending}
-        error={replace.isError ? toUserMessage(replace.error, "We couldn't upload your photos. Your current photos are unchanged.") : null}
-        onConfirm={() => replace.mutate()}
-        onCancel={() => { if (!replace.isPending) { setConfirming(false); replace.reset(); } }}
-      >
-        <p>Your current photos will be removed and replaced with the {files.length} you chose.</p>
-      </ConfirmDialog>
-    </section>
-  );
-}
 
 function EditProfileForm({ profile }: { profile: UserProfile }) {
   const queryClient = useQueryClient();
@@ -206,7 +125,7 @@ export function EditProfilePage() {
       ) : (
         <>
           <EditProfileForm profile={profile.data} />
-          <PhotoSection profile={profile.data} />
+          <PhotoManager userId={profile.data.id} />
         </>
       )}
     </div>

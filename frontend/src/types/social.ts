@@ -1,4 +1,4 @@
-import type { Alcohol, BodyType, Diet, Gender, ModerationStatus, RelationshipType, Smoking } from './enums';
+import type { Alcohol, BodyType, Diet, Gender, ModerationStatus, PhotoRejectionReason, RelationshipType, Smoking } from './enums';
 import type { PublicProfile } from './user';
 
 /** com.datingapp.backend.dto.ImageDTO. `imageUrl` is a relative path such as /uploads/<uuid>.jpg. */
@@ -13,6 +13,8 @@ export interface OwnImage {
   id: number;
   imageUrl: string | null;
   moderationStatus: ModerationStatus | null;
+  /** V17: why it was rejected; null for older rejections. */
+  rejectionReason?: PhotoRejectionReason | null;
 }
 
 /** com.datingapp.backend.dto.User.NearbyUserDTO. `distance` is whole kilometres, rounded up, at least 1 (never finer). */

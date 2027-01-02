@@ -1,17 +1,20 @@
 package com.datingapp.backend.service.impl;
 
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.http.HttpStatus;
+import com.datingapp.backend.service.StaffNames;
+import com.datingapp.backend.service.NotificationService;
+import com.datingapp.backend.exception.CodedException;
+import com.datingapp.backend.enums.PhotoRejectionReason;
+import com.datingapp.backend.enums.NotificationType;
 import com.datingapp.backend.exception.BadRequestException;
 
 import com.datingapp.backend.dto.ImageDTO;
 import com.datingapp.backend.dto.PendingImageDTO;
 import com.datingapp.backend.dto.PhotoReviewDTO;
-import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.exception.ConflictException;
-import com.datingapp.backend.model.Manager;
-import com.datingapp.backend.model.Moderator;
 import com.datingapp.backend.model.PhotoReview;
-import com.datingapp.backend.repository.ManagerRepository;
-import com.datingapp.backend.repository.ModeratorRepository;
 import com.datingapp.backend.repository.PhotoReviewRepository;
 import com.datingapp.backend.security.CustomUserDetails;
 import org.springframework.data.domain.PageRequest;
@@ -41,9 +44,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j 
@@ -57,8 +60,9 @@ public class UserImageServiceImpl implements UserImageService {
     private final FileStorageService storage;
     private final FileDeletionService fileDeletionService;
     private final PhotoReviewRepository photoReviewRepository;
-    private final ModeratorRepository moderatorRepository;
-    private final ManagerRepository managerRepository;
+    private final StaffNames staffNames;
+    private final NotificationService notificationService;
+    private final PlatformTransactionManager transactionManager;
     private final Clock clock;
 
     @Override
@@ -73,13 +77,6 @@ public class UserImageServiceImpl implements UserImageService {
         return userImageRepository.findByUserIdAndModerationStatus(userId, ModerationStatus.APPROVED).stream().map(userImageMapper::toDTO).toList();
     }
 
-    @Transactional
-    @Override
-    public void deleteByUserId(Long userId){
-
-        userImageRepository.deleteAllByUserId(userId);
-    }
-
     @Override
     @Transactional(readOnly = true)
     public Page<PendingImageDTO> getPendingImages(Pageable pageable){
@@ -91,19 +88,21 @@ public class UserImageServiceImpl implements UserImageService {
 
     @Override
     @Transactional
-    public void rejectImage(Long imageId, CustomUserDetails reviewer){
+    public void rejectImage(Long imageId, PhotoRejectionReason reason, CustomUserDetails reviewer){
 
         // V14: locked until commit, so two moderators deciding at once are serialised.
         UserImage image = userImageRepository.findByIdForUpdate(imageId).orElseThrow(() -> new ResourceNotFoundException("Image not found"));
         if (image.getModerationStatus() == ModerationStatus.REJECTED){
             return; // idempotent: the file is already scheduled for deletion, nothing new to record
         }
-        record(image, ModerationStatus.REJECTED, reviewer);
+        record(image, ModerationStatus.REJECTED, reason, reviewer);
 
         // Same transaction as the status: the file is deleted after commit and retried until it is gone.
         // MediaController stops serving it at once (REJECTED), although copies a browser or proxy cached
         // while it was APPROVED can live until their max-age (1 hour) runs out.
         fileDeletionService.schedule(List.of(image.getImageUrl()));
+
+        notificationService.notify(image.getUser(), NotificationType.PHOTO_REJECTED, imageId, "One of your photos was removed", reason.getText(), true);
     }
 
     @Override
@@ -113,29 +112,28 @@ public class UserImageServiceImpl implements UserImageService {
         // The query fixes the order (newest first); a client sort is ignored.
         Page<PhotoReview> page = photoReviewRepository.findHistory(imageId, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
 
-        Map<Long, String> moderatorNames = names(page.getContent(), Role.MODERATOR,
-            ids -> moderatorRepository.findAllById(ids).stream().collect(Collectors.toMap(Moderator::getId, m -> fullName(m.getFirstName(), m.getLastName()))));
-        Map<Long, String> managerNames = names(page.getContent(), Role.MANAGER,
-            ids -> managerRepository.findAllById(ids).stream().collect(Collectors.toMap(Manager::getId, m -> fullName(m.getFirstName(), m.getLastName()))));
+        var names = staffNames.load(page.getContent().stream().map(UserImageServiceImpl::reviewerOf).toList());
 
         return page.map(review -> {
-            Map<Long, String> byId = review.getReviewerType() == Role.MANAGER ? managerNames : moderatorNames;
             User owner = review.getUser();
             return new PhotoReviewDTO(review.getId(), review.getImageId(), review.getImageUrl(),
                 new PendingImageDTO.Owner(owner.getId(), owner.getUsername(), owner.getFirstName()),
-                review.getPreviousStatus(), review.getDecision(),
-                new PhotoReviewDTO.Reviewer(review.getReviewerType(), review.getReviewerId(), byId.get(review.getReviewerId())),
-                review.getReviewedAt());
+                review.getPreviousStatus(), review.getDecision(), review.getReason(), names.apply(reviewerOf(review)), review.getReviewedAt());
         });
     }
 
+    private static StaffNames.Key reviewerOf(PhotoReview review){
+        return new StaffNames.Key(review.getReviewerType(), review.getReviewerId());
+    }
+
     /** V14: the decision on the row and one audit entry, in the caller's transaction. */
-    private void record(UserImage image, ModerationStatus decision, CustomUserDetails reviewer){
+    private void record(UserImage image, ModerationStatus decision, PhotoRejectionReason reason, CustomUserDetails reviewer){
 
         LocalDateTime now = LocalDateTime.now(clock);
         ModerationStatus previous = image.getModerationStatus();
 
         image.setModerationStatus(decision);
+        image.setRejectionReason(reason);
         image.setReviewedAt(now);
         image.setReviewedByType(reviewer.getRole());
         image.setReviewedById(reviewer.getId());
@@ -147,20 +145,11 @@ public class UserImageServiceImpl implements UserImageService {
         review.setImageUrl(image.getImageUrl());
         review.setPreviousStatus(previous);
         review.setDecision(decision);
+        review.setReason(reason);
         review.setReviewerType(reviewer.getRole());
         review.setReviewerId(reviewer.getId());
         review.setReviewedAt(now);
         photoReviewRepository.save(review);
-    }
-
-    private static Map<Long, String> names(List<PhotoReview> reviews, Role type, java.util.function.Function<List<Long>, Map<Long, String>> load){
-        List<Long> ids = reviews.stream().filter(review -> review.getReviewerType() == type).map(PhotoReview::getReviewerId).distinct().toList();
-        return ids.isEmpty() ? Map.of() : load.apply(ids);
-    }
-
-    private static String fullName(String firstName, String lastName){
-        String name = ((firstName == null ? "" : firstName) + " " + (lastName == null ? "" : lastName)).trim();
-        return name.isEmpty() ? null : name;
     }
 
     @Override
@@ -188,23 +177,21 @@ public class UserImageServiceImpl implements UserImageService {
             case APPROVED -> { /* idempotent: nothing new to record */ }
             // Its file was deleted with the rejection: approving it would show a photo that no longer exists.
             case REJECTED -> throw new ConflictException("This photo was rejected and removed, so it can't be approved.");
-            case PENDING -> record(image, ModerationStatus.APPROVED, reviewer);
+            case PENDING -> record(image, ModerationStatus.APPROVED, null, reviewer);
         }
     }
 
+    /**
+     * The files are checked and written before the transaction, so no row stays locked while photos are resized. The
+     * member's row is then locked: two uploads at once cannot go over the limit together.
+     */
     @Override
-    @Transactional
-    public UploadedImagesResponseDTO replaceUserImages(Long userId, List<MultipartFile> files){
+    public UploadedImagesResponseDTO addUserImages(Long userId, List<MultipartFile> files){
 
         if (files == null || files.isEmpty()){
             throw new BadRequestException("At least one file must be uploaded.");
         }
-
-        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found with id: " + userId));
-
-        List<UserImage> existingImages = userImageRepository.findByUserId(userId);
-
-        List<String> oldFileUrls = existingImages.stream().map(UserImage::getImageUrl).filter(Objects::nonNull).toList();
+        requireRoom(userId, files.size());
 
         BatchUploadResult batchResult = storage.storeFiles(files);
 
@@ -212,39 +199,75 @@ public class UserImageServiceImpl implements UserImageService {
             throw new BadRequestException("No valid images were uploaded");
         }
 
-        List<String> newlyUploaded = new ArrayList<>();
-
         try{
+            List<ImageDTO> saved = new TransactionTemplate(transactionManager).execute(status -> {
+                User user = lockOwner(userId);
+                requireRoom(userId, batchResult.accepted().size());
+                int next = userImageRepository.findByUserId(userId).stream().mapToInt(UserImage::getSortOrder).max().orElse(-1) + 1;
 
-            List<UserImage> newImages = batchResult.accepted().stream()
-                .map(result -> {
-                    UserImage img = new UserImage();
-                    img.setUser(user);
-                    img.setImageUrl(result.url());
-                    img.setModerationStatus(result.moderationStatus());
-                    return img;
-                })
-                .toList();
-
-            newlyUploaded = newImages.stream().map(UserImage::getImageUrl).filter(Objects::nonNull).toList();
-
-            userImageRepository.deleteAllByUserId(userId);
-                
-            List<UserImage> saved = userImageRepository.saveAll(newImages);
-
-            fileDeletionService.schedule(oldFileUrls); // outbox: deleted after commit, retried on failure (Phase 7)
-
-            return new UploadedImagesResponseDTO(saved.stream().map(userImageMapper::toDTO).toList(), batchResult.rejected());
-
-        } catch (Exception e){
-            for (String fileUrl : newlyUploaded){
+                List<UserImage> images = new ArrayList<>();
+                for (var result : batchResult.accepted()){
+                    UserImage image = new UserImage();
+                    image.setUser(user);
+                    image.setImageUrl(result.url());
+                    image.setModerationStatus(result.moderationStatus());
+                    image.setSortOrder(next++);
+                    images.add(image);
+                }
+                return userImageRepository.saveAll(images).stream().map(userImageMapper::toDTO).toList();
+            });
+            return new UploadedImagesResponseDTO(saved, batchResult.rejected());
+        } catch (RuntimeException e){
+            // No row refers to the new files.
+            for (var result : batchResult.accepted()){
                 try {
-                    storage.deleteFile(fileUrl);
-                } catch (Exception cleanupException){
-                    log.error("Failed to cleanup uploaded file: {}", fileUrl, cleanupException);
+                    storage.deleteFile(result.url());
+                } catch (RuntimeException cleanupException){
+                    log.error("Failed to cleanup uploaded file: {}", result.url(), cleanupException);
                 }
             }
             throw e;
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteOwnImage(Long userId, Long imageId){
+
+        UserImage image = userImageRepository.findByIdForUpdate(imageId)
+            .filter(found -> found.getUser().getId().equals(userId))
+            .orElseThrow(() -> new ResourceNotFoundException("Image not found"));
+        if (image.getModerationStatus() != ModerationStatus.REJECTED){ // a rejected one has no file any more
+            fileDeletionService.schedule(List.of(image.getImageUrl()));
+        }
+        userImageRepository.delete(image);
+    }
+
+    @Override
+    @Transactional
+    public List<ImageDTO> reorderOwnImages(Long userId, List<Long> imageIds){
+
+        lockOwner(userId);
+        Map<Long, UserImage> own = userImageRepository.findByUserId(userId).stream().collect(Collectors.toMap(UserImage::getId, image -> image));
+        if (imageIds.size() != own.size() || !own.keySet().equals(new HashSet<>(imageIds))){
+            throw new ConflictException("Your photos have changed. Reload the page and try again.");
+        }
+        for (int i = 0; i < imageIds.size(); i++){
+            own.get(imageIds.get(i)).setSortOrder(i);
+        }
+        userImageRepository.saveAllAndFlush(own.values());
+        return findOwnImages(userId);
+    }
+
+    private User lockOwner(Long userId){
+        return userRepository.findByIdForUpdate(userId).filter(found -> !found.isDeleted())
+            .orElseThrow(() -> new UserNotFoundException("User not found with id: " + userId));
+    }
+
+    private void requireRoom(Long userId, int adding){
+        long used = userImageRepository.findByUserId(userId).stream().filter(image -> image.getModerationStatus() != ModerationStatus.REJECTED).count();
+        if (used + adding > MAX_PHOTOS){
+            throw new CodedException(HttpStatus.CONFLICT, "PHOTO_LIMIT_REACHED", "You can have up to " + MAX_PHOTOS + " photos. Delete some first.");
         }
     }
 

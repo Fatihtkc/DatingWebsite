@@ -1,5 +1,8 @@
 package com.datingapp.backend.media;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import org.springframework.http.MediaType;
+import com.datingapp.backend.enums.PhotoRejectionReason;
 import com.datingapp.backend.enums.ModerationStatus;
 import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.exception.ConflictException;
@@ -84,6 +87,7 @@ class PhotoModerationIT {
     @AfterEach
     void cleanUp(){
         jdbc.update("DELETE FROM file_deletions WHERE file_url LIKE '/uploads/%'");
+        jdbc.update("DELETE FROM notifications WHERE recipient_id IN (?, ?)", owner, otherMember);
         jdbc.update("DELETE FROM photo_reviews WHERE user_id IN (?, ?)", owner, otherMember);
         jdbc.update("DELETE FROM user_images WHERE user_id IN (?, ?)", owner, otherMember);
         jdbc.update("DELETE FROM users WHERE id IN (?, ?)", owner, otherMember);
@@ -138,17 +142,24 @@ class PhotoModerationIT {
         String url = memberPhoto(ModerationStatus.PENDING);
         long imageId = imageId(url);
 
-        mockMvc.perform(as(put(reject(imageId)), Role.MODERATOR, moderator)).andExpect(status().isNoContent());
+        mockMvc.perform(as(reject(imageId), Role.MODERATOR, moderator)).andExpect(status().isNoContent());
 
         assertThat(statusOf(imageId)).isEqualTo("REJECTED");
         assertThat(reviews(imageId)).containsExactly("PENDING>REJECTED by MODERATOR " + moderator);
+
+        // V17: the reason is on the owner's photo, in the history and in one notification.
+        mockMvc.perform(as(get("/api/users/me/images"), Role.USER, owner)).andExpect(jsonPath("$[0].rejectionReason").value("NO_CLEAR_FACE"));
+        mockMvc.perform(as(get("/api/moderation/image-reviews").param("imageId", String.valueOf(imageId)), Role.MANAGER, manager))
+            .andExpect(jsonPath("$.content[0].reason").value("NO_CLEAR_FACE"));
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE recipient_id = ? AND type = 'PHOTO_REJECTED' AND related_entity_id = ?", owner, imageId)).isEqualTo(1);
+
         mockMvc.perform(as(get(url), Role.USER, otherMember)).andExpect(status().isNotFound());
         mockMvc.perform(as(get(url), Role.USER, owner)).andExpect(status().isNotFound());
         mockMvc.perform(as(get("/api/users/" + owner + "/images"), Role.USER, otherMember))
             .andExpect(status().isOk()).andExpect(jsonPath("$[*].imageUrl", not(hasItem(url))));
 
         // Again: nothing new. Approving it now: 409, nothing changes (its file is gone).
-        mockMvc.perform(as(put(reject(imageId)), Role.MODERATOR, moderator)).andExpect(status().isNoContent());
+        mockMvc.perform(as(reject(imageId), Role.MODERATOR, moderator)).andExpect(status().isNoContent());
         mockMvc.perform(as(put(approve(imageId)), Role.MODERATOR, moderator))
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
         assertThat(statusOf(imageId)).isEqualTo("REJECTED");
@@ -159,7 +170,7 @@ class PhotoModerationIT {
     void anApprovedPhotoCanBeTakenDownAndTheTakedownIsRecorded() throws Exception {
         long imageId = imageId(memberPhoto(ModerationStatus.APPROVED));
 
-        mockMvc.perform(as(put(reject(imageId)), Role.MODERATOR, moderator)).andExpect(status().isNoContent());
+        mockMvc.perform(as(reject(imageId), Role.MODERATOR, moderator)).andExpect(status().isNoContent());
 
         assertThat(statusOf(imageId)).isEqualTo("REJECTED");
         assertThat(reviews(imageId)).containsExactly("APPROVED>REJECTED by MODERATOR " + moderator);
@@ -170,9 +181,9 @@ class PhotoModerationIT {
         long imageId = imageId(memberPhoto(ModerationStatus.PENDING));
 
         mockMvc.perform(as(put(approve(imageId)), Role.MANAGER, manager)).andExpect(status().isForbidden());
-        mockMvc.perform(as(put(reject(imageId)), Role.MANAGER, manager)).andExpect(status().isForbidden());
+        mockMvc.perform(as(reject(imageId), Role.MANAGER, manager)).andExpect(status().isForbidden());
         mockMvc.perform(as(put(approve(imageId)), Role.USER, owner)).andExpect(status().isForbidden());
-        mockMvc.perform(as(put(reject(imageId)), Role.USER, otherMember)).andExpect(status().isForbidden());
+        mockMvc.perform(as(reject(imageId), Role.USER, otherMember)).andExpect(status().isForbidden());
         mockMvc.perform(put(approve(imageId))).andExpect(status().isUnauthorized());
         assertThat(statusOf(imageId)).isEqualTo("PENDING");
         assertThat(reviews(imageId)).isEmpty();
@@ -185,6 +196,17 @@ class PhotoModerationIT {
     }
 
     @Test
+    void aRejectionNeedsAReasonFromTheList() throws Exception {
+        long imageId = imageId(memberPhoto(ModerationStatus.PENDING));
+
+        for (String body : List.of("{}", "{\"reason\":\"because\"}")){
+            mockMvc.perform(as(put("/api/moderation/images/" + imageId + "/reject").contentType(MediaType.APPLICATION_JSON).content(body), Role.MODERATOR, moderator))
+                .andExpect(status().isBadRequest());
+        }
+        assertThat(statusOf(imageId)).isEqualTo("PENDING");
+    }
+
+    @Test
     void concurrentDecisionsOnOnePhotoStayConsistent() throws Exception {
         CustomUserDetails first = moderatorPrincipal();
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -194,7 +216,7 @@ class PhotoModerationIT {
                 long imageId = imageId(memberPhoto(ModerationStatus.PENDING));
                 CountDownLatch start = new CountDownLatch(1);
                 Future<?> approving = pool.submit(() -> { await(start); try { userImageService.approveImage(imageId, first); } catch (ConflictException expected) { } });
-                Future<?> rejecting = pool.submit(() -> { await(start); userImageService.rejectImage(imageId, first); });
+                Future<?> rejecting = pool.submit(() -> { await(start); userImageService.rejectImage(imageId, PhotoRejectionReason.NUDITY, first); });
                 start.countDown();
                 approving.get(30, TimeUnit.SECONDS);
                 rejecting.get(30, TimeUnit.SECONDS);
@@ -222,12 +244,11 @@ class PhotoModerationIT {
     }
 
     @Test
-    void theHistoryOutlivesAPhotoReplacementButGoesWithTheAccount() throws Exception {
+    void theHistoryOutlivesADeletedPhotoButGoesWithTheAccount() throws Exception {
         long imageId = imageId(memberPhoto(ModerationStatus.PENDING));
         userImageService.approveImage(imageId, moderatorPrincipal());
 
-        // Replacing one's photos deletes the user_images rows (UserImageServiceImpl.replaceUserImages).
-        jdbc.update("DELETE FROM user_images WHERE id = ?", imageId);
+        mockMvc.perform(as(delete("/api/users/me/images/" + imageId), Role.USER, owner)).andExpect(status().isNoContent());
         assertThat(reviews(imageId)).hasSize(1);
         mockMvc.perform(as(get("/api/moderation/image-reviews").param("imageId", String.valueOf(imageId)), Role.MODERATOR, moderator))
             .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
@@ -255,8 +276,8 @@ class PhotoModerationIT {
         return "/api/moderation/images/" + imageId + "/approve";
     }
 
-    private static String reject(long imageId){
-        return "/api/moderation/images/" + imageId + "/reject";
+    private static MockHttpServletRequestBuilder reject(long imageId){
+        return put("/api/moderation/images/" + imageId + "/reject").contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"NO_CLEAR_FACE\"}");
     }
 
     /** The recorded decisions of a photo, oldest first, as "previous>decision by TYPE id". */

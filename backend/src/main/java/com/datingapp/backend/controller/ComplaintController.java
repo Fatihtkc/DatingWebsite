@@ -81,9 +81,9 @@ public class ComplaintController {
     @PutMapping("/{id}/resolve")
     @PreAuthorize("hasRole('MODERATOR')")
     public ResponseEntity<ComplaintDTO> resolveComplaint(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails principal,
-            @RequestBody(required = false) @Valid ComplaintResolveDTO dto){
+            @RequestBody @Valid ComplaintResolveDTO dto){
 
-        return ResponseEntity.ok(compService.resolveComplaint(id, principal, dto != null ? dto.getNote() : null));
+        return ResponseEntity.ok(compService.resolveComplaint(id, principal, dto.resolution()));
     }
 
     @DeleteMapping("/{id}")

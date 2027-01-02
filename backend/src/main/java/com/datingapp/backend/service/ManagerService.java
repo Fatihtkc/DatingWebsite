@@ -28,6 +28,5 @@ public interface ManagerService{
     ManagerUpdateDTO getManagerById(Long id);
 
     Page<UserAdminDTO> searchUsersByName(String name, Pageable page);
-    UserAdminDTO updateUserInfo(Long userId, UserAdminDTO user);
   
 }

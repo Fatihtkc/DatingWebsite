@@ -44,11 +44,11 @@ public interface ComplaintService {
     ComplaintDTO createComplaint(Long complainantId, ComplaintCreateDTO dto, List<MultipartFile> files);
 
     /**
-     * F11: marks the complaint RESOLVED by this staff account, with an optional note. Resolving one that is
+     * F11: marks the complaint RESOLVED by this staff account, with its outcome. Resolving one that is
      * already resolved changes nothing (the first resolution stays). 404 when it does not exist. The evidence
      * is kept (staff can still open it); only deleting the complaint deletes the files.
      */
-    ComplaintDTO resolveComplaint(Long id, CustomUserDetails staff, String note);
+    ComplaintDTO resolveComplaint(Long id, CustomUserDetails staff, com.datingapp.backend.enums.ComplaintResolution resolution);
 
     void deleteComplaint(Long id);
 }

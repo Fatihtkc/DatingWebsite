@@ -279,6 +279,18 @@
 .file-picker { justify-self: start; cursor: pointer; }
 .file-picker:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 
+/* One's own photos with their controls. */
+.own-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.own-photo { display: grid; align-content: start; gap: var(--space-2); }
+.own-photo__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.own-photo__actions .btn { padding-inline: var(--space-3); }
+
+/* One choice out of a short fixed list. */
+.choices { display: grid; gap: var(--space-1); min-width: 0; margin: var(--space-3) 0 0; padding: 0; border: 0; }
+.choices__legend { margin-bottom: var(--space-1); padding: 0; font-weight: var(--weight-semibold); color: var(--text); }
+.choices__option { display: flex; align-items: center; gap: var(--space-3); min-height: 2.5rem; color: var(--text); cursor: pointer; }
+.choices__option input { width: 1.125rem; height: 1.125rem; margin: 0; flex: none; accent-color: var(--action); }
+
 /* Label and value pairs (profiles, staff detail, statistics). The label column grows with its text up to a limit. */
 .facts { display: grid; margin: 0; }
 .facts__row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-3); }

@@ -136,7 +136,8 @@ public class GlobalExceptionHandler{
     @ExceptionHandler(AccountBannedException.class)
     public ResponseEntity<ErrorResponse> handleAccountBanned(AccountBannedException ex, HttpServletRequest request){
 
-        return buildResponse(HttpStatus.FORBIDDEN, "ACCOUNT_BANNED", AccountBannedException.MESSAGE, request);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(LocalDateTime.now(), HttpStatus.FORBIDDEN.value(), "ACCOUNT_BANNED",
+            ex.getMessage(), request.getRequestURI(), null, ex.getReason() != null ? ex.getReason().name() : null));
     }
 
     @ExceptionHandler(InvalidRefreshTokenException.class)

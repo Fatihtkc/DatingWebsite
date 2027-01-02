@@ -14,7 +14,7 @@ export interface PhotoLike {
 export function checkPhotos(files: readonly PhotoLike[], maxCount: number = MAX_PHOTOS): string[] {
   const problems: string[] = [];
 
-  if (files.length > maxCount) problems.push(`You can upload up to ${maxCount} photos at once.`);
+  if (files.length > maxCount) problems.push(maxCount === MAX_PHOTOS ? `You can add up to ${maxCount} photos.` : `You can add ${Math.max(0, maxCount)} more.`);
 
   for (const file of files) {
     if (!ALLOWED_TYPES.includes(file.type)) problems.push(`${file.name} isn't a JPG or PNG image.`);

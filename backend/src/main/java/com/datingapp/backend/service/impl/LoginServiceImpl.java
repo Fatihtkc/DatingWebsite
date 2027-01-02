@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.enums.BanReason;
 import java.util.List;
 import java.time.LocalDateTime;
 import java.time.Duration;
@@ -70,7 +71,7 @@ public class LoginServiceImpl implements LoginService {
     private final RateLimitStore rateLimits;
     private final JdbcTemplate jdbc;
 
-    private record LoginUser(Long id, String username, String email, String password, Role role, boolean banned, int tokenVersion){}
+    private record LoginUser(Long id, String username, String email, String password, Role role, boolean banned, BanReason banReason, int tokenVersion){}
 
     private record Pending(String hash, CustomUserDetails account, LoginStep step, String codeHash){}
 
@@ -119,7 +120,7 @@ public class LoginServiceImpl implements LoginService {
 
         if(loginUser.banned()){
             AppMetrics.login("banned");
-            throw new AccountBannedException();
+            throw new AccountBannedException(loginUser.banReason());
         }
 
         loginAttemptService.recordAttempt(email, source, ip, true);
@@ -250,11 +251,11 @@ public class LoginServiceImpl implements LoginService {
 
         // The stored e-mail (not the typed one) goes into the tokens: token checks compare it exactly.
         return userRepository.findByEmail(email)
-                .map(user -> new LoginUser(user.getId(), user.getUsername(), user.getEmail(), user.getPassword(), Role.USER, user.isBanned(), user.getTokenVersion()))
+                .map(user -> new LoginUser(user.getId(), user.getUsername(), user.getEmail(), user.getPassword(), Role.USER, user.isBanned(), user.getBanReason(), user.getTokenVersion()))
                 .or(() -> moderatorRepository.findByEmail(email)
-                        .map(m -> new LoginUser(m.getId(), m.getEmail(), m.getEmail(), m.getPassword(), Role.MODERATOR, false, m.getTokenVersion())))
+                        .map(m -> new LoginUser(m.getId(), m.getEmail(), m.getEmail(), m.getPassword(), Role.MODERATOR, false, null, m.getTokenVersion())))
                 .or(() -> managerRepository.findByEmail(email)
-                        .map(m -> new LoginUser(m.getId(), m.getEmail(), m.getEmail(), m.getPassword(), Role.MANAGER, false, m.getTokenVersion())));
+                        .map(m -> new LoginUser(m.getId(), m.getEmail(), m.getEmail(), m.getPassword(), Role.MANAGER, false, null, m.getTokenVersion())));
     }
 
     @Override

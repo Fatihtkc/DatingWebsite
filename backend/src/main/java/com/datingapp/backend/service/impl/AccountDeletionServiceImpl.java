@@ -48,6 +48,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
     private static final List<String> OWNED_ROWS = List.of(
         "DELETE FROM user_images WHERE user_id = :id",
         "DELETE FROM photo_reviews WHERE user_id = :id", // V14: the review history goes with the account (owner's decision)
+        "DELETE FROM account_decisions WHERE user_id = :id", // V17
         "DELETE FROM user_likes WHERE liker_id = :id OR liked_id = :id",
         "DELETE FROM matches WHERE user1_id = :id OR user2_id = :id",
         "DELETE FROM user_blocks WHERE blocker_id = :id OR blocked_id = :id",
@@ -148,6 +149,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         user.setLocationPoint(new GeometryFactory(new PrecisionModel(), 4326).createPoint(new Coordinate(0, 0)));
         user.setApproved(false);
         user.setBanned(false);
+        user.setBanReason(null);
         user.setConfirmed(false);
         user.setPersonalityScore(0);
         user.incrementTokenVersion();

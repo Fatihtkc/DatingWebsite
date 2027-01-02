@@ -9,6 +9,7 @@ export interface ApiErrorInit {
   code?: string | null;
   path?: string | null;
   fieldErrors?: Record<string, string>;
+  reason?: string | null;
   cause?: unknown;
 }
 
@@ -21,6 +22,9 @@ export class ApiError extends Error {
   /** DTO property name to message, from a 400 VALIDATION_FAILED response. Empty otherwise. */
   readonly fieldErrors: Readonly<Record<string, string>>;
 
+  /** A fixed value behind the message (ACCOUNT_BANNED: the ban reason), or null. */
+  readonly reason: string | null;
+
   constructor(init: ApiErrorInit) {
     super(init.message, { cause: init.cause });
     this.name = 'ApiError';
@@ -29,6 +33,7 @@ export class ApiError extends Error {
     this.code = init.code ?? null;
     this.path = init.path ?? null;
     this.fieldErrors = init.fieldErrors ?? {};
+    this.reason = init.reason ?? null;
   }
 }
 
@@ -57,10 +62,11 @@ function readErrorBody(data: unknown) {
         message: data.message,
         path: typeof data.path === 'string' ? data.path : null,
         fieldErrors: readFieldErrors(data.fieldErrors),
+        reason: typeof data.reason === 'string' ? data.reason : null,
       };
     }
   }
-  return { code: null, message: null, path: null, fieldErrors: {} };
+  return { code: null, message: null, path: null, fieldErrors: {}, reason: null };
 }
 
 export function normalizeApiError(error: unknown): ApiError {
@@ -80,6 +86,7 @@ export function normalizeApiError(error: unknown): ApiError {
         code: body.code,
         path: body.path,
         fieldErrors: body.fieldErrors,
+        reason: body.reason,
         message: body.message ?? `Request failed with status ${status}.`,
         cause: error,
       });

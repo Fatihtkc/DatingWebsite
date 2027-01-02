@@ -15,7 +15,7 @@ describe('checkPhotos', () => {
 
   it('limits the count and the combined size', () => {
     const eleven = Array.from({ length: 11 }, (_, i) => photo(`${i}.jpg`));
-    expect(checkPhotos(eleven)).toContain('You can upload up to 10 photos at once.');
+    expect(checkPhotos(eleven)).toContain('You can add up to 10 photos.');
     const heavy = Array.from({ length: 6 }, (_, i) => photo(`${i}.jpg`, MAX_PHOTO_BYTES));
     expect(checkPhotos(heavy)).toContain('Together, these photos are larger than 25 MB.');
   });

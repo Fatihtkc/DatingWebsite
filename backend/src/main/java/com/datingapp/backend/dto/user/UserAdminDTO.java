@@ -16,13 +16,15 @@ public class UserAdminDTO {
     private String firstName;
     private String lastName;
     private String email;
-    /** Output only (staff review ages); ignored when this DTO is sent to PUT /api/admin/users/{id}. */
+    /** Output only (staff review ages). */
     private java.time.LocalDate birthDate;
     /** Output only. */
     private Integer age;
 
     private boolean approved;
     private boolean banned;
+    /** V17: why, while banned. */
+    private com.datingapp.backend.enums.BanReason banReason;
     private boolean confirmed;
 
     private int personalityScore;

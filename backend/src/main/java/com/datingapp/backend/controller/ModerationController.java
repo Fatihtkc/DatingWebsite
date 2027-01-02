@@ -1,5 +1,9 @@
 package com.datingapp.backend.controller;
 
+import jakarta.validation.Valid;
+import com.datingapp.backend.dto.PhotoRejectionDTO;
+import com.datingapp.backend.dto.user.MemberReviewDTO;
+import com.datingapp.backend.dto.user.BanRequestDTO;
 import com.datingapp.backend.dto.user.UserAdminDTO;
 import com.datingapp.backend.dto.PendingImageDTO;
 import com.datingapp.backend.dto.PhotoReviewDTO;
@@ -33,17 +37,24 @@ public class ModerationController {
     }
 
     @PutMapping("/approve-user/{userId}")
-    @PreAuthorize("hasRole('MODERATOR')")
-    public ResponseEntity<UserAdminDTO> approveUser(@PathVariable Long userId){
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<UserAdminDTO> approveUser(@PathVariable Long userId, @AuthenticationPrincipal CustomUserDetails principal){
 
-        return ResponseEntity.ok(moderationService.approveUser(userId));
+        return ResponseEntity.ok(moderationService.approveUser(userId, principal));
     }
 
     @PutMapping("/ban-user/{userId}")
-    @PreAuthorize("hasRole('MODERATOR')")
-    public ResponseEntity<UserAdminDTO> banUser(@PathVariable Long userId){
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<UserAdminDTO> banUser(@PathVariable Long userId, @RequestBody @Valid BanRequestDTO request, @AuthenticationPrincipal CustomUserDetails principal){
 
-        return ResponseEntity.ok(moderationService.banUser(userId));
+        return ResponseEntity.ok(moderationService.banUser(userId, request.reason(), principal));
+    }
+
+    @GetMapping("/users/{userId}")
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<MemberReviewDTO> getMember(@PathVariable Long userId){
+
+        return ResponseEntity.ok(moderationService.getMember(userId));
     }
 
     @GetMapping("/pending-images")
@@ -68,9 +79,9 @@ public class ModerationController {
     // V14: moderators only, recorded with the moderator and the time.
     @PutMapping("/images/{imageId}/reject")
     @PreAuthorize("hasRole('MODERATOR')")
-    public ResponseEntity<Void> rejectImage(@PathVariable Long imageId, @AuthenticationPrincipal CustomUserDetails principal){
+    public ResponseEntity<Void> rejectImage(@PathVariable Long imageId, @RequestBody @Valid PhotoRejectionDTO request, @AuthenticationPrincipal CustomUserDetails principal){
 
-        userImageService.rejectImage(imageId, principal);
+        userImageService.rejectImage(imageId, request.reason(), principal);
 
         return ResponseEntity.noContent().build();
     }

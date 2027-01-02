@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ProfileImage } from '@/components/common/ProfileImage';
 import { EmptyState, ErrorState, ListSkeleton, LoadMore } from '@/components/common/StateViews';
 import { listPhotoReviews } from '@/features/moderation/moderationApi';
+import { PHOTO_REASONS, reasonLabel } from '@/features/moderation/reasons';
 import { useStaffArea } from '@/features/staff/useStaffArea';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import type { PhotoReview, PhotoStatus } from '@/types/account';
@@ -36,7 +37,7 @@ function ReviewRow({ review }: { review: PhotoReview }) {
           {ownerId !== null ? <Link to={routes.user(ownerId)}>{owner}</Link> : owner}
         </h2>
         <p className="person__meta">
-          By {reviewerName(review)} · {formatDateTime(review.reviewedAt)} · was {STATUS[review.previousStatus].label.toLowerCase()}
+          {reasonLabel(PHOTO_REASONS, review.reason) && `${reasonLabel(PHOTO_REASONS, review.reason)} · `}By {reviewerName(review)} · {formatDateTime(review.reviewedAt)} · was {STATUS[review.previousStatus].label.toLowerCase()}
         </p>
       </div>
     </li>
@@ -59,7 +60,7 @@ export function PhotoReviewsPage() {
     <div className="container page">
       <h1 className="page__title">Photo review history</h1>
       <p className="form-note">
-        Every approval and rejection of a member photo, newest first, with who decided and when. Entries stay when a member replaces their photos and are removed
+        Every approval and rejection of a member photo, newest first, with who decided and when. Entries stay when a member deletes the photo and are removed
         with the member&rsquo;s account.
       </p>
       <p>

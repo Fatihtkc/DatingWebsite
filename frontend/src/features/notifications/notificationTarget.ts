@@ -14,5 +14,7 @@ export function notificationTarget(type: NotificationType): { to: string; label:
       return { to: APP_ROUTES.conversations, label: 'Open messages' };
     case NotificationType.NEW_LIKE:
       return { to: APP_ROUTES.discover, label: 'Go to Discover' };
+    case NotificationType.PHOTO_REJECTED:
+      return { to: APP_ROUTES.editProfile, label: 'Open my photos' };
   }
 }

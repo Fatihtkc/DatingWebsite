@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * A seed photo handed to the application's own upload service ({@code UserImageService.replaceUserImages}), so it
+ * A seed photo handed to the application's own upload service ({@code UserImageService.addUserImages}), so it
  * is validated, re-encoded and stored exactly like a member's upload. (Spring's MockMultipartFile is test-only.)
  */
 final class SeedPhotoFile implements MultipartFile {

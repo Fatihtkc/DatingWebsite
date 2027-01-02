@@ -55,6 +55,10 @@ public class PhotoReview {
     @Column(nullable = false)
     private ModerationStatus decision;
 
+    /** V17: set for a rejection. */
+    @Enumerated(EnumType.STRING)
+    private com.datingapp.backend.enums.PhotoRejectionReason reason;
+
     /** The staff account table (ids repeat across the account tables) and its id. */
     @Enumerated(EnumType.STRING)
     @Column(name = "reviewer_type", nullable = false)

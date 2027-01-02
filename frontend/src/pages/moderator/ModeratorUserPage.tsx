@@ -1,9 +1,7 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError } from '@/api/errors';
 import { getUserProfile } from '@/api/userApi';
-import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { ImageGallery } from '@/components/common/ImageGallery';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
@@ -15,7 +13,9 @@ import { approvedImages } from '@/features/media/images';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useStaffArea } from '@/features/staff/useStaffArea';
 import type { UserAdmin } from '@/types/account';
-import { displayName, fullName } from '@/utils/format';
+import { getMemberReview } from '@/features/moderation/moderationApi';
+import { ACCOUNT_DECISIONS, BAN_REASONS, reasonLabel } from '@/features/moderation/reasons';
+import { displayName, formatDateTime, fullName } from '@/utils/format';
 
 /** The list pages pass the admin DTO along in router state; anything else is ignored. */
 function readAdminState(state: unknown): UserAdmin | null {
@@ -34,12 +34,14 @@ export function ModeratorUserPage() {
   const navigate = useNavigate();
   usePageTitle('Review person');
 
-  // Approval and ban flags exist only on the admin DTO, and no endpoint returns one by id,
-  // so they are known only when this page was opened from a list (or after an action here).
-  const [admin, setAdmin] = useState<UserAdmin | null>(() => {
-    const fromList = readAdminState(location.state);
-    return fromList && fromList.id === id ? fromList : null;
+  // The lists pass their row along, so the state shows at once; the review brings the current one and the history.
+  const fromList = readAdminState(location.state);
+  const review = useQuery({
+    queryKey: ['moderation', 'member', id],
+    queryFn: ({ signal }) => getMemberReview(id ?? 0, signal),
+    enabled: id !== null,
   });
+  const admin = review.data?.member ?? (fromList?.id === id ? fromList : null);
 
   const profile = useQuery({
     queryKey: ['user', id],
@@ -82,17 +84,41 @@ export function ModeratorUserPage() {
           <p className="profile__location">@{person.username}{admin?.email ? ` \u00b7 ${admin.email}` : ''}</p>
 
           {admin ? (
-            <p className="badges">
-              <span className={admin.approved ? 'badge badge--ok' : 'badge badge--wait'}>{admin.approved ? 'Approved' : 'Awaiting approval'}</span>
-              {admin.banned && <span className="badge badge--bad">Banned</span>}
-            </p>
+            <>
+              <p className="badges">
+                <span className={admin.approved ? 'badge badge--ok' : 'badge badge--wait'}>{admin.approved ? 'Approved' : 'Awaiting approval'}</span>
+                {admin.banned && <span className="badge badge--bad">Banned</span>}
+              </p>
+              <div className="profile__actions">
+                <ModerationActions user={admin} name={label} />
+                {!isModerator && <ResetTwoFactorButton accountType={Role.USER} id={person.id} name={label} />}
+              </div>
+            </>
+          ) : review.isError ? (
+            <ErrorState error={review.error} onRetry={() => void review.refetch()} fallback="We couldn't load the account status." />
           ) : (
-            <Alert tone="info">Current approval and ban status isn&rsquo;t available here. Open this person from a list to see it. Both actions are offered.</Alert>
+            <LoadingState label="Loading the account status" />
           )}
-          <div className="profile__actions">
-            <ModerationActions user={admin ?? { id: person.id, approved: false, banned: false }} name={label} onUpdated={setAdmin} />
-            {!isModerator && <ResetTwoFactorButton accountType={Role.USER} id={person.id} name={label} />}
-          </div>
+
+          {review.data && review.data.decisions.length > 0 && (
+            <section className="profile__section" aria-labelledby="decisions-heading">
+              <h2 id="decisions-heading" className="profile__heading">
+                Decisions about this account
+              </h2>
+              <ul className="decisions">
+                {review.data.decisions.map((entry) => (
+                  <li key={entry.id}>
+                    <strong>{ACCOUNT_DECISIONS[entry.decision]}</strong>
+                    {entry.reason && `: ${reasonLabel(BAN_REASONS, entry.reason)}`}
+                    <span className="person__meta">
+                      {' '}
+                      {entry.reviewer.name ?? `${entry.reviewer.type === 'MANAGER' ? 'Manager' : 'Moderator'} #${entry.reviewer.id}`} · {formatDateTime(entry.decidedAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <ProfileDetails profile={person} />
         </div>

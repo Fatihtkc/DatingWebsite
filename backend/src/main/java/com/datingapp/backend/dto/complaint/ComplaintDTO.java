@@ -25,6 +25,8 @@ public class ComplaintDTO {
     /** MODERATOR (or MANAGER) and the id in that table; null while open. */
     private com.datingapp.backend.enums.Role resolvedByType;
     private Long resolvedById;
+    /** V17: the outcome. Complaints resolved before V17 have none, only perhaps a note. */
+    private com.datingapp.backend.enums.ComplaintResolution resolution;
     private String resolutionNote;
     /** V14: PROFILE (the report form) or CHAT_PHOTO (a reported chat photo; {@code images} holds its copy). */
     private com.datingapp.backend.enums.ComplaintCategory category;

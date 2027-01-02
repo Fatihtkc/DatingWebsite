@@ -308,28 +308,6 @@ public class ManagerServiceImpl implements ManagerService {
         return users.map(user -> userMapper.toAdminDTO(user, imagesByUserId.getOrDefault(user.getId(), List.of())));
     }
 
-    @Override
-    @Transactional
-    public UserAdminDTO updateUserInfo(Long userId, UserAdminDTO dto){
-
-        User existingUser = userRepo.findById(userId).filter(found -> !found.isDeleted()).orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        boolean newlyBanned = dto.isBanned() && !existingUser.isBanned();
-        existingUser.setApproved(dto.isApproved());
-        existingUser.setBanned(dto.isBanned());
-
-        // Same as ModerationService.banUser: a ban ends every session at once.
-        if (newlyBanned){
-            existingUser.incrementTokenVersion();
-            refreshTokenService.revokeAllForAccount(Role.USER, existingUser.getId());
-        }
-        existingUser.setConfirmed(dto.isConfirmed());
-        existingUser.setPersonalityScore(dto.getPersonalityScore());
-
-        User saved = userRepo.save(existingUser);
-        return userMapper.toAdminDTO(saved);
-
-    }
-
     /** Queues an old staff photo for deletion (outbox, Phase 7); unrecognised or empty URLs are left alone. */
     private void scheduleReplacedPhoto(String imageUrl){
         if (com.datingapp.backend.media.MediaUrls.toRelative(imageUrl).isPresent()){

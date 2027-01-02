@@ -11,4 +11,6 @@ public class ImageDTO {
     private Long id;
     private String imageUrl;
     private ModerationStatus moderationStatus;
+    /** V17: set on a rejected photo (its owner and staff see those). */
+    private com.datingapp.backend.enums.PhotoRejectionReason rejectionReason;
 }

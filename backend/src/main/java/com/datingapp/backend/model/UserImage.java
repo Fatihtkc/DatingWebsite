@@ -46,6 +46,15 @@ public class UserImage {
     @Column(name = "reviewed_by_id")
     private Long reviewedById;
 
+    /** V17: why it was rejected; null for any other status and for rejections from before reasons existed. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rejection_reason")
+    private com.datingapp.backend.enums.PhotoRejectionReason rejectionReason;
+
+    /** V17: the owner's order; the lowest is the main photo. */
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     @JsonIgnore

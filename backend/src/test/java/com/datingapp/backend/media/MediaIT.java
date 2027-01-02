@@ -107,7 +107,7 @@ class MediaIT {
         Long imageId = jdbc.queryForObject("SELECT id FROM user_images WHERE image_url = ?", Long.class, url);
         mockMvc.perform(get(url)).andExpect(status().isOk());
 
-        userImageService.rejectImage(imageId, new CustomUserDetails(moderator, "mediait-mod-" + suffix + "@example.test", "x", Role.MODERATOR, false, 0));
+        userImageService.rejectImage(imageId, com.datingapp.backend.enums.PhotoRejectionReason.NUDITY, new CustomUserDetails(moderator, "mediait-mod-" + suffix + "@example.test", "x", Role.MODERATOR, false, 0));
 
         mockMvc.perform(get(url)).andExpect(status().isNotFound());
         assertThat(Files.exists(fileOf(url))).as("deleted after commit").isFalse();

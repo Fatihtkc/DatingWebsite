@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { http } from '@/api/axiosInstance';
-import { buildStaffPayload, fireStaff, getStaff, hireStaff, listStaff, updateStaff, updateUserAccountFlags } from './staffApi';
+import { buildStaffPayload, fireStaff, getStaff, hireStaff, listStaff, updateStaff } from './staffApi';
 
 const VALUES = {
   firstName: ' Ada ',
@@ -84,13 +84,5 @@ describe('staff account API (ManagerController)', () => {
     await fireStaff('manager', 7);
 
     expect(del).toHaveBeenCalledWith('/api/admin/managers/7', { signal: undefined });
-  });
-
-  it('sends all four account flags to PUT /api/admin/users/{id}', async () => {
-    const put = vi.spyOn(http, 'put').mockResolvedValue({ data: { id: 12 } });
-
-    await updateUserAccountFlags(12, { approved: true, banned: false, confirmed: true, personalityScore: 3 });
-
-    expect(put).toHaveBeenCalledWith('/api/admin/users/12', { approved: true, banned: false, confirmed: true, personalityScore: 3 }, { signal: undefined });
   });
 });

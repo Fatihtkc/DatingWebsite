@@ -1,6 +1,6 @@
 import { http } from '@/api/axiosInstance';
 import type { Page, PageParams } from '@/types/api';
-import type { StaffAccountRequest, StaffProfile, UserAccountFlags, UserAdmin, UserStats } from '@/types/account';
+import type { StaffAccountRequest, StaffProfile, UserStats } from '@/types/account';
 import type { UserProfile } from '@/types/user';
 
 const UPLOAD_TIMEOUT_MS = 120_000;
@@ -95,16 +95,6 @@ export async function updateStaff(kind: StaffKind, id: number, values: StaffAcco
  */
 export async function fireStaff(kind: StaffKind, id: number, signal?: AbortSignal): Promise<void> {
   await http.delete(`/api/admin/${kind}s/${id}`, { signal });
-}
-
-/**
- * PUT /api/admin/users/{id} (MODERATOR, MANAGER) with a UserAdminDTO → the updated UserAdminDTO. Only approved,
- * banned, confirmed and personalityScore are written, ALL FOUR every time, so send the member's current values
- * for the ones not being changed. Banning ends every session of the member. A deleted member is 404.
- */
-export async function updateUserAccountFlags(id: number, flags: UserAccountFlags, signal?: AbortSignal): Promise<UserAdmin> {
-  const { data } = await http.put<UserAdmin>(`/api/admin/users/${id}`, flags, { signal });
-  return data;
 }
 
 /** GET /api/users/allprofiles (MODERATOR, MANAGER): every member except deleted ones, full profiles, paged. */

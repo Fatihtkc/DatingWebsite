@@ -1,5 +1,8 @@
 package com.datingapp.backend.seed;
 
+import com.datingapp.backend.enums.PhotoRejectionReason;
+import com.datingapp.backend.enums.ComplaintResolution;
+import com.datingapp.backend.enums.BanReason;
 import com.datingapp.backend.dto.ImageDTO;
 import com.datingapp.backend.dto.complaint.ComplaintCreateDTO;
 import com.datingapp.backend.dto.complaint.ComplaintDTO;
@@ -136,7 +139,7 @@ public class SyntheticDataSeeder {
         log.info("Seed: account decisions");
         for (Person person : people){
             if (person.status() != Status.PENDING && !isApproved(ids.get(person.index()))){
-                moderationService.approveUser(ids.get(person.index()));
+                moderationService.approveUser(ids.get(person.index()), moderator);
             }
         }
 
@@ -203,14 +206,14 @@ public class SyntheticDataSeeder {
             dto.setReason(reason);
             ComplaintDTO complaint = complaintService.createComplaint(byId, dto, List.of());
             if (resolve){
-                complaintService.resolveComplaint(complaint.getId(), moderator, "Reviewed during the synthetic seed.");
+                complaintService.resolveComplaint(complaint.getId(), moderator, ComplaintResolution.values()[i % ComplaintResolution.values().length]);
             }
         }
 
         log.info("Seed: bans");
         for (Person person : people){
             if (person.status() == Status.BANNED && !isBanned(ids.get(person.index()))){
-                moderationService.banUser(ids.get(person.index()));
+                moderationService.banUser(ids.get(person.index()), BanReason.values()[person.index() % BanReason.values().length], moderator);
             }
         }
         return credentials;
@@ -345,7 +348,7 @@ public class SyntheticDataSeeder {
                 throw new IllegalStateException("A seed photo could not be read", e);
             }
         }
-        for (ImageDTO image : userImageService.replaceUserImages(userId, files).getAccepted()){
+        for (ImageDTO image : userImageService.addUserImages(userId, files).getAccepted()){
             if (image.getModerationStatus() != ModerationStatus.PENDING){
                 continue;
             }
@@ -355,7 +358,7 @@ public class SyntheticDataSeeder {
             } else if (roll < 97){
                 // left for a moderator: the Photos queue has work in it
             } else {
-                userImageService.rejectImage(image.getId(), moderator);
+                userImageService.rejectImage(image.getId(), PhotoRejectionReason.values()[roll % PhotoRejectionReason.values().length], moderator);
             }
         }
     }

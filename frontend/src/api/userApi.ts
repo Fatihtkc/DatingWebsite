@@ -20,7 +20,8 @@ export interface UploadedImages {
 }
 
 /**
- * POST /api/users/me/images. REPLACES every image the user already has with this batch.
+ * POST /api/users/me/images. Adds the photos after the existing ones (V17; it used to replace them). At most ten in
+ * all, rejected ones not counted: 409 PHOTO_LIMIT_REACHED otherwise.
  * Limits enforced by the backend: JPG/PNG only, 5 MB each, 10 files, 25 MB total.
  */
 export async function uploadMyImages(files: readonly File[], signal?: AbortSignal): Promise<UploadedImages> {
@@ -53,6 +54,17 @@ export async function getUserProfile(id: number, signal?: AbortSignal): Promise<
  */
 export async function getMyImages(signal?: AbortSignal): Promise<OwnImage[]> {
   const { data } = await http.get<OwnImage[]>('/api/users/me/images', { signal });
+  return data;
+}
+
+/** DELETE /api/users/me/images/{id} (V17), 204. */
+export async function deleteMyImage(id: number, signal?: AbortSignal): Promise<void> {
+  await http.delete(`/api/users/me/images/${id}`, { signal });
+}
+
+/** PUT /api/users/me/images/order (V17): every own photo once, the main one first. 409 when the list is out of date. */
+export async function orderMyImages(imageIds: readonly number[], signal?: AbortSignal): Promise<OwnImage[]> {
+  const { data } = await http.put<OwnImage[]>('/api/users/me/images/order', { imageIds }, { signal });
   return data;
 }
 

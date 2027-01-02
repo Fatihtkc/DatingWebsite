@@ -4,11 +4,25 @@
 export const Role = { USER: 'USER', MODERATOR: 'MODERATOR', MANAGER: 'MANAGER' } as const;
 export type Role = (typeof Role)[keyof typeof Role];
 
-export const NotificationType = { NEW_MATCH: 'NEW_MATCH', NEW_MESSAGE: 'NEW_MESSAGE', NEW_LIKE: 'NEW_LIKE' } as const;
+export const NotificationType = { NEW_MATCH: 'NEW_MATCH', NEW_MESSAGE: 'NEW_MESSAGE', NEW_LIKE: 'NEW_LIKE', PHOTO_REJECTED: 'PHOTO_REJECTED' } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
 export const ModerationStatus = { PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED' } as const;
 export type ModerationStatus = (typeof ModerationStatus)[keyof typeof ModerationStatus];
+
+/** Fixed reasons for moderation decisions (V17). */
+export type PhotoRejectionReason =
+  | 'NO_CLEAR_FACE'
+  | 'SOMEONE_ELSE'
+  | 'NUDITY'
+  | 'VIOLENCE'
+  | 'MINOR_IN_PHOTO'
+  | 'CONTACT_DETAILS'
+  | 'LOW_QUALITY'
+  | 'OTHER';
+export type BanReason = 'FAKE_PROFILE' | 'HARASSMENT' | 'INAPPROPRIATE_CONTENT' | 'SCAM' | 'SPAM' | 'UNDERAGE' | 'OTHER';
+export type ComplaintResolution = 'ACTION_TAKEN' | 'NO_VIOLATION' | 'NOT_ENOUGH_EVIDENCE' | 'DUPLICATE';
+export type AccountDecisionType = 'APPROVED' | 'BANNED' | 'BAN_LIFTED';
 
 /** Token.TokenType. Only PASSWORD_RESET is referenced by the supplied code. */
 export const TokenType = { PASSWORD_RESET: 'PASSWORD_RESET' } as const;

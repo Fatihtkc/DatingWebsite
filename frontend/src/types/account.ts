@@ -1,4 +1,4 @@
-import type { NotificationType } from './enums';
+import type { AccountDecisionType, BanReason, ComplaintResolution, NotificationType, PhotoRejectionReason } from './enums';
 import type { ImageDto } from './social';
 
 /**
@@ -26,6 +26,8 @@ export interface UserAdmin {
   email: string | null;
   approved: boolean;
   banned: boolean;
+  /** V17: why, while banned. */
+  banReason?: BanReason | null;
   confirmed: boolean;
   personalityScore: number;
   images: ImageDto[] | null;
@@ -55,6 +57,8 @@ export interface Complaint {
   resolvedAt: string | null;
   resolvedByType: 'MODERATOR' | 'MANAGER' | null;
   resolvedById: number | null;
+  /** V17: the outcome. Complaints resolved earlier have none, only perhaps a note. */
+  resolution?: ComplaintResolution | null;
   resolutionNote: string | null;
   /** V14. Older servers did not send it: treat a missing value as PROFILE. */
   category?: ComplaintCategory | null;
@@ -98,6 +102,8 @@ export interface PhotoReview {
   user: { id?: number | null; username?: string | null; firstName?: string | null } | null;
   previousStatus: PhotoStatus;
   decision: PhotoStatus;
+  /** V17: set for a rejection. */
+  reason: PhotoRejectionReason | null;
   reviewer: { type: 'MODERATOR' | 'MANAGER'; id: number; name: string | null };
   reviewedAt: string;
 }
@@ -117,12 +123,16 @@ export interface UserStats {
   relationshipTypes: ReadonlyArray<{ relationshipType: string | null; count: number | null }> | null;
 }
 
-/** The four account flags PUT /api/admin/users/{id} overwrites (UserAdminDTO; the other fields are ignored). */
-export interface UserAccountFlags {
-  approved: boolean;
-  banned: boolean;
-  confirmed: boolean;
-  personalityScore: number;
+/** GET /api/moderation/users/{id} (V17): a member as staff see them, with the last decisions about the account, newest first. */
+export interface MemberReview {
+  member: UserAdmin;
+  decisions: ReadonlyArray<{
+    id: number;
+    decision: AccountDecisionType;
+    reason: BanReason | null;
+    reviewer: { type: 'MODERATOR' | 'MANAGER'; id: number; name: string | null };
+    decidedAt: string;
+  }>;
 }
 
 /** What a manager sends to hire (ModeratorCreateDTO / ManagerCreateDTO) or update (…UpdateDTO) a staff account. */
