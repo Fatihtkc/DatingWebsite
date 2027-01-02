@@ -23,7 +23,7 @@ export function BlockedUsersPage() {
     mutationFn: (userId: number) => unblockUser(userId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['blocks'] });
-      void queryClient.invalidateQueries({ queryKey: ['nearby'] });
+      void queryClient.invalidateQueries({ queryKey: ['discover'] });
     },
   });
   const items = blocked.data?.pages.flatMap((page) => page.content) ?? [];

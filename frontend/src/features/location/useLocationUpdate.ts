@@ -30,7 +30,7 @@ export function useLocationUpdate({ auto }: { auto: boolean }): LocationUpdateCo
     mutationFn: (position: Coordinates) => updateMyLocation(position),
     onSuccess: () => {
       markSyncedThisSession();
-      void queryClient.invalidateQueries({ queryKey: ['nearby'] });
+      void queryClient.invalidateQueries({ queryKey: ['discover'] });
     },
   });
   const { mutate } = save;

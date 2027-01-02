@@ -50,6 +50,9 @@ public class ModerationServiceImpl implements ModerationService {
         User user = lock(userId);
         if (user.isBanned() || !user.isApproved()){
             record(user, user.isBanned() ? AccountDecisionType.BAN_LIFTED : AccountDecisionType.APPROVED, null, staff);
+            if (!user.isApproved()){
+                user.setApprovedAt(LocalDateTime.now(clock));
+            }
             user.setApproved(true);
             user.setBanned(false);
             user.setBanReason(null);

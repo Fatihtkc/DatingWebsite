@@ -5,7 +5,7 @@ import com.datingapp.backend.enums.Gender;
 import com.datingapp.backend.enums.RelationshipType;
 import com.datingapp.backend.exception.FieldValidationException;
 import com.datingapp.backend.records.NearbyFilter;
-import com.datingapp.backend.service.UserService;
+import com.datingapp.backend.service.DiscoverService;
 import com.datingapp.backend.support.MySqlIntegrationTest;
 
 import java.sql.Date;
@@ -19,8 +19,6 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -31,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * F10 against MySQL: Discover leaves out people the caller already liked, filters by age (completed years, from
- * the application clock), gender and relationship type in the query (so page counts stay right), and returns the
+ * the application clock), gender and relationship type in the query, and returns the
  * approved photos and profile fields of each card. The Phase 3 rules (whole km, exclusions) are in NearbyQueryIT.
  * Everyone stands on the same spot. Rolled back after each test.
  */
@@ -42,7 +40,7 @@ class DiscoverFiltersIT {
     private static final double LAT = 38.0;
     private static final double LON = 27.0;
 
-    @Autowired private UserService userService;
+    @Autowired private DiscoverService discoverService;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private Clock clock;
 
@@ -82,7 +80,7 @@ class DiscoverFiltersIT {
     }
 
     @Test
-    void genderAndRelationshipTypeFilterInTheQuerySoTheCountIsRight(){
+    void genderAndRelationshipTypeFilterInTheQuery(){
         long woman = insertUser("woman", today.minusYears(28), Gender.FEMALE, RelationshipType.SERIOUS_RELATIONSHIP);
         long otherWoman = insertUser("woman2", today.minusYears(28), Gender.FEMALE, RelationshipType.FRIENDSHIP);
         long man = insertUser("man", today.minusYears(28), Gender.MALE, RelationshipType.SERIOUS_RELATIONSHIP);
@@ -90,10 +88,7 @@ class DiscoverFiltersIT {
         NearbyFilter women = new NearbyFilter(null, null, Gender.FEMALE, null);
         assertThat(ids(women)).contains(woman, otherWoman).doesNotContain(man);
         assertThat(ids(new NearbyFilter(null, null, Gender.FEMALE, RelationshipType.SERIOUS_RELATIONSHIP))).contains(woman).doesNotContain(otherWoman, man);
-
-        // Page totals come from the filtered count query, not from the unfiltered one.
-        Page<NearbyUserDTO> onePerPage = userService.getNearbyUsers(me, 5, women, PageRequest.of(0, 1));
-        assertThat(onePerPage.getTotalElements()).isEqualTo(countOurs(women));
+        assertThat(discoverService.recommend(me, 5, women, 1)).hasSize(1);
     }
 
     @Test
@@ -103,7 +98,7 @@ class DiscoverFiltersIT {
         jdbc.update("INSERT INTO user_images (user_id, image_url, moderation_status) VALUES (?, '/uploads/11111111-1111-4111-8111-111111111111.jpg', 'APPROVED'),"
             + " (?, '/uploads/22222222-2222-4222-8222-222222222222.jpg', 'PENDING')", withPhotos, withPhotos);
 
-        NearbyUserDTO card = userService.getNearbyUsers(me, 5, NearbyFilter.NONE, PageRequest.of(0, 50)).getContent().stream()
+        NearbyUserDTO card = discoverService.recommend(me, 5, NearbyFilter.NONE, 50).stream()
             .filter(dto -> dto.getId() == withPhotos).findFirst().orElseThrow();
 
         assertThat(card.getImages()).extracting("imageUrl").containsExactly("/uploads/11111111-1111-4111-8111-111111111111.jpg");
@@ -117,9 +112,9 @@ class DiscoverFiltersIT {
 
     @Test
     void anImpossibleAgeRangeIsRefused(){
-        assertThatThrownBy(() -> userService.getNearbyUsers(me, 5, new NearbyFilter(40, 30, null, null), PageRequest.of(0, 20)))
+        assertThatThrownBy(() -> discoverService.recommend(me, 5, new NearbyFilter(40, 30, null, null), 20))
             .isInstanceOf(FieldValidationException.class);
-        assertThatThrownBy(() -> userService.getNearbyUsers(me, 5, new NearbyFilter(17, null, null, null), PageRequest.of(0, 20)))
+        assertThatThrownBy(() -> discoverService.recommend(me, 5, new NearbyFilter(17, null, null, null), 20))
             .isInstanceOf(FieldValidationException.class);
     }
 
@@ -127,15 +122,8 @@ class DiscoverFiltersIT {
 
     private List<Long> ids(NearbyFilter filter){
         Set<Long> ours = ours();
-        return userService.getNearbyUsers(me, 5, filter, PageRequest.of(0, 50)).getContent().stream()
+        return discoverService.recommend(me, 5, filter, 50).stream()
             .map(NearbyUserDTO::getId).filter(ours::contains).toList();
-    }
-
-    private long countOurs(NearbyFilter filter){
-        Page<NearbyUserDTO> all = userService.getNearbyUsers(me, 5, filter, PageRequest.of(0, 50));
-        assertThat(all.getContent().stream().map(NearbyUserDTO::getId).allMatch(ours()::contains))
-            .as("no other test's people on this spot").isTrue();
-        return all.getTotalElements();
     }
 
     private Set<Long> ours(){
@@ -146,8 +134,8 @@ class DiscoverFiltersIT {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO users (birth_date, username, email, password, gender, relationship_type, approved, banned, confirmed, personality_score, role, location_point) "
-                    + "VALUES (?, ?, ?, 'not-a-real-hash', ?, ?, b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(?, ?), 4326))",
+                "INSERT INTO users (birth_date, username, email, password, gender, relationship_type, approved, banned, role, location_point) "
+                    + "VALUES (?, ?, ?, 'not-a-real-hash', ?, ?, b'1', b'0', 'USER', ST_SRID(POINT(?, ?), 4326))",
                 Statement.RETURN_GENERATED_KEYS);
             ps.setDate(1, Date.valueOf(birthDate));
             ps.setString(2, "df_" + name);

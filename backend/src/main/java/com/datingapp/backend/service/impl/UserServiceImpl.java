@@ -27,14 +27,12 @@ import org.locationtech.jts.geom.PrecisionModel;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Point;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.datingapp.backend.dto.JwtResponseDTO;
-import com.datingapp.backend.dto.user.NearbyUserDTO;
 import com.datingapp.backend.dto.user.UserCreateDTO;
 import com.datingapp.backend.dto.user.UserProfileDTO;
 import com.datingapp.backend.dto.user.UserUpdateDTO;
@@ -45,8 +43,6 @@ import com.datingapp.backend.mapper.UserMapper;
 import com.datingapp.backend.service.FileStorageService;
 import com.datingapp.backend.service.RefreshTokenService;
 import com.datingapp.backend.service.UserImageService;
-import com.datingapp.backend.records.BoundingBox;
-import com.datingapp.backend.records.NearbyFilter;
 import com.datingapp.backend.service.FileDeletionService;
 
 import java.math.BigDecimal;
@@ -59,8 +55,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    static final int MIN_NEARBY_DISTANCE_KM = 1;
-    static final int MAX_NEARBY_DISTANCE_KM = 100;
     static final int COORDINATE_DECIMALS = 3;
 
     private final UserRepository userRepository;
@@ -200,8 +194,6 @@ public class UserServiceImpl implements UserService {
         existingUser.setLocation(dto.getLocation());
 
         existingUser.setRelationshipType(dto.getRelationshipType());
-        existingUser.setAgePreference(dto.getAgePreference());
-        existingUser.setDistancePreference(dto.getDistancePreference());
 
         existingUser.setSmoke(dto.getSmoke());
         existingUser.setAlcohol(dto.getAlcohol());
@@ -216,68 +208,6 @@ public class UserServiceImpl implements UserService {
         User updatedUser = userRepository.save(existingUser);
 
         return userMapper.toDTO(updatedUser);
-    }
-
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<NearbyUserDTO> getNearbyUsers(Long requesterId, int distanceKm, NearbyFilter filter, Pageable pageable){
-
-        if(distanceKm < MIN_NEARBY_DISTANCE_KM || distanceKm > MAX_NEARBY_DISTANCE_KM){
-            throw new IllegalArgumentException("Invalid distance.");
-        }
-
-        NearbyFilter applied = filter != null ? filter : NearbyFilter.NONE;
-        checkAge(applied.minAge(), "minAge");
-        checkAge(applied.maxAge(), "maxAge");
-        if(applied.minAge() != null && applied.maxAge() != null && applied.minAge() > applied.maxAge()){
-            throw new FieldValidationException("minAge", "The minimum age cannot be above the maximum age.");
-        }
-
-        // The centre is always the caller's own stored location, never a client-supplied point, so nobody
-        // can measure distances from arbitrary places (triangulation).
-        Point centre = getUserEntityById(requesterId).getLocationPoint();
-        double latitude = centre.getY();
-        double longitude = centre.getX();
-
-        BoundingBox bounds = calculateBoundingBox(latitude, longitude, distanceKm);
-
-        // Only page and size are honoured: a client-chosen sort could order results by the exact distance.
-        Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
-
-        // Completed years: age A means born in (today - (A + 1) years, today - A years]. Without a bound, a
-        // sentinel date that every stored birth date passes (they are 18 to 120 years ago, V4).
-        LocalDate bornOnOrBefore = applied.minAge() != null ? LocalDate.now(clock).minusYears(applied.minAge()) : NO_UPPER_BIRTH_DATE;
-        LocalDate bornAfter = applied.maxAge() != null ? LocalDate.now(clock).minusYears(applied.maxAge() + 1L) : NO_LOWER_BIRTH_DATE;
-
-        Page<com.datingapp.backend.projection.NearbyUserProjection> page = userRepository.findUsersWithinDistance(
-            requesterId, latitude, longitude, distanceKm, bounds.minLatitude(), bounds.maxLatitude(), bounds.minLongitude()
-            ,bounds.maxLongitude(), bounds.crossesAntimeridian(), bounds.allLongitudes(),
-            applied.gender() != null ? applied.gender().name() : "",
-            applied.relationshipType() != null ? applied.relationshipType().name() : "",
-            bornOnOrBefore, bornAfter, unsorted
-        );
-
-        if(page.isEmpty()){
-            return page.map(userMapper::toNearbyDTO);
-        }
-
-        // F10: the cards show photos; one batch query for the page (no N+1).
-        Map<Long, List<UserImage>> images = userImageService.loadApprovedImagesByUserIds(
-            page.getContent().stream().map(com.datingapp.backend.projection.NearbyUserProjection::getId).toList());
-
-        return page.map(projection -> userMapper.toNearbyDTO(projection, images.getOrDefault(projection.getId(), List.of())));
-    }
-
-    /** No upper bound on the birth date (no minimum age). */
-    static final LocalDate NO_UPPER_BIRTH_DATE = LocalDate.of(9999, 12, 31);
-    /** No lower bound on the birth date (no maximum age). */
-    static final LocalDate NO_LOWER_BIRTH_DATE = LocalDate.of(1, 1, 1);
-
-    private static void checkAge(Integer age, String field){
-        if(age != null && (age < NearbyFilter.MIN_AGE || age > NearbyFilter.MAX_AGE)){
-            throw new FieldValidationException(field, "Ages from " + NearbyFilter.MIN_AGE + " to " + NearbyFilter.MAX_AGE + " only.");
-        }
     }
 
 
@@ -352,49 +282,4 @@ public class UserServiceImpl implements UserService {
     static double roundCoordinate(double value){
         return BigDecimal.valueOf(value).setScale(COORDINATE_DECIMALS, RoundingMode.HALF_UP).doubleValue();
     }
-
-    private BoundingBox calculateBoundingBox(double latitude, double longitude, double distanceKm){
-
-        if (!Double.isFinite(latitude) || !Double.isFinite(longitude) || !Double.isFinite(distanceKm)
-                || latitude < -90 || latitude > 90|| longitude < -180 || longitude > 180 || distanceKm < 0){
-            throw new IllegalArgumentException("Invalid coordinates or distance.");
-        }
-
-        double latDelta = distanceKm / 110.574;
-
-        double minLat = Math.max(-90.0, latitude - latDelta);
-        double maxLat = Math.min(90.0, latitude + latDelta);
-
-        boolean reachesPole = minLat <= -90.0 || maxLat >= 90.0;
-
-        if(reachesPole){
-            return new BoundingBox(minLat, maxLat, -180.0, 180.0, false, true);
-        }
-
-        double maxLatitudeRadians = Math.toRadians(Math.max(Math.abs(minLat), Math.abs(maxLat)));
-
-        double cos = Math.cos(maxLatitudeRadians);
-
-        if(cos <= 0){
-            return new BoundingBox(minLat, maxLat, -180.0, 180.0, false, true);
-        }
-
-        double lonDelta = distanceKm / (111.320 * cos);
-
-        if(lonDelta >= 180.0){
-            return new BoundingBox(minLat, maxLat, -180.0, 180.0, false, true);
-        }
-
-        double rawMinLon = longitude - lonDelta;
-        double rawMaxLon = longitude + lonDelta;
-
-        boolean crosses = rawMinLon < -180.0 || rawMaxLon > 180.0;
-
-        double minLon = rawMinLon < -180.0 ? rawMinLon + 360.0 : rawMinLon;
-
-        double maxLon = rawMaxLon > 180.0 ? rawMaxLon - 360.0 : rawMaxLon;
-
-        return new BoundingBox(minLat, maxLat, minLon, maxLon, crosses, false);
-    }
-
 }

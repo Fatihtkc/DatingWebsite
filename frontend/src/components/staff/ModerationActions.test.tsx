@@ -6,7 +6,7 @@ import { renderWithProviders } from '@/test/renderWithProviders';
 import { Role } from '@/types/enums';
 import { ModerationActions } from './ModerationActions';
 
-const MEMBER = { id: 12, approved: false, banned: false, confirmed: true, personalityScore: 4 };
+const MEMBER = { id: 12, approved: false, banned: false };
 const ADMIN_DTO = { ...MEMBER, username: 'm', firstName: 'M', lastName: 'X', email: 'm@example.test', images: [] };
 
 describe('ModerationActions', () => {

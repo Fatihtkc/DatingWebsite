@@ -8,7 +8,7 @@ export function useBlockUser() {
     mutationFn: (userId: number) => blockUser(userId),
     onSuccess: (_data, userId) => {
       queryClient.removeQueries({ queryKey: ['user', userId] });
-      for (const key of ['matches', 'likes', 'nearby', 'blocks', 'conversation', 'messages']) {
+      for (const key of ['matches', 'likes', 'discover', 'blocks', 'conversation', 'messages']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },

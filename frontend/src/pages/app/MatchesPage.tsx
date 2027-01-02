@@ -24,7 +24,7 @@ export function MatchesPage() {
     onSuccess: () => {
       setTarget(null);
       // Phase 9: an unmatch also removes both likes; the conversation stays read-only.
-      for (const key of ['matches', 'likes', 'nearby']) void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of ['matches', 'likes', 'discover']) void queryClient.invalidateQueries({ queryKey: [key] });
     },
   });
 

@@ -21,8 +21,6 @@ export interface UserCreateRequest {
   weekendPlans?: string | undefined; // <=500
   bodyType?: BodyType | undefined;
   relationshipType?: RelationshipType | undefined;
-  agePreference?: string | undefined; // free text, <=500
-  distancePreference?: string | undefined; // free text, <=500
   smoke?: Smoking | undefined;
   alcohol?: Alcohol | undefined;
   diet?: Diet | undefined;
@@ -78,8 +76,6 @@ export interface UserUpdateRequest {
   bodyType?: BodyType | undefined;
   location?: string | undefined;
   relationshipType?: RelationshipType | undefined;
-  agePreference?: string | undefined;
-  distancePreference?: string | undefined;
   smoke?: Smoking | undefined;
   alcohol?: Alcohol | undefined;
   diet?: Diet | undefined;

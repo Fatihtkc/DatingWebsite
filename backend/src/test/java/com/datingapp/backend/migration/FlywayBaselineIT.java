@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FlywayBaselineIT {
 
     /** The newest migration version; update it with every new migration. */
-    static final String LATEST = "17";
+    static final String LATEST = "18";
 
     @Container
     private static final MySQLContainer MYSQL = MySqlTestcontainersConfig.inMemory(new MySQLContainer(MySqlTestcontainersConfig.MYSQL_IMAGE))
@@ -85,7 +85,7 @@ class FlywayBaselineIT {
                 assertThat(migration.getVersion().getVersion()).isEqualTo(LATEST);
                 assertThat(migration.getState()).isEqualTo(MigrationState.SUCCESS);
             });
-        assertThat(countTables(url, "legacy_schema")).as("only flyway_schema_history, account_emails (V5), file_deletions (V6), push_devices (V12), push_device_challenges (V13), photo_reviews (V14) the four login tables of V16 and account_decisions (V17) are added; no existing table is dropped").isEqualTo(tablesBefore + 11);
+        assertThat(countTables(url, "legacy_schema")).as("only flyway_schema_history, account_emails (V5), file_deletions (V6), push_devices (V12), push_device_challenges (V13), photo_reviews (V14) the four login tables of V16, account_decisions (V17) and user_passes (V18) are added; no existing table is dropped").isEqualTo(tablesBefore + 12);
         assertThat(singleString(url, "SELECT username FROM users WHERE id = 42")).isEqualTo("existing_member");
     }
 
@@ -98,7 +98,7 @@ class FlywayBaselineIT {
         assertThat(result.migrationsExecuted).isEqualTo(Integer.parseInt(LATEST));
         assertThat(flyway(url).info().current().getVersion().getVersion()).isEqualTo(LATEST);
         assertThat(flyway(url).info().current().getType().isBaseline()).isFalse();
-        assertThat(countTables(url, "fresh_schema")).as("28 tables of the application + flyway_schema_history").isEqualTo(29);
+        assertThat(countTables(url, "fresh_schema")).as("29 tables of the application + flyway_schema_history").isEqualTo(30);
     }
 
     /**
@@ -188,8 +188,8 @@ class FlywayBaselineIT {
         assertThat(singleString(url, "SELECT GROUP_CONCAT(CONCAT(table_name, '.', column_name, '=', character_maximum_length)"
                 + " ORDER BY table_name, column_name) FROM information_schema.columns WHERE table_schema = 'drifted_schema'"
                 + " AND ((table_name = 'complaints' AND column_name = 'reason') OR (table_name = 'users' AND column_name IN"
-                + " ('hobbies', 'location', 'weekend_plans', 'age_preference', 'distance_preference')))"))
-            .isEqualTo("complaints.reason=1000,users.age_preference=500,users.distance_preference=500,"
+                + " ('hobbies', 'location', 'weekend_plans')))"))
+            .isEqualTo("complaints.reason=1000,"
                 + "users.hobbies=1000,users.location=500,users.weekend_plans=500");
 
         // V5: normalised addresses and subjects, and one registry row per account.
@@ -244,7 +244,7 @@ class FlywayBaselineIT {
         flyway(url).migrate();
 
         assertThatThrownBy(() -> flyway(url).clean()).isInstanceOf(FlywayException.class);
-        assertThat(countTables(url, "clean_guard")).isEqualTo(29);
+        assertThat(countTables(url, "clean_guard")).isEqualTo(30);
     }
 
     /** Same settings as spring.flyway.* in application.properties. */

@@ -6,7 +6,6 @@ import com.datingapp.backend.dto.JwtResponseDTO;
 import com.datingapp.backend.dto.PasswordChangeRequestDTO;
 import com.datingapp.backend.dto.user.DeleteAccountRequestDTO;
 import com.datingapp.backend.dto.user.LocationUpdateDTO;
-import com.datingapp.backend.dto.user.NearbyUserDTO;
 import com.datingapp.backend.dto.user.PublicProfileDTO;
 import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.dto.user.UserCreateDTO;
@@ -15,8 +14,6 @@ import com.datingapp.backend.dto.user.UserUpdateDTO;
 import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.service.UserService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Page;
@@ -114,26 +111,6 @@ public class UserController {
 
     }
     
-    @GetMapping("/nearby")
-    @PreAuthorize("isAuthenticated() and hasRole('USER')")
-    public ResponseEntity<Page<NearbyUserDTO>> getNearbyUsers(
-        @AuthenticationPrincipal CustomUserDetails principal,
-        // Whole km only: a fractional radius would let a client binary-search someone's exact distance.
-        // The centre is the caller's stored location; lat/lon request parameters are not accepted.
-        @RequestParam(defaultValue = "50") @Min(1) @Max(100) int distanceKm,
-        // F10 filters, applied in the query (optional): completed years 18..120, minAge <= maxAge; one gender and
-        // one relationship type (enum names; anything else is 400 INVALID_REQUEST).
-        @RequestParam(required = false) @Min(18) @Max(120) Integer minAge,
-        @RequestParam(required = false) @Min(18) @Max(120) Integer maxAge,
-        @RequestParam(required = false) com.datingapp.backend.enums.Gender gender,
-        @RequestParam(required = false) com.datingapp.backend.enums.RelationshipType relationshipType,
-        @PageableDefault(page = 0, size = 20) Pageable pageable){
-
-        return ResponseEntity.ok(userService.getNearbyUsers(principal.getId(), distanceKm,
-            new com.datingapp.backend.records.NearbyFilter(minAge, maxAge, gender, relationshipType), pageable));
-
-    }
-
     /**
      * Changes the caller's own password (Phase 5). Wrong current password: 400 INVALID_PASSWORD. Every other
      * session ends; the response carries a new token pair for this device (same shape as login).

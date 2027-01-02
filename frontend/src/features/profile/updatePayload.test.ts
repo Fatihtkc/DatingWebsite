@@ -11,7 +11,7 @@ const profile: UserProfile = {
 describe('toEditDefaults', () => {
   it('turns nulls into empty form values and leaves the two unreadable preferences empty', () => {
     const defaults = toEditDefaults(profile);
-    expect(defaults).toMatchObject({ firstName: 'Ada', gender: 'FEMALE', height: '172.5', bodyType: 'ATHLETIC', diet: '', hobbies: '', agePreference: '', distancePreference: '' });
+    expect(defaults).toMatchObject({ firstName: 'Ada', gender: 'FEMALE', height: '172.5', bodyType: 'ATHLETIC', diet: '', hobbies: '' });
   });
 });
 

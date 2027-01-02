@@ -114,20 +114,6 @@ export function ProfileStep({ defaultValues, location, serverErrors, submitError
       <TextAreaField label="Hobbies" hint="Up to 1000 characters." maxLength={1000} error={err('hobbies')} {...register('hobbies')} />
       <FormField label="Favourite music" maxLength={200} error={err('favoriteMusic')} {...register('favoriteMusic')} />
       <TextAreaField label="Typical weekend" hint="Up to 500 characters." maxLength={500} error={err('weekendPlans')} {...register('weekendPlans')} />
-      <FormField
-        label="Age range you are looking for"
-        hint="Free text, for example 28 to 35."
-        maxLength={500}
-        error={err('agePreference')}
-        {...register('agePreference')}
-      />
-      <FormField
-        label="How far you would travel"
-        hint="Free text, for example up to 30 km."
-        maxLength={500}
-        error={err('distancePreference')}
-        {...register('distancePreference')}
-      />
 
       <div className="auth-page__actions">
         <Button type="submit" loading={submitting}>

@@ -305,9 +305,9 @@ class ChatIT {
 
     private long insertUser(String firstName, boolean approved, boolean banned){
         String username = PREFIX + firstName.toLowerCase() + "_" + suffix;
-        return insert("INSERT INTO users (birth_date, username, email, password, first_name, last_name, approved, banned, confirmed, "
-                + "personality_score, role, location_point) "
-                + "VALUES ('1990-01-01', ?, ?, 'x', ?, 'Test', ?, ?, b'0', 0, 'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))",
+        return insert("INSERT INTO users (birth_date, username, email, password, first_name, last_name, approved, banned, "
+                + "role, location_point) "
+                + "VALUES ('1990-01-01', ?, ?, 'x', ?, 'Test', ?, ?, 'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))",
             username, username.replace('_', '-') + "@example.test", firstName, approved, banned);
     }
 

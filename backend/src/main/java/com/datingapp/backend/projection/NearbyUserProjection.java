@@ -25,6 +25,10 @@ public interface NearbyUserProjection {
     String getFavoriteMusic();
     String getWeekendPlans();
 
+    /** For the order only, never shown. */
+    java.time.LocalDateTime getLastActiveAt();
+    java.time.LocalDateTime getApprovedAt();
+
     /** Whole kilometres, rounded up, at least 1 (computed in the query). */
     Long getDistance();
 }

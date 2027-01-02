@@ -8,7 +8,7 @@ import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.records.NearbyFilter;
 import com.datingapp.backend.service.LoginService;
 import com.datingapp.backend.service.PushNotificationService;
-import com.datingapp.backend.service.UserService;
+import com.datingapp.backend.service.DiscoverService;
 import com.datingapp.backend.support.MySqlTestcontainersConfig;
 
 import java.nio.file.Path;
@@ -21,7 +21,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
@@ -47,7 +46,7 @@ class SyntheticSeedIT {
     private static final String SEED = "%@" + SyntheticPeople.DOMAIN;
 
     @Autowired private SyntheticDataSeeder seeder;
-    @Autowired private UserService userService;
+    @Autowired private DiscoverService discoverService;
     @Autowired private LoginService loginService;
     @Autowired private JdbcTemplate jdbc;
 
@@ -113,7 +112,7 @@ class SyntheticSeedIT {
     private void assertSeededPeopleAreOnDiscoverWithApprovedPhotosOnly(){
         Long viewer = jdbc.queryForObject("SELECT id FROM users WHERE email LIKE ? AND approved = TRUE AND banned = FALSE AND location LIKE 'Istanbul%' ORDER BY id LIMIT 1",
             Long.class, SEED);
-        List<NearbyUserDTO> nearby = userService.getNearbyUsers(viewer, 100, NearbyFilter.NONE, PageRequest.of(0, 50)).getContent();
+        List<NearbyUserDTO> nearby = discoverService.recommend(viewer, 100, NearbyFilter.NONE, 50);
         assertThat(nearby).as("seeded members nearby").isNotEmpty();
         assertThat(nearby).flatExtracting(NearbyUserDTO::getImages).isNotEmpty()
             .allSatisfy(image -> assertThat(image.getModerationStatus()).isEqualTo(ModerationStatus.APPROVED));

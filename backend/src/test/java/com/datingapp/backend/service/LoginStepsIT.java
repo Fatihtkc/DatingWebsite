@@ -59,8 +59,8 @@ class LoginStepsIT {
         cleanUp();
         String hash = encoder.encode(PASSWORD);
         jdbc.update("""
-            INSERT INTO users (username, email, password, birth_date, approved, banned, confirmed, personality_score, role, location_point)
-            VALUES ('steps_member', ?, ?, '1990-01-01', b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(28.97, 41.00), 4326))
+            INSERT INTO users (username, email, password, birth_date, approved, banned, role, location_point)
+            VALUES ('steps_member', ?, ?, '1990-01-01', b'1', b'0', 'USER', ST_SRID(POINT(28.97, 41.00), 4326))
             """, MEMBER, hash);
         jdbc.update("INSERT INTO moderators (email, phone, password, role) VALUES (?, 'steps-1', ?, 'MODERATOR')", MODERATOR, hash);
         jdbc.update("INSERT INTO managers (email, phone, password, role) VALUES (?, 'steps-2', ?, 'MANAGER')", MANAGER, hash);

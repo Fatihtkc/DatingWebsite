@@ -95,7 +95,9 @@ class SecurityMatrixIT {
         // Member endpoints
         rows.add(row("GET", "/api/users/profile").members());
         rows.add(row("GET", "/api/users/profiles").members());
-        rows.add(row("GET", "/api/users/nearby").members());
+        rows.add(row("GET", "/api/discover").members());
+        rows.add(row("POST", "/api/discover/{userId}/pass", "/api/discover/{B}/pass").members());
+        rows.add(row("DELETE", "/api/discover/{userId}/pass", "/api/discover/{B}/pass").members());
         rows.add(row("PUT", "/api/users/me/password").json("{\"oldPassword\":\"WrongPassword1\"," + strongPassword + "}").members());
         rows.add(row("PUT", "/api/users/me/location").json("{\"latitude\":41.0,\"longitude\":29.0}").members());
         rows.add(row("PUT", "/api/users/profile/{id}", "/api/users/profile/{A}")
@@ -368,9 +370,9 @@ class SecurityMatrixIT {
     }
 
     private long insertUser(String who, String suffix){
-        long id = insert("INSERT INTO users (birth_date, username, email, password, first_name, last_name, approved, banned, confirmed, "
-                + "personality_score, role, location_point) "
-                + "VALUES ('1990-01-01', ?, ?, 'x', 'Matrix', 'Member', b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))",
+        long id = insert("INSERT INTO users (birth_date, username, email, password, first_name, last_name, approved, banned, "
+                + "role, location_point) "
+                + "VALUES ('1990-01-01', ?, ?, 'x', 'Matrix', 'Member', b'1', b'0', 'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))",
             "matrix_" + who + "_" + suffix, email(who, suffix));
         createdUsers.add(id);
         return id;

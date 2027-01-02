@@ -13,7 +13,7 @@ import { ComplaintsPage } from './ComplaintsPage';
 
 const person = (id: number, firstName: string): UserAdmin => ({
   id, username: firstName.toLowerCase(), firstName, lastName: 'Test', email: `${firstName.toLowerCase()}@example.test`,
-  approved: true, banned: false, confirmed: false, personalityScore: 0, images: null,
+  approved: true, banned: false, images: null,
 });
 
 const complaint = (extra: Partial<Complaint> = {}): Complaint => ({

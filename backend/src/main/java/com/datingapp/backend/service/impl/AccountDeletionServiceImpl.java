@@ -50,6 +50,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         "DELETE FROM photo_reviews WHERE user_id = :id", // V14: the review history goes with the account (owner's decision)
         "DELETE FROM account_decisions WHERE user_id = :id", // V17
         "DELETE FROM user_likes WHERE liker_id = :id OR liked_id = :id",
+        "DELETE FROM user_passes WHERE passer_id = :id OR passed_id = :id", // V18
         "DELETE FROM matches WHERE user1_id = :id OR user2_id = :id",
         "DELETE FROM user_blocks WHERE blocker_id = :id OR blocked_id = :id",
         "DELETE FROM notifications WHERE recipient_id = :id",
@@ -141,8 +142,6 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         user.setLocation(null);
         user.setShorterBio(null);
         user.setRelationshipType(null);
-        user.setAgePreference(null);
-        user.setDistancePreference(null);
         user.setSmoke(null);
         user.setAlcohol(null);
         // POINT(0 0): no place at all. The row is also excluded from nearby by deleted_at and approved.
@@ -150,8 +149,8 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         user.setApproved(false);
         user.setBanned(false);
         user.setBanReason(null);
-        user.setConfirmed(false);
-        user.setPersonalityScore(0);
+        user.setApprovedAt(null);
+        user.setLastActiveAt(null);
         user.incrementTokenVersion();
         user.setDeletedAt(LocalDateTime.now(clock));
     }

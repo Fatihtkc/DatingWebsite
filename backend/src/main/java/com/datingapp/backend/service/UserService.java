@@ -1,7 +1,6 @@
 package com.datingapp.backend.service;
 
 import com.datingapp.backend.dto.JwtResponseDTO;
-import com.datingapp.backend.dto.user.NearbyUserDTO;
 import com.datingapp.backend.dto.user.UserCreateDTO;
 import com.datingapp.backend.dto.user.PublicProfileDTO;
 import com.datingapp.backend.dto.user.UserProfileDTO;
@@ -26,18 +25,6 @@ public interface UserService {
     /** Members the viewer may see (approved, not banned, no block either way), excluding the viewer. */
     Page<PublicProfileDTO> getVisibleProfiles(Long viewerId, Pageable pageable);
     boolean checkUser(String email, String username);
-    /** People within distanceKm (whole km) of the requester's own stored location; distances are whole km, at least 1. */
-    /** Without filters (kept for callers that have none). */
-    default Page<NearbyUserDTO> getNearbyUsers(Long requesterId, int distanceKm, Pageable pageable){
-        return getNearbyUsers(requesterId, distanceKm, com.datingapp.backend.records.NearbyFilter.NONE, pageable);
-    }
-
-    /**
-     * F10: members within the whole-km radius of the caller's stored location, excluding anyone the caller already
-     * liked, optionally filtered by age range, gender and relationship type (in the query). Each entry carries its
-     * approved photos. FieldValidationException on minAge when minAge &gt; maxAge.
-     */
-    Page<NearbyUserDTO> getNearbyUsers(Long requesterId, int distanceKm, com.datingapp.backend.records.NearbyFilter filter, Pageable pageable);
     /** Replaces the user's stored location, rounded to 3 decimal places. */
     void updateLocation(Long userId, double latitude, double longitude);
     /** Checks the current password, sets the new one, ends every session and returns tokens for this device. */

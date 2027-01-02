@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import org.springframework.context.ApplicationEventPublisher;
 import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.exception.InvalidRefreshTokenException;
 import com.datingapp.backend.model.RefreshToken;
@@ -44,6 +45,7 @@ class RefreshTokenServiceImplTest {
     @Mock private RefreshTokenRepository repository;
     @Mock private JwtUtil jwtUtil;
     @Mock private CustomUserDetailsService userDetailsService;
+    @Mock private ApplicationEventPublisher events;
 
     @InjectMocks
     private RefreshTokenServiceImpl service;

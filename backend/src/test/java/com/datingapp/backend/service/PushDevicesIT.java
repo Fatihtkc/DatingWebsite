@@ -238,8 +238,8 @@ class PushDevicesIT {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO users (birth_date, username, email, password, first_name, last_name, approved, banned, confirmed, personality_score, role, location_point) "
-                    + "VALUES ('1990-01-01', ?, ?, 'x', ?, 'Test', b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(29, 41), 4326))",
+                "INSERT INTO users (birth_date, username, email, password, first_name, last_name, approved, banned, role, location_point) "
+                    + "VALUES ('1990-01-01', ?, ?, 'x', ?, 'Test', b'1', b'0', 'USER', ST_SRID(POINT(29, 41), 4326))",
                 Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, username);
             ps.setString(2, username.replace('_', '-') + "@example.test");

@@ -1,9 +1,8 @@
 import type { NearbyUser } from '@/types/social';
 
 /**
- * Discover filters as the form holds them ('' for "any"). Since F10 the server applies them in the nearby query
- * (GET /api/users/nearby?minAge&maxAge&gender&relationshipType), so paging and "no one left" are right; the
- * browser only turns them into valid parameters.
+ * Discover filters as the form holds them ('' for "any"). The server applies them
+ * (GET /api/discover), so "no one left" is right; the browser only turns them into valid parameters.
  */
 export interface DiscoverFilters {
   minAge: string;
@@ -61,7 +60,7 @@ export function filterParams(filters: DiscoverFilters): NearbyFilterParams {
   return params;
 }
 
-/** Distance and filters as one search: what the nearby query is keyed on. */
+/** Distance and filters as one search: what the query is keyed on. */
 export interface DiscoverSearch {
   distanceKm: number;
   filters: DiscoverFilters;
@@ -75,7 +74,7 @@ export function searchKey(search: DiscoverSearch): string {
   return JSON.stringify([Math.round(search.distanceKm), filterParams(search.filters)]);
 }
 
-/** People still to show: not already liked or passed this session, no duplicates (pages can overlap). */
+/** People still to show: not liked or passed on this visit, no duplicates (a later answer repeats who is still waiting). */
 export function buildQueue(users: readonly NearbyUser[], seen: ReadonlySet<number>): NearbyUser[] {
   const ids = new Set<number>();
   const queue: NearbyUser[] = [];

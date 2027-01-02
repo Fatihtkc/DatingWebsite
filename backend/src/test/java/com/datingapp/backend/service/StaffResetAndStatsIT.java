@@ -118,8 +118,8 @@ class StaffResetAndStatsIT {
 
     private long insertMember(String name, LocalDate birthDate){
         String username = "f12_" + name + "_" + suffix;
-        return insert("INSERT INTO users (birth_date, username, email, password, approved, banned, confirmed, personality_score, role, location_point) "
-            + "VALUES (?, ?, ?, 'x', b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(29, 41), 4326))",
+        return insert("INSERT INTO users (birth_date, username, email, password, approved, banned, role, location_point) "
+            + "VALUES (?, ?, ?, 'x', b'1', b'0', 'USER', ST_SRID(POINT(29, 41), 4326))",
             Date.valueOf(birthDate), username, username.replace('_', '-') + "@example.test");
     }
 

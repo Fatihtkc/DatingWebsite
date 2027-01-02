@@ -44,8 +44,8 @@ class RefreshTokenRevocationIT {
     @BeforeEach
     void createUser(){
         email = "refresh-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
-        jdbc.update("INSERT INTO users (birth_date, username, email, password, approved, banned, confirmed, personality_score, role, location_point) "
-                + "VALUES ('1990-01-01', ?, ?, 'not-a-real-hash', b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(29.0, 41.0), 4326))",
+        jdbc.update("INSERT INTO users (birth_date, username, email, password, approved, banned, role, location_point) "
+                + "VALUES ('1990-01-01', ?, ?, 'not-a-real-hash', b'1', b'0', 'USER', ST_SRID(POINT(29.0, 41.0), 4326))",
             email.substring(0, email.indexOf('@')), email);
         Long id = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
         account = new CustomUserDetails(id, email, "not-a-real-hash", Role.USER, false, 0);

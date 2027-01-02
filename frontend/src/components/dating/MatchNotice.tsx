@@ -6,10 +6,11 @@ export type LikeNotice =
   | { kind: 'matched'; userId: number; name: string }
   | { kind: 'liked'; name: string; matchCheckFailed: boolean }
   | { kind: 'already-liked'; name: string }
+  | { kind: 'passed'; userId: number; name: string }
   | { kind: 'error'; text: string };
 
-/** Result of a like, announced politely to assistive technology. */
-export function MatchNotice({ notice }: { notice: LikeNotice | null }) {
+/** Result of a like or a pass, announced politely to assistive technology. */
+export function MatchNotice({ notice, onUndoPass }: { notice: LikeNotice | null; onUndoPass?: (userId: number) => void }) {
   return (
     <div aria-live="polite">
       {notice?.kind === 'matched' && (
@@ -25,6 +26,16 @@ export function MatchNotice({ notice }: { notice: LikeNotice | null }) {
         </Alert>
       )}
       {notice?.kind === 'already-liked' && <Alert tone="info">You already liked {notice.name}.</Alert>}
+      {notice?.kind === 'passed' && (
+        <Alert tone="info">
+          You passed on {notice.name}.{' '}
+          {onUndoPass && (
+            <button type="button" className="link-button" onClick={() => onUndoPass(notice.userId)}>
+              Undo
+            </button>
+          )}
+        </Alert>
+      )}
       {notice?.kind === 'error' && <Alert tone="error">{notice.text}</Alert>}
     </div>
   );

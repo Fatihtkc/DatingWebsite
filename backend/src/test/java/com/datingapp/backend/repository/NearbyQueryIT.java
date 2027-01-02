@@ -1,5 +1,7 @@
 package com.datingapp.backend.repository;
 
+import com.datingapp.backend.records.NearbyFilter;
+import com.datingapp.backend.service.DiscoverService;
 import com.datingapp.backend.dto.user.NearbyUserDTO;
 import com.datingapp.backend.service.UserService;
 import com.datingapp.backend.support.MySqlIntegrationTest;
@@ -7,8 +9,6 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -26,7 +25,7 @@ import static org.assertj.core.api.Assertions.within;
 /**
  * Phase 3 (location privacy) against MySQL's own spherical distance: the nearby search starts from the
  * caller's stored location, reports whole kilometres rounded up (at least 1), keeps radius membership
- * consistent with the reported value, orders by that value, and excludes blocked, unapproved and banned
+ * consistent with the reported value, and excludes blocked, unapproved and banned
  * people. Rolled back after each test.
  *
  * Offsets are along a meridian: MySQL's sphere (radius 6,370,986 m) gives about 111.195 km per degree of
@@ -41,6 +40,9 @@ class NearbyQueryIT {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private DiscoverService discoverService;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -86,17 +88,6 @@ class NearbyQueryIT {
     }
 
     @Test
-    void ordersByTheRoundedDistanceThenIdAndIgnoresAClientSort(){
-        long alsoOneKm = insertUser("also_close", LAT - 0.002, true, false); // 0.22 km -> 1, larger id
-
-        List<Long> order = userService.getNearbyUsers(me, 50, PageRequest.of(0, 50, Sort.by(Sort.Direction.DESC, "id")))
-            .getContent().stream().map(NearbyUserDTO::getId).filter(ours()::contains).toList();
-
-        // Same rounded distance: ordered by id, not by who is really closer.
-        assertThat(order).containsExactly(veryClose, alsoOneKm, twoKm, fourKm, nineKm);
-    }
-
-    @Test
     void excludesBlockedUnapprovedAndBannedPeopleInBothBlockDirections(){
         long unapproved = insertUser("unapproved", LAT + 0.01, false, false);
         long banned = insertUser("banned", LAT + 0.01, true, true);
@@ -127,7 +118,7 @@ class NearbyQueryIT {
 
     private Map<Long, Integer> search(int radiusKm){
         Set<Long> ours = ours();
-        return userService.getNearbyUsers(me, radiusKm, PageRequest.of(0, 50)).getContent().stream()
+        return discoverService.recommend(me, radiusKm, NearbyFilter.NONE, 50).stream()
             .filter(dto -> ours.contains(dto.getId()) || dto.getId() == me)
             .collect(java.util.stream.Collectors.toMap(NearbyUserDTO::getId, NearbyUserDTO::getDistance));
     }
@@ -141,8 +132,8 @@ class NearbyQueryIT {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO users (birth_date, username, email, password, approved, banned, confirmed, personality_score, role, location_point) "
-                    + "VALUES ('1990-01-01', ?, ?, 'not-a-real-hash', ?, ?, b'0', 0, 'USER', ST_SRID(POINT(?, ?), 4326))",
+                "INSERT INTO users (birth_date, username, email, password, approved, banned, role, location_point) "
+                    + "VALUES ('1990-01-01', ?, ?, 'not-a-real-hash', ?, ?, 'USER', ST_SRID(POINT(?, ?), 4326))",
                 Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, "nq_" + name);
             ps.setString(2, "nq-" + name.replace('_', '-') + "@example.test");

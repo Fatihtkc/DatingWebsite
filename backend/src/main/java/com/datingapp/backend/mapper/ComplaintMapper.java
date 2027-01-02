@@ -45,15 +45,13 @@ public class ComplaintMapper {
         if (projection.getComplainantId() != null){
             UserAdminDTO complainant = person(projection.getComplainantId(), projection.getComplainantUsername(), projection.getComplainantFirstName(),
                 projection.getComplainantLastName(), projection.getComplainantEmail(), projection.getComplainantImageUrl());
-            flags(complainant, projection.getComplainantApproved(), projection.getComplainantBanned(),
-                projection.getComplainantConfirmed(), projection.getComplainantPersonalityScore());
+            flags(complainant, projection.getComplainantApproved(), projection.getComplainantBanned());
             dto.setComplainant(complainant);
         }
         if (projection.getComplainedId() != null){
             UserAdminDTO complained = person(projection.getComplainedId(), projection.getComplainedUsername(), projection.getComplainedFirstName(),
                 projection.getComplainedLastName(), projection.getComplainedEmail(), projection.getComplainedImageUrl());
-            flags(complained, projection.getComplainedApproved(), projection.getComplainedBanned(),
-                projection.getComplainedConfirmed(), projection.getComplainedPersonalityScore());
+            flags(complained, projection.getComplainedApproved(), projection.getComplainedBanned());
             dto.setComplained(complained);
         }
 
@@ -74,15 +72,11 @@ public class ComplaintMapper {
     }
 
     /**
-     * The member's real moderation flags. They used to be left at their defaults (approved false), so the staff
-     * screen showed everyone as awaiting approval and a manager's action from a complaint, which sends all four
-     * flags (the former PUT /api/admin/users/{id}), could have un-approved the member.
+     * The member's real moderation flags.
      */
-    private static void flags(UserAdminDTO person, Boolean approved, Boolean banned, Boolean confirmed, Integer personalityScore){
+    private static void flags(UserAdminDTO person, Boolean approved, Boolean banned){
         person.setApproved(Boolean.TRUE.equals(approved));
         person.setBanned(Boolean.TRUE.equals(banned));
-        person.setConfirmed(Boolean.TRUE.equals(confirmed));
-        person.setPersonalityScore(personalityScore != null ? personalityScore : 0);
     }
 
     private static ImageDTO image(String url){

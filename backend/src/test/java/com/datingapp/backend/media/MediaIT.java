@@ -150,8 +150,8 @@ class MediaIT {
 
     private long insertUser(String name){
         String email = "mediait-" + name + "-" + suffix + "@example.test";
-        jdbc.update("INSERT INTO users (birth_date, username, email, password, approved, banned, confirmed, personality_score, role, location_point) "
-            + "VALUES ('1990-05-17', ?, ?, 'x', b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(29, 41), 4326))", "mediait_" + name + "_" + suffix, email);
+        jdbc.update("INSERT INTO users (birth_date, username, email, password, approved, banned, role, location_point) "
+            + "VALUES ('1990-05-17', ?, ?, 'x', b'1', b'0', 'USER', ST_SRID(POINT(29, 41), 4326))", "mediait_" + name + "_" + suffix, email);
         return jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
     }
 

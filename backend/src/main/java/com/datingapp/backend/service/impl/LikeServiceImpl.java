@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.repository.UserPassRepository;
 import com.datingapp.backend.dto.like.UserLikeDTO;
 import com.datingapp.backend.enums.NotificationType;
 import com.datingapp.backend.exception.ConflictException;
@@ -38,6 +39,7 @@ public class LikeServiceImpl implements LikeService {
     private final UserLikeRepository likeRepository;
     private final MatchRepository matchRepository;
     private final UserRepository userRepository;
+    private final UserPassRepository passRepository;
     private final UserLikeMapper userLikeMapper;
     private final UserBlockService userBlockService;
     private final NotificationService notificationService;
@@ -80,6 +82,7 @@ public class LikeServiceImpl implements LikeService {
 
         try{
             UserLike savedLike = likeRepository.save(like);
+            passRepository.delete(likerId, likedId); // they changed their mind about an earlier pass
 
             notificationService.notify(liked, NotificationType.NEW_LIKE, savedLike.getId(), "New Like! 💕", "Someone likes you!", true);
          

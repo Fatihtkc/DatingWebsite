@@ -28,8 +28,6 @@ export interface UserAdmin {
   banned: boolean;
   /** V17: why, while banned. */
   banReason?: BanReason | null;
-  confirmed: boolean;
-  personalityScore: number;
   images: ImageDto[] | null;
 }
 

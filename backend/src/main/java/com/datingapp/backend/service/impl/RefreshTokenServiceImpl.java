@@ -1,5 +1,7 @@
 package com.datingapp.backend.service.impl;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.datingapp.backend.records.MemberActiveEvent;
 import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.model.RefreshToken;
 import com.datingapp.backend.repository.RefreshTokenRepository;
@@ -37,6 +39,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final RefreshTokenRepository repository;
     private final JwtUtil jwtUtil;
     private final CustomUserDetailsService userDetailsService;
+    private final ApplicationEventPublisher events;
 
     @Value("${jwt.refresh-token-ttl}")
     private Duration refreshTokenTtl;
@@ -142,6 +145,10 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         rt.setFamilyId(familyId);
         rt.setExpiryDate(LocalDateTime.now().plus(refreshTokenTtl));
         repository.save(rt);
+
+        if(account.getRole() == Role.USER){
+            events.publishEvent(new MemberActiveEvent(account.getId()));
+        }
 
         return raw;
     }

@@ -78,9 +78,6 @@ class UserControllerSecurityWebTest {
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 
-        mockMvc.perform(get("/api/users/nearby"))
-            .andExpect(status().isForbidden());
-
         verifyNoInteractions(userService);
     }
 

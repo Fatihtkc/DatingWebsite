@@ -85,11 +85,6 @@ public class User {
     @Enumerated(EnumType.STRING)
     private RelationshipType relationshipType;
 
-    @Column(length = 500) // V4 (A9)
-    private String agePreference;
-
-    @Column(length = 500) // V4 (A9)
-    private String distancePreference;
     
     //Habits
     @Enumerated(EnumType.STRING)
@@ -118,13 +113,14 @@ public class User {
     @Column(name = "ban_reason")
     private com.datingapp.backend.enums.BanReason banReason;
 
-    @Column(nullable = false)
-    private boolean confirmed = false;
+    /** V18: when a moderator last approved the account; new members are shown more for a while. */
+    private java.time.LocalDateTime approvedAt;
+
+    /** V18: when the member last signed in or renewed a session. Staff and members never see it. */
+    private java.time.LocalDateTime lastActiveAt;
 
     @Enumerated(EnumType.STRING)
     private Role role = Role.USER;
-
-    private int personalityScore;
 
     /**
      * Bumped whenever every access token of this account must stop working at once (password change or reset,

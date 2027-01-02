@@ -35,8 +35,8 @@ class RequestTransactionsIT {
     @Test
     void anAuthenticatedRequestUsesOneTransaction() throws Exception {
         jdbc.update("""
-            INSERT INTO users (username, email, password, birth_date, approved, banned, confirmed, personality_score, role, location_point)
-            VALUES ('one_tx', 'one.tx@soulm.test', 'hash', '1990-01-01', b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(28.97, 41.00), 4326))
+            INSERT INTO users (username, email, password, birth_date, approved, banned, role, location_point)
+            VALUES ('one_tx', 'one.tx@soulm.test', 'hash', '1990-01-01', b'1', b'0', 'USER', ST_SRID(POINT(28.97, 41.00), 4326))
             """);
         long id = jdbc.queryForObject("SELECT id FROM users WHERE username = 'one_tx'", Long.class);
         String token = jwtUtil.generateJwtToken(new CustomUserDetails(id, "one.tx@soulm.test", "hash", Role.USER, false));

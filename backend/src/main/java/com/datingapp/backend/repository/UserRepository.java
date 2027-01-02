@@ -119,6 +119,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 u.hobbies AS hobbies,
                 u.favorite_music AS favoriteMusic,
                 u.weekend_plans AS weekendPlans,
+                u.last_active_at AS lastActiveAt,
+                u.approved_at AS approvedAt,
 
                 -- Whole kilometres, rounded up, at least 1: nothing finer than 1 km leaves the database.
                 CAST(GREATEST(1, CEIL(
@@ -213,10 +215,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
             -- F10: nobody the caller already liked (an unmatch or block deletes the likes, so they may come back),
             -- and the optional filters. '' means "any"; the birth-date bounds come from the age range and the
-            -- application clock (UserServiceImpl), sentinel dates when there is no bound.
+            -- application clock (DiscoverServiceImpl), sentinel dates when there is no bound.
             AND NOT EXISTS (
                 SELECT 1 FROM user_likes ul
                 WHERE ul.liker_id = :requesterId AND ul.liked_id = u.id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM user_passes up
+                WHERE up.passer_id = :requesterId AND up.passed_id = u.id AND up.passed_at > :passedSince
             )
             AND (:gender = '' OR u.gender = :gender)
             AND (:relationshipType = '' OR u.relationship_type = :relationshipType)
@@ -233,114 +239,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
             -- Ordered by the rounded distance, then id, so the order reveals nothing finer than 1 km either.
             ORDER BY distance ASC, u.id ASC
-            """,
-
-        countQuery = """
-            SELECT COUNT(*)
-            FROM users u
-
-            WHERE u.approved = TRUE
-            AND u.banned = FALSE
-            AND u.deleted_at IS NULL
-            AND u.location_point IS NOT NULL
-            AND u.id <> :requesterId
-
-            AND (
-                :allLongitudes = TRUE
-                OR (
-                    :crossesAntimeridian = FALSE
-                    AND MBRContains(
-                        ST_GeomFromText(
-                            CONCAT(
-                                'POLYGON((',
-                                :minLongitude, ' ', :minLatitude, ',',
-                                :maxLongitude, ' ', :minLatitude, ',',
-                                :maxLongitude, ' ', :maxLatitude, ',',
-                                :minLongitude, ' ', :maxLatitude, ',',
-                                :minLongitude, ' ', :minLatitude,
-                                '))'
-                            ),
-                            4326,
-                            'axis-order=long-lat'
-                        ),
-                        u.location_point
-                    )
-                )
-                OR (
-                    :crossesAntimeridian = TRUE
-                    AND (
-                        MBRContains(
-                            ST_GeomFromText(
-                                CONCAT(
-                                    'POLYGON((',
-                                    :minLongitude, ' ', :minLatitude, ',',
-                                    '180 ', :minLatitude, ',',
-                                    '180 ', :maxLatitude, ',',
-                                    :minLongitude, ' ', :maxLatitude, ',',
-                                    :minLongitude, ' ', :minLatitude,
-                                    '))'
-                                ),
-                                4326,
-                                'axis-order=long-lat'
-                            ),
-                            u.location_point
-                        )
-                        OR
-                        MBRContains(
-                            ST_GeomFromText(
-                                CONCAT(
-                                    'POLYGON((',
-                                    '-180 ', :minLatitude, ',',
-                                    :maxLongitude, ' ', :minLatitude, ',',
-                                    :maxLongitude, ' ', :maxLatitude, ',',
-                                    '-180 ', :maxLatitude, ',',
-                                    '-180 ', :minLatitude,
-                                    '))'
-                                ),
-                                4326,
-                                'axis-order=long-lat'
-                            ),
-                            u.location_point
-                        )
-                    )
-                )
-            )
-
-            AND NOT EXISTS (
-                SELECT 1
-                FROM user_blocks ub
-                WHERE
-                    (ub.blocker_id = :requesterId
-                    AND ub.blocked_id = u.id)
-                    OR
-                    (ub.blocker_id = u.id
-                    AND ub.blocked_id = :requesterId)
-            )
-
-            -- F10: nobody the caller already liked (an unmatch or block deletes the likes, so they may come back),
-            -- and the optional filters. '' means "any"; the birth-date bounds come from the age range and the
-            -- application clock (UserServiceImpl), sentinel dates when there is no bound.
-            AND NOT EXISTS (
-                SELECT 1 FROM user_likes ul
-                WHERE ul.liker_id = :requesterId AND ul.liked_id = u.id
-            )
-            AND (:gender = '' OR u.gender = :gender)
-            AND (:relationshipType = '' OR u.relationship_type = :relationshipType)
-            AND u.birth_date <= :bornOnOrBefore
-            AND u.birth_date > :bornAfter
-
-            AND ST_Distance_Sphere(
-                u.location_point,
-                ST_SRID(
-                    POINT(:longitude, :latitude),
-                    4326
-                )
-            ) / 1000.0 <= :distance
+            LIMIT :limit
             """,
 
         nativeQuery = true
     )
-    Page<NearbyUserProjection> findUsersWithinDistance(
+    List<NearbyUserProjection> findUsersWithinDistance(
         @Param("requesterId") Long requesterId,
         @Param("latitude") double latitude,
         @Param("longitude") double longitude,
@@ -358,9 +262,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
         @Param("relationshipType") String relationshipType,
         @Param("bornOnOrBefore") java.time.LocalDate bornOnOrBefore,
         @Param("bornAfter") java.time.LocalDate bornAfter,
-        Pageable pageable
+        // V18: someone the caller passed on since then is left out.
+        @Param("passedSince") java.time.LocalDateTime passedSince,
+        @Param("limit") int limit
     );
 
     /** PasswordMigrationConfig (F12): only rows that do not look like a BCrypt hash. */
     java.util.List<com.datingapp.backend.model.User> findByPasswordNotLike(String pattern);
+
+    /** V18: when the member last signed in or renewed a session; written at most once an hour. */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE User u SET u.lastActiveAt = :now WHERE u.id = :id AND (u.lastActiveAt IS NULL OR u.lastActiveAt < :before)")
+    void markActive(@Param("id") Long id, @Param("now") java.time.LocalDateTime now, @Param("before") java.time.LocalDateTime before);
 }

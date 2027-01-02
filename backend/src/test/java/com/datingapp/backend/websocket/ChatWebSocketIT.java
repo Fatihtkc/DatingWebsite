@@ -265,9 +265,9 @@ class ChatWebSocketIT {
     }
 
     private long insertUser(String who){
-        return insert("INSERT INTO users (birth_date, username, email, password, first_name, last_name, approved, banned, confirmed, "
-                + "personality_score, role, location_point) "
-                + "VALUES ('1990-01-01', ?, ?, 'x', ?, 'Test', b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))",
+        return insert("INSERT INTO users (birth_date, username, email, password, first_name, last_name, approved, banned, "
+                + "role, location_point) "
+                + "VALUES ('1990-01-01', ?, ?, 'x', ?, 'Test', b'1', b'0', 'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))",
             PREFIX + who + "_" + suffix, email(who), who);
     }
 

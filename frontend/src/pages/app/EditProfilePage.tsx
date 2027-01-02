@@ -93,15 +93,6 @@ function EditProfileForm({ profile }: { profile: UserProfile }) {
         <FormField label="Favourite music" maxLength={200} error={err('favoriteMusic')} {...register('favoriteMusic')} />
         <TextAreaField label="Typical weekend" hint="Up to 500 characters." maxLength={500} error={err('weekendPlans')} {...register('weekendPlans')} />
       </fieldset>
-      <fieldset className="form-group">
-        <legend className="form-group__title">Preferences</legend>
-        <Alert tone="info">
-          The two fields below can&rsquo;t be loaded from the server, so they start empty. <strong>Saving replaces what is stored with what you enter here, and
-          leaving them blank clears them.</strong>
-        </Alert>
-        <FormField label="Age range you are looking for" hint="Free text, for example 28 to 35." maxLength={500} error={err('agePreference')} {...register('agePreference')} />
-        <FormField label="How far you would travel" hint="Free text, for example up to 30 km." maxLength={500} error={err('distancePreference')} {...register('distancePreference')} />
-      </fieldset>
 
       <div className="auth-page__actions">
         <Button type="submit" loading={save.isPending}>Save changes</Button>

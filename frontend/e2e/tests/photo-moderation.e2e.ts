@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AYLA, DENIZ, MANAGER, MODERATOR, SELIN } from '../support/accounts';
 import { login } from '../support/auth';
+import { likeOnDiscover } from '../support/discover';
 import { testPng } from '../support/png';
 
 /**
@@ -72,20 +73,6 @@ test('only a moderator decides on a photo, and the decision is in the history', 
   await managerContext.close();
   await moderatorContext.close();
 });
-
-async function likeOnDiscover(page: Page, name: string) {
-  await page.goto('/app/discover');
-  // Who comes first is the server's choice: pass on the others until the wanted person is shown.
-  const card = page.getByRole('article');
-  for (let others = 0; others < 5; others++) {
-    await expect(card).toBeVisible();
-    const shown = await card.getByRole('heading', { level: 2 }).innerText();
-    if (shown.startsWith(name)) break;
-    await card.getByRole('button', { name: 'Pass' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: shown })).toHaveCount(0);
-  }
-  await card.filter({ hasText: name }).getByRole('button', { name: 'Like' }).click();
-}
 
 test('a chat photo is sent without review, reported by its recipient and handled by a moderator', async ({ browser }) => {
   test.slow(); // three accounts sign in, paced under the backend's login limit (e2e/support/auth.ts)

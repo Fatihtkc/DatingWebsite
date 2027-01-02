@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.repository.UserPassRepository;
 import com.datingapp.backend.model.Match;
 import com.datingapp.backend.model.User;
 import com.datingapp.backend.repository.MatchRepository;
@@ -22,6 +23,9 @@ class MatchServiceTest {
 
     @Mock
     private MatchRepository matchRepository;
+
+    @Mock
+    private UserPassRepository passRepository;
 
     @Mock
     private UserLikeRepository likeRepository;

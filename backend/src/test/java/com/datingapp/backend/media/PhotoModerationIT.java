@@ -310,8 +310,8 @@ class PhotoModerationIT {
     }
 
     private long insertUser(String name){
-        jdbc.update("INSERT INTO users (birth_date, username, email, password, first_name, approved, banned, confirmed, personality_score, role, location_point) "
-            + "VALUES ('1990-05-17', ?, ?, 'x', ?, b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(29, 41), 4326))",
+        jdbc.update("INSERT INTO users (birth_date, username, email, password, first_name, approved, banned, role, location_point) "
+            + "VALUES ('1990-05-17', ?, ?, 'x', ?, b'1', b'0', 'USER', ST_SRID(POINT(29, 41), 4326))",
             "photoreview_" + name + "_" + suffix, email(name), name);
         return jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email(name));
     }

@@ -1,5 +1,7 @@
 package com.datingapp.backend.service;
 
+import com.datingapp.backend.records.NearbyFilter;
+import com.datingapp.backend.service.DiscoverService;
 import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.exception.InvalidPasswordException;
 import com.datingapp.backend.listener.ConversationsDeletedListener;
@@ -49,6 +51,7 @@ class UserDeletionIT {
     private static final String PASSWORD = "Password12345";
 
     @Autowired private UserService userService;
+    @Autowired private DiscoverService discoverService;
     @Autowired private AccountEmailService accountEmailService;
     @Autowired private AccessTokenAuthenticator authenticator;
     @Autowired private JwtUtil jwtUtil;
@@ -99,8 +102,7 @@ class UserDeletionIT {
         assertThat(row.get("email")).isEqualTo("deleted-" + deleted + "@deleted.invalid");
         assertThat(row.get("username")).isEqualTo("deleted_" + deleted);
         for(String column : new String[]{"first_name", "last_name", "shorter_bio", "hobbies", "location", "favorite_music",
-                "weekend_plans", "height", "gender", "body_type", "diet", "smoke", "alcohol", "relationship_type",
-                "age_preference", "distance_preference"}){
+                "weekend_plans", "height", "gender", "body_type", "diet", "smoke", "alcohol", "relationship_type"}){
             assertThat(row.get(column)).as(column).isNull();
         }
         assertThat(row.get("birth_date").toString()).isEqualTo("1900-01-01");
@@ -210,7 +212,7 @@ class UserDeletionIT {
 
         assertThat(userService.getVisibleProfiles(other, PageRequest.of(0, 50)).getContent())
             .noneMatch(profile -> profile.getId().equals(deleted));
-        assertThat(userService.getNearbyUsers(other, 100, PageRequest.of(0, 50)).getContent())
+        assertThat(discoverService.recommend(other, 100, NearbyFilter.NONE, 50))
             .as("POINT(0 0) is never a neighbour").noneMatch(user -> user.getId().equals(deleted));
         assertThat(userService.getAllUsers(PageRequest.of(0, 50)).getContent())
             .as("staff list").noneMatch(profile -> profile.getId().equals(deleted));
@@ -274,9 +276,9 @@ class UserDeletionIT {
     // ---------------------------------------------------------------- helpers (columns from the migrations)
 
     private long insertUser(String username, String email){
-        return insert("INSERT INTO users (birth_date, username, email, password, approved, banned, confirmed, "
-                + "personality_score, role, location_point) "
-                + "VALUES ('1990-01-01', ?, ?, ?, b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))",
+        return insert("INSERT INTO users (birth_date, username, email, password, approved, banned, "
+                + "role, location_point) "
+                + "VALUES ('1990-01-01', ?, ?, ?, b'1', b'0', 'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))",
             username, email, hash);
     }
 

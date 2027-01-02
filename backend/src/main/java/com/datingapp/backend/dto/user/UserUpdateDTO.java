@@ -59,12 +59,6 @@ public class UserUpdateDTO {
 
     private RelationshipType relationshipType;
 
-    @Size(max = 500)
-    private String agePreference;
-    
-    @Size(max = 500)
-    private String distancePreference;
-
     private Smoking smoke;
 
     private Alcohol alcohol;

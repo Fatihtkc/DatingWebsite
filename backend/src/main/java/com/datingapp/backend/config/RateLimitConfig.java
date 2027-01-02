@@ -17,6 +17,9 @@ public class RateLimitConfig {
     /** POST /api/likes/users/{likedId}/like */
     static final java.util.regex.Pattern LIKE_PATH = java.util.regex.Pattern.compile("^/api/likes/users/\\d+/like$");
 
+    /** POST and DELETE /api/discover/{userId}/pass (V18) */
+    static final java.util.regex.Pattern PASS_PATH = java.util.regex.Pattern.compile("^/api/discover/\\d+/pass$");
+
     /** POST /api/conversations/{conversationId}/images (F8) */
     static final java.util.regex.Pattern CHAT_PHOTO_PATH = java.util.regex.Pattern.compile("^/api/conversations/\\d+/images$");
 
@@ -210,9 +213,17 @@ public class RateLimitConfig {
             ),
 
             new RateLimitRule(
-                "nearby",
-                request -> request.getMethod().equals("GET") && request.getRequestURI().equals("/api/users/nearby"),
+                "discover",
+                request -> request.getMethod().equals("GET") && request.getRequestURI().equals("/api/discover"),
                 30,
+                Duration.ofMinutes(1),
+                RateLimitRule.KeyStrategy.USER
+            ),
+
+            new RateLimitRule(
+                "pass",
+                request -> PASS_PATH.matcher(request.getRequestURI()).matches(),
+                60,
                 Duration.ofMinutes(1),
                 RateLimitRule.KeyStrategy.USER
             )

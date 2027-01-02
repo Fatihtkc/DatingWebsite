@@ -14,7 +14,7 @@ function textOrUndefined(value: string): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
-/** Form values for the edit page, from the profile the server returned. agePreference and distancePreference are never returned, so they start empty. */
+/** Form values for the edit page, from the profile the server returned. */
 export function toEditDefaults(profile: UserProfile): EditProfileValues {
   return {
     firstName: str(profile.firstName),
@@ -31,8 +31,6 @@ export function toEditDefaults(profile: UserProfile): EditProfileValues {
     hobbies: str(profile.hobbies),
     favoriteMusic: str(profile.favoriteMusic),
     weekendPlans: str(profile.weekendPlans),
-    agePreference: '',
-    distancePreference: '',
   };
 }
 
@@ -61,8 +59,6 @@ export function buildUpdateRequest(original: UserProfile, values: EditProfileVal
     hobbies: textOrUndefined(values.hobbies),
     favoriteMusic: textOrUndefined(values.favoriteMusic),
     weekendPlans: textOrUndefined(values.weekendPlans),
-    agePreference: textOrUndefined(values.agePreference),
-    distancePreference: textOrUndefined(values.distancePreference),
     // No coordinates: the location changes only through PUT /api/users/me/location.
   };
 }

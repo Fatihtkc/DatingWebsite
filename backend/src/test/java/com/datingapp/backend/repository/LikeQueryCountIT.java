@@ -89,7 +89,7 @@ class LikeQueryCountIT {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement ps = connection.prepareStatement("INSERT INTO users (birth_date, username, email, password, first_name, last_name, "
-                + "approved, banned, confirmed, personality_score, role, location_point) VALUES ('1990-01-01', ?, ?, 'x', ?, 'Test', b'1', b'0', b'0', 0, "
+                + "approved, banned, role, location_point) VALUES ('1990-01-01', ?, ?, 'x', ?, 'Test', b'1', b'0', "
                 + "'USER', ST_SRID(POINT(28.9784, 41.0082), 4326))", Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, "lq_" + who + "_" + suffix);
             ps.setString(2, "lq-" + who + "-" + suffix + "@example.test");

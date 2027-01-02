@@ -51,7 +51,8 @@ class RateLimitRulePathsIT {
         Map.entry("complaint", List.of(new Sample("POST", "/api/complaints", MULTIPART))),
         Map.entry("chat-photo-report", List.of(new Sample("POST", "/api/complaints/chat-photo", JSON))),
         Map.entry("profile-lookup", List.of(new Sample("GET", "/api/users/42", null))),
-        Map.entry("nearby", List.of(new Sample("GET", "/api/users/nearby", null))),
+        Map.entry("discover", List.of(new Sample("GET", "/api/discover", null))),
+        Map.entry("pass", List.of(new Sample("POST", "/api/discover/42/pass", null), new Sample("DELETE", "/api/discover/42/pass", null))),
         Map.entry("password-change", List.of(
             new Sample("PUT", "/api/users/me/password", JSON),
             new Sample("PUT", "/api/admin/me/password", JSON))),

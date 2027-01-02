@@ -1,48 +1,37 @@
+import { z } from 'zod';
 import { MAX_DISTANCE_KM, MIN_DISTANCE_KM } from './discoverApi';
-
-const SEEN_KEY = 'soulm.discover.seen';
-const DISTANCE_KEY = 'soulm.discover.distanceKm';
-const MAX_SEEN = 1000;
-const DEFAULT_DISTANCE_KM = 50; // the endpoint's own default
+import { NO_FILTERS, type DiscoverSearch } from './filters';
 
 /*
- * Passing on someone has no backend endpoint. Who was liked or passed is remembered for this
- * browser session only (sessionStorage), so passed people may come back in a later session.
- * Neither value is sensitive.
+ * The search settings (distance, ages, gender, relationship type) live in this browser only: they say how someone
+ * likes to search, not who they are, so the profile does not hold them. localStorage rather than a cookie, because
+ * the server needs them only as parameters of a search and a cookie would travel with every request. They are kept
+ * with the member's id, so another member on the same browser starts with the defaults.
  */
+const KEY = 'soulm.discover.search';
 
-export function loadSeen(): Set<number> {
+export const DEFAULT_SEARCH: DiscoverSearch = { distanceKm: 50, filters: NO_FILTERS };
+
+const storedSchema = z.object({
+  userId: z.number(),
+  distanceKm: z.number().int().min(MIN_DISTANCE_KM).max(MAX_DISTANCE_KM),
+  filters: z.object({ minAge: z.string(), maxAge: z.string(), gender: z.string(), relationshipType: z.string() }),
+});
+
+export function loadSearch(userId: number): DiscoverSearch {
   try {
-    const parsed: unknown = JSON.parse(window.sessionStorage.getItem(SEEN_KEY) ?? '[]');
-    if (Array.isArray(parsed)) return new Set(parsed.filter((value): value is number => typeof value === 'number'));
+    const stored = storedSchema.safeParse(JSON.parse(window.localStorage.getItem(KEY) ?? 'null'));
+    if (stored.success && stored.data.userId === userId) return { distanceKm: stored.data.distanceKm, filters: stored.data.filters };
   } catch {
-    // storage unavailable or corrupt: start fresh
+    // storage unavailable or corrupt: the defaults
   }
-  return new Set();
+  return DEFAULT_SEARCH;
 }
 
-export function saveSeen(seen: ReadonlySet<number>): void {
+export function saveSearch(userId: number, search: DiscoverSearch): void {
   try {
-    window.sessionStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-MAX_SEEN)));
+    window.localStorage.setItem(KEY, JSON.stringify({ userId, distanceKm: search.distanceKm, filters: search.filters }));
   } catch {
-    // not persisted; still works for this page view
-  }
-}
-
-export function loadDistance(): number {
-  try {
-    const value = Number(window.localStorage.getItem(DISTANCE_KEY));
-    if (Number.isFinite(value) && value >= MIN_DISTANCE_KM && value <= MAX_DISTANCE_KM) return Math.round(value);
-  } catch {
-    // ignore
-  }
-  return DEFAULT_DISTANCE_KM;
-}
-
-export function saveDistance(distanceKm: number): void {
-  try {
-    window.localStorage.setItem(DISTANCE_KEY, String(distanceKm));
-  } catch {
-    // ignore
+    // not kept; still works for this visit
   }
 }

@@ -114,8 +114,6 @@ public class UserMapper {
         dto.setHobbies(user.getHobbies());
         dto.setFavoriteMusic(user.getFavoriteMusic());
         dto.setWeekendPlans(user.getWeekendPlans());
-        dto.setAgePreference(user.getAgePreference());
-        dto.setDistancePreference(user.getDistancePreference());
 
         return dto;
     }
@@ -169,8 +167,6 @@ public class UserMapper {
         dto.setApproved(user.isApproved());
         dto.setBanned(user.isBanned());
         dto.setBanReason(user.getBanReason());
-        dto.setConfirmed(user.isConfirmed());
-        dto.setPersonalityScore(user.getPersonalityScore());
         dto.setImages(user.getImages() != null ? user.getImages().stream().map(userImageMapper::toDTO).toList() : null);
 
         return dto;
@@ -190,8 +186,6 @@ public class UserMapper {
         dto.setApproved(user.isApproved());
         dto.setBanned(user.isBanned());
         dto.setBanReason(user.getBanReason());
-        dto.setConfirmed(user.isConfirmed());
-        dto.setPersonalityScore(user.getPersonalityScore());
 
         dto.setImages(images.stream().map(userImageMapper::toDTO).toList());
 
@@ -241,8 +235,6 @@ public class UserMapper {
         user.setHobbies(dto.getHobbies());
         user.setFavoriteMusic(dto.getFavoriteMusic());
         user.setWeekendPlans(dto.getWeekendPlans());
-        user.setAgePreference(dto.getAgePreference());
-        user.setDistancePreference(dto.getDistancePreference());
 
         return user;
     }
@@ -269,8 +261,6 @@ public class UserMapper {
         user.setHobbies(dto.getHobbies());
         user.setFavoriteMusic(dto.getFavoriteMusic());
         user.setWeekendPlans(dto.getWeekendPlans());
-        user.setAgePreference(dto.getAgePreference());
-        user.setDistancePreference(dto.getDistancePreference());
 
         return user;
     }
@@ -286,8 +276,6 @@ public class UserMapper {
         user.setEmail(dto.getEmail());
         user.setApproved(dto.isApproved());
         user.setBanned(dto.isBanned());
-        user.setConfirmed(dto.isConfirmed());
-        user.setPersonalityScore(dto.getPersonalityScore());
         user.setImages(dto.getImages() != null ? dto.getImages().stream().map(userImageMapper::toUserImageEntity).toList() : null);
 
         return user;

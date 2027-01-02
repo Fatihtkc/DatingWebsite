@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.repository.UserPassRepository;
 import com.datingapp.backend.dto.match.MatchDTO;
 import com.datingapp.backend.exception.ConflictException;
 import com.datingapp.backend.mapper.MatchMapper;
@@ -33,6 +34,7 @@ public class MatchServiceImpl implements MatchService {
 
     private final MatchRepository matchRepository;
     private final UserLikeRepository likeRepository;
+    private final UserPassRepository passRepository;
     private final MatchMapper matchMapper;
     private final UserImageService userImageService;
     private final MatchCreationService matchCreationService;
@@ -79,6 +81,9 @@ public class MatchServiceImpl implements MatchService {
         // back. The conversation stays, read-only: sending needs a match (MessageServiceImpl.saveMessage).
         matchRepository.deleteBetween(user1Id, user2Id);
         likeRepository.deleteBetween(user1Id, user2Id);
+
+        // Whoever ended it does not want to meet the same person in Discover the next minute.
+        passRepository.record(userId, userId.equals(user1Id) ? user2Id : user1Id, LocalDateTime.now());
     }
 
     @Override

@@ -1,6 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { AYLA, DENIZ } from '../support/accounts';
 import { login } from '../support/auth';
+import { likeOnDiscover } from '../support/discover';
 import { resetLink, verificationCode } from '../support/mailpit';
 import { testPng } from '../support/png';
 
@@ -39,17 +40,20 @@ test('a new member signs up with the e-mail code, shares a location and uploads 
   await expect(page.getByRole('status').getByText('Under review')).toBeVisible();
 });
 
-async function likeOnDiscover(page: Page, name: string) {
-  await page.goto('/app/discover');
-  const card = page.getByRole('article').filter({ hasText: name });
-  await expect(card.first()).toBeVisible();
-  await card.first().getByRole('button', { name: 'Like' }).click();
-}
-
 test('two members like each other, match and chat in real time', async ({ browser }) => {
   const aylaContext = await browser.newContext();
   const ayla = await aylaContext.newPage();
   await login(ayla, AYLA, /\/app\/discover$/);
+  // A pass is kept on the server (gone after a reload) and can be undone.
+  const first = await ayla.getByRole('article').getByRole('heading', { level: 2 }).innerText();
+  await ayla.getByRole('button', { name: 'Pass' }).click();
+  await expect(ayla.getByRole('heading', { level: 2, name: first })).toHaveCount(0);
+  const undone = ayla.waitForResponse((response) => response.request().method() === 'DELETE' && response.url().endsWith('/pass'));
+  await ayla.getByRole('button', { name: 'Undo' }).click();
+  expect((await undone).status()).toBe(204);
+  await ayla.reload();
+  await expect(ayla.getByRole('article').getByRole('heading', { level: 2, name: first })).toBeVisible();
+
   await likeOnDiscover(ayla, DENIZ.firstName);
 
   const denizContext = await browser.newContext();

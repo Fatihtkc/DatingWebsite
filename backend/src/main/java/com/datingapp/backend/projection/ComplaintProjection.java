@@ -26,8 +26,6 @@ public interface ComplaintProjection {
     /** The moderation flags, so staff actions from a complaint start from the member's real state. */
     Boolean getComplainantApproved();
     Boolean getComplainantBanned();
-    Boolean getComplainantConfirmed();
-    Integer getComplainantPersonalityScore();
     String getComplainantImageUrl();
     Long getComplainedId();
     String getComplainedUsername();
@@ -36,7 +34,5 @@ public interface ComplaintProjection {
     String getComplainedEmail();
     Boolean getComplainedApproved();
     Boolean getComplainedBanned();
-    Boolean getComplainedConfirmed();
-    Integer getComplainedPersonalityScore();
     String getComplainedImageUrl();
 }

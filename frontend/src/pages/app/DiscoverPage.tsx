@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { toUserMessage } from '@/api/errors';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { ApiError, toUserMessage } from '@/api/errors';
 import { getUserImages } from '@/api/userApi';
 import { Button } from '@/components/common/Button';
 import { EmptyState, ErrorState } from '@/components/common/StateViews';
@@ -10,10 +10,11 @@ import { FormField } from '@/components/common/FormField';
 import { DiscoverCard } from '@/components/dating/DiscoverCard';
 import { DiscoverSkeleton } from '@/components/dating/DiscoverSkeleton';
 import { MatchNotice, type LikeNotice } from '@/components/dating/MatchNotice';
-import { getNearbyUsers, MAX_DISTANCE_KM, MIN_DISTANCE_KM } from '@/features/discover/discoverApi';
-import { loadDistance, loadSeen, saveDistance, saveSeen } from '@/features/discover/discoverStorage';
+import { BATCH_SIZE, getRecommendations, MAX_DISTANCE_KM, MIN_DISTANCE_KM, passUser, undoPass } from '@/features/discover/discoverApi';
+import { loadSearch, saveSearch } from '@/features/discover/discoverStorage';
 import { ageProblem, buildQueue, filterParams, hasActiveFilters, NO_FILTERS, searchKey, type DiscoverFilters, type DiscoverSearch } from '@/features/discover/filters';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useAuth } from '@/features/auth/useAuth';
 import type { LikeOutcome } from '@/features/likes/likeFlow';
 import { useLikeUser } from '@/features/likes/useLikeUser';
 import { approvedImages } from '@/features/media/images';
@@ -22,15 +23,21 @@ import { LocationUpdateControl } from '@/features/location/LocationUpdateControl
 import { usePageTitle } from '@/hooks/usePageTitle';
 import type { NearbyUser } from '@/types/social';
 import { cx } from '@/utils/cx';
-import { displayName, nextPageParam } from '@/utils/format';
+import { displayName } from '@/utils/format';
 
 const PREFETCH_WHEN_BELOW = 3;
 /**
- * How long the distance and the filters must stay unchanged before they are searched. The nearby endpoint allows
+ * How long the distance and the filters must stay unchanged before they are searched. The endpoint allows
  * 30 requests per minute per member; a slider fires a change on every 1 km step, so searching on each one used to
  * reach that limit (429) after a few drags. Releasing the slider searches at once.
  */
 export const SEARCH_DELAY_MS = 400;
+
+/** False when the last answer held only people from earlier ones: asking again would not help. */
+function bringsSomeoneNew(answers: readonly NearbyUser[][]): boolean {
+  const earlier = new Set(answers.slice(0, -1).flat().map((user) => user.id));
+  return answers.at(-1)?.some((user) => !earlier.has(user.id)) ?? false;
+}
 
 function toNotice(outcome: LikeOutcome, user: NearbyUser): LikeNotice {
   const name = displayName(user);
@@ -42,37 +49,53 @@ function toNotice(outcome: LikeOutcome, user: NearbyUser): LikeNotice {
 export function DiscoverPage() {
   usePageTitle('Discover');
 
-  const [distanceKm, setDistanceKm] = useState(loadDistance); // shown at once while the slider moves
-  const [filters, setFilters] = useState<DiscoverFilters>(NO_FILTERS);
-  const [seen, setSeen] = useState(loadSeen);
+  const { state } = useAuth();
+  const userId = state.status === 'authenticated' ? state.session.userId : 0;
+  const [stored] = useState(() => loadSearch(userId));
+  const [distanceKm, setDistanceKm] = useState(stored.distanceKm); // shown at once while the slider moves
+  const [filters, setFilters] = useState<DiscoverFilters>(stored.filters);
+  const [seen, setSeen] = useState<ReadonlySet<number>>(new Set()); // liked or passed on this visit
   const [notice, setNotice] = useState<LikeNotice | null>(null);
   const [controlsOpen, setControlsOpen] = useState(false); // phones and tablets only (CSS)
   const like = useLikeUser();
+  // One after the other, so "Undo" never overtakes the pass it takes back.
+  const pass = useMutation({
+    scope: { id: 'discover-pass' },
+    mutationFn: ({ userId: id, undo }: { userId: number; undo: boolean }) => (undo ? undoPass(id) : passUser(id)),
+    onError: (error, { undo }) => {
+      // A person who is gone (404) needs no pass.
+      if (error instanceof ApiError && error.status === 404) return;
+      setNotice({ kind: 'error', text: toUserMessage(error, undo ? "We couldn't undo that. Please try again." : "We couldn't save your pass, so this person may come back.") });
+    },
+  });
 
   // The server searches from the stored location, so results load without asking the browser. The
   // location control below refreshes the stored location (automatically once per session when the
-  // browser already allows it) and invalidates ['nearby'] when it does.
-  // F10: the server filters. The distance and the filters are searched together once they have been still for
+  // browser already allows it) and invalidates ['discover'] when it does.
+  // The server filters. The distance and the filters are searched together once they have been still for
   // SEARCH_DELAY_MS, keyed by what would be sent (searchKey), so the same values never search twice.
   const draft = useMemo<DiscoverSearch>(() => ({ distanceKm, filters }), [distanceKm, filters]);
   const [search, searchNow] = useDebouncedValue(draft, SEARCH_DELAY_MS, searchKey);
   const searchedKm = search.distanceKm;
   const params = useMemo(() => filterParams(search.filters), [search.filters]);
   const agesWrong = ageProblem(filters);
-  useEffect(() => saveDistance(searchedKm), [searchedKm]);
+  useEffect(() => saveSearch(userId, search), [userId, search]);
 
   // One query per search: a newer search never shows an older answer (each result is stored under its own key,
   // and a superseded request is cancelled through its signal). The previous people stay visible while it loads.
+  // A "page" is simply the next answer: whoever was liked or passed on is left out of it, and whoever is still waiting
+  // is in it again (buildQueue drops the repeats). Nothing is kept after leaving the page, so it never shows old people.
   const nearby = useInfiniteQuery({
-    queryKey: ['nearby', searchedKm, params],
-    queryFn: ({ pageParam, signal }) => getNearbyUsers({ distanceKm: searchedKm, page: pageParam, filters: params }, signal),
+    queryKey: ['discover', searchedKm, params],
+    queryFn: ({ signal }) => getRecommendations({ distanceKm: searchedKm, filters: params }, signal),
     initialPageParam: 0,
-    getNextPageParam: nextPageParam,
+    getNextPageParam: (last, all) => (last.length === BATCH_SIZE && bringsSomeoneNew(all) ? all.length : undefined),
+    gcTime: 0,
     placeholderData: keepPreviousData,
   });
   const updating = nearby.isPlaceholderData;
 
-  const loaded = useMemo(() => nearby.data?.pages.flatMap((page) => page.content) ?? [], [nearby.data]);
+  const loaded = useMemo(() => nearby.data?.pages.flat() ?? [], [nearby.data]);
   const queue = useMemo(() => buildQueue(loaded, seen), [loaded, seen]);
   const current = queue[0];
 
@@ -102,11 +125,11 @@ export function DiscoverPage() {
     if (current) document.getElementById(`discover-${current.id}`)?.focus();
   }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- only the identity of the card matters
 
-  function markSeen(id: number) {
+  function markSeen(id: number, isSeen = true) {
     setSeen((previous) => {
       const next = new Set(previous);
-      next.add(id);
-      saveSeen(next);
+      if (isSeen) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
@@ -123,8 +146,16 @@ export function DiscoverPage() {
   }
 
   function onPass(user: NearbyUser) {
-    setNotice(null);
+    // The next person shows at once; the pass is sent in the background.
     markSeen(user.id);
+    setNotice({ kind: 'passed', userId: user.id, name: displayName(user) });
+    pass.mutate({ userId: user.id, undo: false });
+  }
+
+  function onUndoPass(id: number) {
+    markSeen(id, false);
+    setNotice(null);
+    pass.mutate({ userId: id, undo: true });
   }
 
   const fill = `${((distanceKm - MIN_DISTANCE_KM) / (MAX_DISTANCE_KM - MIN_DISTANCE_KM)) * 100}%`;
@@ -196,7 +227,7 @@ export function DiscoverPage() {
             {hasActiveFilters(filters) && <span className="control-section__state"> · on</span>}
           </summary>
           <div className="control-section__body">
-          <p className="field__hint">Only people who match are shown. People you already liked don&rsquo;t come back.</p>
+          <p className="field__hint">Only people who match are shown. People you liked don&rsquo;t come back; people you passed on can after 30 days.</p>
           <div className="form-grid">
             <FormField label="Youngest" type="number" inputMode="numeric" min={18} max={120} value={filters.minAge} onChange={(e) => setFilters({ ...filters, minAge: e.target.value })} />
             <FormField label="Oldest" type="number" inputMode="numeric" min={18} max={120} value={filters.maxAge} onChange={(e) => setFilters({ ...filters, maxAge: e.target.value })} />
@@ -220,7 +251,7 @@ export function DiscoverPage() {
       </aside>
 
       <section className="discover-stage" aria-label="People near you" aria-busy={updating || nearby.isPending}>
-      <MatchNotice notice={notice} />
+      <MatchNotice notice={notice} onUndoPass={onUndoPass} />
       {updating && (
         <p className="status-pill" role="status">
           <span className="btn__spinner" aria-hidden="true" />

@@ -128,8 +128,6 @@ export const profileSchema = z.object({
   hobbies: optionalText(1000),
   favoriteMusic: optionalText(200),
   weekendPlans: optionalText(500),
-  agePreference: optionalText(500),
-  distancePreference: optionalText(500),
 });
 export type ProfileValues = z.infer<typeof profileSchema>;
 
@@ -146,6 +144,4 @@ export const EMPTY_PROFILE: ProfileValues = {
   hobbies: '',
   favoriteMusic: '',
   weekendPlans: '',
-  agePreference: '',
-  distancePreference: '',
 };

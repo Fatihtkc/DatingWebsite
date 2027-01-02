@@ -45,8 +45,6 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
             u1.email AS complainantEmail,
             u1.approved AS complainantApproved,
             u1.banned AS complainantBanned,
-            u1.confirmed AS complainantConfirmed,
-            u1.personality_score AS complainantPersonalityScore,
             (   SELECT ui1.image_url
                 FROM user_images ui1
                 WHERE ui1.user_id = u1.id
@@ -60,8 +58,6 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
             u2.email AS complainedEmail,
             u2.approved AS complainedApproved,
             u2.banned AS complainedBanned,
-            u2.confirmed AS complainedConfirmed,
-            u2.personality_score AS complainedPersonalityScore,
             (   SELECT ui2.image_url
                 FROM user_images ui2
                 WHERE ui2.user_id = u2.id
@@ -109,8 +105,6 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
             u1.email AS complainantEmail,
             u1.approved AS complainantApproved,
             u1.banned AS complainantBanned,
-            u1.confirmed AS complainantConfirmed,
-            u1.personality_score AS complainantPersonalityScore,
             (   SELECT ui1.image_url
                 FROM user_images ui1
                 WHERE ui1.user_id = u1.id
@@ -124,8 +118,6 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
             u2.email AS complainedEmail,
             u2.approved AS complainedApproved,
             u2.banned AS complainedBanned,
-            u2.confirmed AS complainedConfirmed,
-            u2.personality_score AS complainedPersonalityScore,
             (   SELECT ui2.image_url
                 FROM user_images ui2
                 WHERE ui2.user_id = u2.id

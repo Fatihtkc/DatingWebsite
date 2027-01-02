@@ -40,8 +40,6 @@ export function buildSignupRequest(account: AccountValues, profile: ProfileValue
     weekendPlans: textOrUndefined(profile.weekendPlans),
     bodyType: toEnum(Object.values(BodyType), profile.bodyType),
     relationshipType: toEnum(Object.values(RelationshipType), profile.relationshipType),
-    agePreference: textOrUndefined(profile.agePreference),
-    distancePreference: textOrUndefined(profile.distancePreference),
     smoke: toEnum(Object.values(Smoking), profile.smoke),
     alcohol: toEnum(Object.values(Alcohol), profile.alcohol),
     diet: toEnum(Object.values(Diet), profile.diet),

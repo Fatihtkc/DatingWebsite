@@ -49,8 +49,8 @@ class SessionSecurityIT {
         memberEmail = "member-" + suffix + "@example.test";
         staffEmail = "staff-" + suffix + "@example.test";
 
-        jdbc.update("INSERT INTO users (birth_date, username, email, password, approved, banned, confirmed, personality_score, role, location_point) "
-                + "VALUES ('1990-01-01', ?, ?, ?, b'1', b'0', b'0', 0, 'USER', ST_SRID(POINT(29.0, 41.0), 4326))",
+        jdbc.update("INSERT INTO users (birth_date, username, email, password, approved, banned, role, location_point) "
+                + "VALUES ('1990-01-01', ?, ?, ?, b'1', b'0', 'USER', ST_SRID(POINT(29.0, 41.0), 4326))",
             "member_" + suffix, memberEmail, passwordEncoder.encode(PASSWORD));
         memberId = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, memberEmail);
 

@@ -125,8 +125,8 @@ class MemberVisibilityIT {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO users (birth_date, username, email, password, approved, banned, confirmed, personality_score, role, location_point) "
-                    + "VALUES ('1990-05-17', ?, ?, 'not-a-real-hash', ?, ?, b'0', 0, 'USER', ST_SRID(POINT(29.0, 41.0), 4326))",
+                "INSERT INTO users (birth_date, username, email, password, approved, banned, role, location_point) "
+                    + "VALUES ('1990-05-17', ?, ?, 'not-a-real-hash', ?, ?, 'USER', ST_SRID(POINT(29.0, 41.0), 4326))",
                 Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, "mv_" + name);
             ps.setString(2, "mv-" + name.replace('_', '-') + "@example.test");

@@ -25,9 +25,6 @@ public class UserAdminDTO {
     private boolean banned;
     /** V17: why, while banned. */
     private com.datingapp.backend.enums.BanReason banReason;
-    private boolean confirmed;
-
-    private int personalityScore;
 
     private List<ImageDTO> images;
 
