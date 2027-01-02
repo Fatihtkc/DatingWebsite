@@ -209,6 +209,7 @@ public class UserImageServiceImpl implements UserImageService {
                 List<UserImage> images = new ArrayList<>();
                 for (var result : batchResult.accepted()){
                     UserImage image = new UserImage();
+                    image.setUploadedAt(LocalDateTime.now(clock));
                     image.setUser(user);
                     image.setImageUrl(result.url());
                     image.setModerationStatus(result.moderationStatus());

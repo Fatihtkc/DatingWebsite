@@ -1,5 +1,9 @@
 package com.datingapp.backend.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
+import com.datingapp.backend.dto.stats.TeamReportDTO;
+import com.datingapp.backend.dto.stats.ActivityReportDTO;
 import com.datingapp.backend.dto.stats.UserStatsDTO;
 import com.datingapp.backend.service.UserStatsService;
 
@@ -21,5 +25,19 @@ public class UserStatsController{
     @PreAuthorize("hasAnyRole('MODERATOR','MANAGER')")
     public ResponseEntity<UserStatsDTO> getStats(){
         return ResponseEntity.ok(userStatsService.getStats());
+    }
+
+    /** Sign-ups, likes, matches and messages per day; {@code days} 7 to 365. */
+    @GetMapping("/activity")
+    @PreAuthorize("hasRole('MANAGER')")
+    public ResponseEntity<ActivityReportDTO> getActivity(@RequestParam(defaultValue = "30") @Min(7) @Max(365) int days){
+        return ResponseEntity.ok(userStatsService.activity(days));
+    }
+
+    /** Moderation queues and the decisions of each staff member. */
+    @GetMapping("/team")
+    @PreAuthorize("hasRole('MANAGER')")
+    public ResponseEntity<TeamReportDTO> getTeam(@RequestParam(defaultValue = "30") @Min(7) @Max(365) int days){
+        return ResponseEntity.ok(userStatsService.team(days));
     }
 }

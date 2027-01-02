@@ -29,6 +29,8 @@ export type PhotoRejectionReason =
   | 'OTHER';
 export type BanReason = 'FAKE_PROFILE' | 'HARASSMENT' | 'INAPPROPRIATE_CONTENT' | 'SCAM' | 'SPAM' | 'UNDERAGE' | 'OTHER';
 export type ComplaintResolution = 'ACTION_TAKEN' | 'NO_VIOLATION' | 'NOT_ENOUGH_EVIDENCE' | 'DUPLICATE';
+/** How staff filter members. */
+export type MemberStatus = 'PENDING' | 'APPROVED' | 'BANNED';
 export type AccountDecisionType = 'APPROVED' | 'BANNED' | 'BAN_LIFTED';
 
 /** Profile verification (V19). */

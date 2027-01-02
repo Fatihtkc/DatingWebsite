@@ -42,6 +42,8 @@ export const MANAGER_ROUTES = {
   home: '/manager',
   moderators: '/manager/moderators',
   managers: '/manager/managers',
+  staffActions: '/manager/staff-history',
+  reports: '/manager/reports',
   users: '/manager/users',
   user: (id: number) => `/manager/users/${id}`,
   pendingImages: '/manager/photos',

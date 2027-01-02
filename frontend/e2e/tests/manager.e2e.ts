@@ -48,6 +48,15 @@ test('a manager hires, edits and removes a moderator', async ({ page }) => {
   await page.getByRole('listitem').filter({ hasText: 'Nora Lead' }).getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove account' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Nora Lead' })).toHaveCount(0);
+
+  // V20: all of it is in the staff history, and the reports open.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Staff history' }).click();
+  const entries = page.getByRole('listitem').filter({ hasText: /Nora/ });
+  await expect(entries).toHaveText([/^Removed: Nora Lead/, /^Details changed: Nora Lead/, /^Hired: Nora Newhire/]);
+  await expect(entries.first()).toContainText(`By ${MANAGER.name}`);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reports' }).click();
+  await expect(page.getByRole('heading', { name: 'How moderation keeps up' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Queues' }).getByRole('row')).toHaveCount(5);
 });
 
 test('a manager cannot remove themselves', async ({ page }) => {

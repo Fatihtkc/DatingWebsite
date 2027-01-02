@@ -35,6 +35,10 @@ public class UserImage {
     @Column(nullable = false)
     private ModerationStatus moderationStatus = ModerationStatus.PENDING;
 
+    /** V20: null for photos from before. */
+    @Column(name = "uploaded_at")
+    private java.time.LocalDateTime uploadedAt;
+
     /** V14: the last manual decision, by which staff account (table and id) and when; null before any. */
     @Column(name = "reviewed_at")
     private java.time.LocalDateTime reviewedAt;

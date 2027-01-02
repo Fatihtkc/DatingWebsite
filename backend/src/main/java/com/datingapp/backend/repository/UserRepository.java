@@ -19,8 +19,9 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    @Query("SELECT u FROM User u WHERE u.deletedAt IS NULL AND LOWER(CONCAT(u.firstName, ' ', u.lastName)) LIKE LOWER(CONCAT('%', :name, '%'))")
-    Page<User> searchByFullName(@Param("name") String name, Pageable page);
+    @Query("SELECT u FROM User u WHERE u.deletedAt IS NULL AND LOWER(CONCAT(u.firstName, ' ', u.lastName)) LIKE LOWER(CONCAT('%', :name, '%')) "
+        + "AND (:banned IS NULL OR u.banned = :banned) AND (:approved IS NULL OR u.approved = :approved)")
+    Page<User> searchByFullName(@Param("name") String name, @Param("banned") Boolean banned, @Param("approved") Boolean approved, Pageable page);
 
     List<User> findByBirthDateBetween(java.time.LocalDate startDate, java.time.LocalDate endDate);
 

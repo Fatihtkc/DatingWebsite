@@ -42,6 +42,9 @@ class StaffPasswordWebTest {
     @MockitoBean
     private ManagerService managerService;
 
+    @MockitoBean
+    private com.datingapp.backend.service.StaffActionLog staffActions;
+
     @Test
     @WithMockAccount(id = 3, role = Role.MODERATOR, email = "moderator-3@example.test")
     void aModeratorChangesTheirOwnPasswordWith204(){

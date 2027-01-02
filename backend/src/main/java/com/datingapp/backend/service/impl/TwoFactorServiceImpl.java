@@ -1,5 +1,7 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.enums.StaffActionType;
+import com.datingapp.backend.service.StaffActionLog;
 import com.datingapp.backend.dto.TwoFactorSetupDTO;
 import com.datingapp.backend.dto.TwoFactorStatusDTO;
 import com.datingapp.backend.enums.Role;
@@ -54,6 +56,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final CustomUserDetailsService accounts;
+    private final StaffActionLog staffActions;
     private final Clock clock;
 
     @Override
@@ -156,6 +159,7 @@ public class TwoFactorServiceImpl implements TwoFactorService {
         }
         remove(type, id);
         refreshTokenService.revokeAllForAccount(type, id);
+        staffActions.record(StaffActionType.TWO_FACTOR_RESET, type, id);
         log.info("Two-step verification of {} {} reset by manager {}", type, id, manager.getId());
     }
 

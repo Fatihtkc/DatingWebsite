@@ -1,5 +1,6 @@
 package com.datingapp.backend.service;
 
+import com.datingapp.backend.enums.MemberStatus;
 import com.datingapp.backend.dto.PasswordChangeRequestDTO;
 import com.datingapp.backend.dto.manager.ManagerCreateDTO;
 import com.datingapp.backend.dto.manager.ManagerUpdateDTO;
@@ -27,6 +28,6 @@ public interface ManagerService{
     Page<ManagerUpdateDTO> listAllManagers(Pageable page);
     ManagerUpdateDTO getManagerById(Long id);
 
-    Page<UserAdminDTO> searchUsersByName(String name, Pageable page);
+    Page<UserAdminDTO> searchUsers(String name, MemberStatus status, Pageable page);
   
 }

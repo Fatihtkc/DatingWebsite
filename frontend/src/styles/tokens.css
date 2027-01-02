@@ -43,6 +43,7 @@
 
   /* ---- semantic colour ---- */
   --page: var(--ivory);
+  --chart-mark: var(--plum-600);           /* bars of a one-measure chart, 9:1 on white */
   --surface: var(--white);
   --surface-sunken: var(--sand-100);
   --surface-dark: var(--plum-950);

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { listComplaints, listPendingImages } from '@/features/moderation/moderationApi';
 import { listStaff } from '@/features/staff/staffApi';
 import { MemberStats } from '@/components/staff/MemberStats';
@@ -11,8 +12,8 @@ const total = (load: (signal?: AbortSignal) => Promise<{ totalElements: number }
   (await load(signal)).totalElements;
 
 /**
- * The manager's overview. Counts come from one-item pages. The member-approval queue and the statistics
- * endpoint admit moderators only, so they are not shown here.
+ * The manager's overview. Counts come from one-item pages. The member-approval queue admits moderators only; how long
+ * it is shows in Reports.
  */
 export function ManagerDashboardPage() {
   usePageTitle('Management');
@@ -33,6 +34,9 @@ export function ManagerDashboardPage() {
         <QueueRow title="Profile verifications" to={MANAGER_ROUTES.verifications} count={verifications.data} error={verifications.error} />
         <QueueRow title="Open complaints" to={MANAGER_ROUTES.complaints} count={complaints.data} error={complaints.error} />
       </ul>
+      <p>
+        <Link to={MANAGER_ROUTES.reports}>See activity and moderation reports</Link>
+      </p>
       <MemberStats />
     </div>
   );

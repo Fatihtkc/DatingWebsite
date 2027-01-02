@@ -21,6 +21,8 @@ import { LoginPage } from '@/pages/auth/LoginPage';
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
 import { SignupPage } from '@/pages/auth/SignupPage';
 import { ManagerDashboardPage } from '@/pages/manager/ManagerDashboardPage';
+import { ReportsPage } from '@/pages/manager/ReportsPage';
+import { StaffActionsPage } from '@/pages/manager/StaffActionsPage';
 import { StaffAccountsPage } from '@/pages/manager/StaffAccountsPage';
 import { ComplaintDetailPage } from '@/pages/moderator/ComplaintDetailPage';
 import { ComplaintsPage } from '@/pages/moderator/ComplaintsPage';
@@ -51,8 +53,10 @@ const MODERATOR_NAV = [
 
 const MANAGER_NAV = [
   { to: MANAGER_ROUTES.home, label: 'Overview', end: true },
+  { to: MANAGER_ROUTES.reports, label: 'Reports' },
   { to: MANAGER_ROUTES.moderators, label: 'Moderators' },
   { to: MANAGER_ROUTES.managers, label: 'Managers' },
+  { to: MANAGER_ROUTES.staffActions, label: 'Staff history' },
   { to: MANAGER_ROUTES.users, label: 'People' },
   { to: MANAGER_ROUTES.pendingImages, label: 'Photos' },
   { to: MANAGER_ROUTES.photoReviews, label: 'Photo history' },
@@ -126,6 +130,8 @@ export const router = createBrowserRouter([
         element: <StaffLayout label="Manager" homeTo={MANAGER_ROUTES.home} items={MANAGER_NAV} />,
         children: [
           { path: MANAGER_ROUTES.home, element: <ManagerDashboardPage /> },
+          { path: MANAGER_ROUTES.reports, element: <ReportsPage /> },
+          { path: MANAGER_ROUTES.staffActions, element: <StaffActionsPage /> },
           { path: MANAGER_ROUTES.moderators, element: <StaffAccountsPage kind="moderator" /> },
           { path: MANAGER_ROUTES.managers, element: <StaffAccountsPage kind="manager" /> },
           { path: MANAGER_ROUTES.users, element: <UserSearchPage /> },

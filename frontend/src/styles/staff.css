@@ -92,3 +92,35 @@
 .verification-row__compare img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius-sm); }
 .verification-row__compare figcaption { font-size: var(--text-sm); color: var(--text-muted); }
 .verification-row__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* Reports: numbers first, then one small chart per measure (one colour: nothing to tell apart inside a chart). */
+.report { display: grid; gap: var(--space-5); }
+.report p, .report__subheading { margin: 0; }
+.report__subheading { font-family: var(--font-body); font-size: var(--text-md); }
+.report__table > summary { cursor: pointer; color: var(--link); margin-bottom: var(--space-3); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); margin: 0; }
+.tile { padding: var(--space-4) var(--space-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.tile dt { color: var(--text-muted); font-size: var(--text-sm); }
+.tile dd { margin: 0; }
+.tile__value { font: var(--weight-semibold) var(--text-2xl)/1.3 var(--font-display); }
+.tile__note { color: var(--text-muted); font-size: var(--text-sm); }
+.day-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); }
+.day-chart { margin: 0; padding: var(--space-4) var(--space-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.day-chart__title { font-weight: var(--weight-semibold); margin-bottom: var(--space-3); }
+.day-chart__plot { font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.day-chart__top { display: block; border-bottom: 1px solid var(--border); }
+.day-chart__bars { position: relative; display: flex; align-items: flex-end; height: 7rem; border-bottom: 1px solid var(--border-strong); touch-action: pan-y; }
+.day-chart__bar { flex: 1; min-width: 0; background: var(--chart-mark) content-box; padding-inline: 1px; border-radius: 4px 4px 0 0; }
+.day-chart__bar.is-active { background-color: var(--text); }
+.day-chart__tip {
+  position: absolute; bottom: 100%; transform: translate(-50%, -2px); padding: var(--space-1) var(--space-2); white-space: nowrap; pointer-events: none;
+  background: var(--surface-dark); color: var(--text-inverse); border-radius: var(--radius-sm);
+}
+.day-chart__ends { display: flex; justify-content: space-between; padding-top: var(--space-1); }
+.table-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.report__table .table-scroll { max-height: 24rem; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.table th, .table td { padding: var(--space-2) var(--space-4); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table th:first-child { text-align: left; font-weight: var(--weight-semibold); }
+.table thead th { color: var(--text-muted); font-weight: var(--weight-semibold); border-bottom: 1px solid var(--border); }
+.table tbody tr + tr > * { border-top: 1px solid var(--border); }

@@ -6,17 +6,27 @@ import { ModerationActions } from '@/components/staff/ModerationActions';
 import { UserReviewCard } from '@/components/staff/UserReviewCard';
 import { adminName } from '@/utils/format';
 import { searchUsers } from '@/features/moderation/moderationApi';
+import type { MemberStatus } from '@/types/enums';
+import { cx } from '@/utils/cx';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { nextPageParam } from '@/utils/format';
+
+const STATUSES: readonly { value: MemberStatus | null; label: string }[] = [
+  { value: null, label: 'Everyone' },
+  { value: 'PENDING', label: 'Awaiting approval' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'BANNED', label: 'Banned' },
+];
 
 export function UserSearchPage() {
   usePageTitle('Find people');
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<MemberStatus | null>(null);
 
   const results = useInfiniteQuery({
-    queryKey: ['moderation', 'search', query],
-    queryFn: ({ pageParam, signal }) => searchUsers(query, { page: pageParam, size: 20 }, signal),
+    queryKey: ['moderation', 'search', query, status],
+    queryFn: ({ pageParam, signal }) => searchUsers(query, status, { page: pageParam, size: 20 }, signal),
     initialPageParam: 0,
     getNextPageParam: nextPageParam,
   });
@@ -38,12 +48,26 @@ export function UserSearchPage() {
         <Button type="submit">Search</Button>
       </form>
 
+      <div className="segmented" role="group" aria-label="Show people">
+        {STATUSES.map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            className={cx('segmented__option', status === option.value && 'is-active')}
+            aria-pressed={status === option.value}
+            onClick={() => setStatus(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
       {results.isPending ? (
         <ListSkeleton label="Searching" />
       ) : results.isError ? (
         <ErrorState error={results.error} onRetry={() => void results.refetch()} fallback="We couldn't search right now." />
       ) : items.length === 0 ? (
-        <EmptyState title="No one found">{query ? `Nobody matches "${query}".` : 'There are no members yet.'}</EmptyState>
+        <EmptyState title="No one found">{query ? `Nobody here matches "${query}".` : 'There is nobody in this list.'}</EmptyState>
       ) : (
         <>
           <ul className="people">

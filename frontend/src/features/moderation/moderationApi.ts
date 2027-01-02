@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { http } from '@/api/axiosInstance';
 import { ApiError } from '@/api/errors';
-import type { BanReason, ComplaintResolution, PhotoRejectionReason } from '@/types/enums';
+import type { BanReason, ComplaintResolution, PhotoRejectionReason, MemberStatus } from '@/types/enums';
 import { PHOTO_REASONS } from './reasons';
 import type { Page, PageParams } from '@/types/api';
 import type { Complaint, ComplaintCategory, ComplaintStatus, MemberReview, PendingImage, PhotoReview, StaffProfile, UserAdmin } from '@/types/account';
@@ -33,9 +33,9 @@ export async function getMemberReview(userId: number, signal?: AbortSignal): Pro
   return data;
 }
 
-/** GET /api/admin/users/search?name= (MODERATOR, MANAGER). An empty name lists everyone. */
-export async function searchUsers(name: string, params: PageParams, signal?: AbortSignal): Promise<Page<UserAdmin>> {
-  const { data } = await http.get<Page<UserAdmin>>('/api/admin/users/search', { params: { name, ...params }, signal });
+/** GET /api/admin/users/search?name=&status= (MODERATOR, MANAGER). An empty name matches everyone; no status means any. */
+export async function searchUsers(name: string, status: MemberStatus | null, params: PageParams, signal?: AbortSignal): Promise<Page<UserAdmin>> {
+  const { data } = await http.get<Page<UserAdmin>>('/api/admin/users/search', { params: { name, ...(status && { status }), ...params }, signal });
   return data;
 }
 

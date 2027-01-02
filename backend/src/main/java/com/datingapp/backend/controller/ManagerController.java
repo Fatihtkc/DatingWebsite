@@ -1,5 +1,8 @@
 package com.datingapp.backend.controller;
 
+import com.datingapp.backend.enums.MemberStatus;
+import com.datingapp.backend.dto.StaffActionDTO;
+import com.datingapp.backend.service.StaffActionLog;
 import com.datingapp.backend.enums.Role;
 import com.datingapp.backend.dto.PasswordChangeRequestDTO;
 import com.datingapp.backend.dto.manager.ManagerCreateDTO;
@@ -29,7 +32,8 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class ManagerController {
 
-    private final ManagerService managerService;    
+    private final ManagerService managerService;
+    private final StaffActionLog staffActions;
 
     @GetMapping("/moderators")
     @PreAuthorize("hasRole('MANAGER')")
@@ -123,10 +127,20 @@ public class ManagerController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Who hired, changed or removed whom, newest first. */
+    @GetMapping("/staff-actions")
+    @PreAuthorize("hasRole('MANAGER')")
+    public ResponseEntity<Page<StaffActionDTO>> getStaffActions(@PageableDefault(page = 0, size = 20) Pageable pageable){
+
+        return ResponseEntity.ok(staffActions.history(pageable));
+    }
+
+    /** Members by (part of) the full name, optionally only those waiting, approved or banned. */
     @GetMapping("/users/search")
     @PreAuthorize("hasRole('MANAGER') or hasRole('MODERATOR')")
-    public ResponseEntity<Page<UserAdminDTO>> searchUsers(@RequestParam String name, @PageableDefault(page = 0, size = 20) Pageable pageable){
+    public ResponseEntity<Page<UserAdminDTO>> searchUsers(@RequestParam(defaultValue = "") String name, @RequestParam(required = false) MemberStatus status,
+            @PageableDefault(page = 0, size = 20) Pageable pageable){
 
-        return ResponseEntity.ok(managerService.searchUsersByName(name, pageable));
+        return ResponseEntity.ok(managerService.searchUsers(name, status, pageable));
     }
 }

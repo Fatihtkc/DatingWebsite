@@ -156,6 +156,7 @@ public class UserServiceImpl implements UserService {
 
         createdUser.setLocationPoint(createLocationPoint(dto.getLongitude(), dto.getLatitude()));
 
+        createdUser.setCreatedAt(java.time.LocalDateTime.now(clock));
         userRepository.save(createdUser);
 
         // Claims the address in account_emails in this transaction: a concurrent signup or staff hire with the

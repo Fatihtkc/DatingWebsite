@@ -113,6 +113,9 @@ public class User {
     @Column(name = "ban_reason")
     private com.datingapp.backend.enums.BanReason banReason;
 
+    /** V20: when the member signed up; null for accounts from before. */
+    private java.time.LocalDateTime createdAt;
+
     /** V18: when a moderator last approved the account; new members are shown more for a while. */
     private java.time.LocalDateTime approvedAt;
 

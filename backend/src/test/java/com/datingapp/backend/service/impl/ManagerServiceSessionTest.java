@@ -42,6 +42,7 @@ class ManagerServiceSessionTest {
     @Mock private AccountEmailService accountEmailService;
     @Mock private com.datingapp.backend.service.TwoFactorService twoFactorService;
     @Mock private com.datingapp.backend.repository.TokenRepository tokenRepository;
+    @Mock private com.datingapp.backend.service.StaffActionLog staffActions;
 
     @InjectMocks
     private ManagerServiceImpl service;

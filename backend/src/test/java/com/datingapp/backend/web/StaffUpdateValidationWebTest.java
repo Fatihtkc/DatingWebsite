@@ -44,6 +44,9 @@ class StaffUpdateValidationWebTest {
     @MockitoBean
     private ManagerService managerService;
 
+    @MockitoBean
+    private com.datingapp.backend.service.StaffActionLog staffActions;
+
     @Test
     @WithMockAccount(id = 1, role = Role.MANAGER, email = "manager-upd-1@example.test")
     void aFullUpdateReachesTheServiceForThePathId() throws Exception {

@@ -24,7 +24,9 @@ export function LoginSteps({ challenge: first, onSignedIn, onRestart }: LoginSte
 
   const setup = useQuery({
     queryKey: ['login-setup', challenge.challenge],
-    queryFn: ({ signal }) => beginLoginSetup(challenge.challenge, signal),
+    // Without the abort signal on purpose: a remount (React's StrictMode does one) would cancel this request and send a
+    // second one, and the key stored last on the server need not be the one on the screen.
+    queryFn: () => beginLoginSetup(challenge.challenge),
     enabled: challenge.step === 'TOTP_SETUP',
     staleTime: Infinity, // every request makes a new key, and the old one stops working
     gcTime: 0,

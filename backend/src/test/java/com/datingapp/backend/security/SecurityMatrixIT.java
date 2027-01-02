@@ -185,6 +185,9 @@ class SecurityMatrixIT {
         rows.add(row("GET", "/api/moderation/image-reviews").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("DELETE", "/api/admin/two-factor/{accountType}/{id}", "/api/admin/two-factor/USER/{NONE}").allow(Actor.MANAGER));
         rows.add(row("GET", "/api/stats").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("GET", "/api/stats/activity").allow(Actor.MANAGER));
+        rows.add(row("GET", "/api/stats/team").allow(Actor.MANAGER));
+        rows.add(row("GET", "/api/admin/staff-actions").allow(Actor.MANAGER));
         rows.add(row("GET", "/api/admin/users/search", "/api/admin/users/search?name=matrix").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("GET", "/api/admin/moderators/{id}", "/api/admin/moderators/{MOD}").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("PUT", "/api/admin/me/password").json("{\"oldPassword\":\"WrongPassword1\"," + strongPassword + "}")

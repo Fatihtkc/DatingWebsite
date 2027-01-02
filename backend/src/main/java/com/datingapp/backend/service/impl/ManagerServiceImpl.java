@@ -1,5 +1,8 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.enums.StaffActionType;
+import com.datingapp.backend.enums.MemberStatus;
+import com.datingapp.backend.service.StaffActionLog;
 import com.datingapp.backend.service.TwoFactorService;
 import com.datingapp.backend.dto.PasswordChangeRequestDTO;
 import com.datingapp.backend.dto.manager.ManagerCreateDTO;
@@ -60,6 +63,7 @@ public class ManagerServiceImpl implements ManagerService {
     private final RefreshTokenService refreshTokenService;
     private final AccountEmailService accountEmailService;
     private final TwoFactorService twoFactorService;
+    private final StaffActionLog staffActions;
     private final com.datingapp.backend.repository.TokenRepository tokenRepository;
 
     @Override
@@ -91,6 +95,7 @@ public class ManagerServiceImpl implements ManagerService {
 
         Moderator saved = moderatorRepo.save(moderator);
         accountEmailService.register(saved.getEmail(), Role.MODERATOR, saved.getId());
+        staffActions.record(StaffActionType.HIRED, Role.MODERATOR, saved.getId());
 
         return moderatorMapper.toDTO(saved);
     }
@@ -98,7 +103,10 @@ public class ManagerServiceImpl implements ManagerService {
     @Override
     @Transactional
     public void fireModerator(Long moderatorId){
-        moderatorRepo.findById(moderatorId).ifPresent(moderator -> scheduleReplacedPhoto(moderator.getImageUrl()));
+        moderatorRepo.findById(moderatorId).ifPresent(moderator -> {
+            scheduleReplacedPhoto(moderator.getImageUrl());
+            staffActions.record(StaffActionType.REMOVED, Role.MODERATOR, moderatorId);
+        });
         refreshTokenService.revokeAllForAccount(Role.MODERATOR, moderatorId);
         tokenRepository.deleteByAccount(Role.MODERATOR, moderatorId); // F12: no reset link outlives the account
         accountEmailService.release(Role.MODERATOR, moderatorId);
@@ -118,8 +126,10 @@ public class ManagerServiceImpl implements ManagerService {
             throw new UniqueConstraintViolationException("Email is already in use");
         }
 
+        boolean emailChanged = dto.getEmail() != null && !dto.getEmail().equals(existing.getEmail());
+
         // The e-mail is the token subject: changing it ends every session of this account.
-        if (dto.getEmail() != null && !dto.getEmail().equals(existing.getEmail())){
+        if (emailChanged){
             existing.incrementTokenVersion();
             refreshTokenService.revokeAllForAccount(Role.MODERATOR, moderatorId);
             tokenRepository.deleteByAccount(Role.MODERATOR, moderatorId); // a link mailed to the old address stops working
@@ -144,6 +154,7 @@ public class ManagerServiceImpl implements ManagerService {
         }
 
         Moderator saved = moderatorRepo.save(existing);
+        staffActions.record(emailChanged ? StaffActionType.EMAIL_CHANGED : StaffActionType.UPDATED, Role.MODERATOR, moderatorId);
 
         return moderatorMapper.toDTO(saved);
     }
@@ -232,6 +243,7 @@ public class ManagerServiceImpl implements ManagerService {
 
         Manager saved = managerRepo.save(manager);
         accountEmailService.register(saved.getEmail(), Role.MANAGER, saved.getId());
+        staffActions.record(StaffActionType.HIRED, Role.MANAGER, saved.getId());
 
         return managerMapper.toDTO(saved);
     }
@@ -239,7 +251,10 @@ public class ManagerServiceImpl implements ManagerService {
     @Override
     @Transactional
     public void fireManager(Long managerId){
-        managerRepo.findById(managerId).ifPresent(manager -> scheduleReplacedPhoto(manager.getImageUrl()));
+        managerRepo.findById(managerId).ifPresent(manager -> {
+            scheduleReplacedPhoto(manager.getImageUrl());
+            staffActions.record(StaffActionType.REMOVED, Role.MANAGER, managerId);
+        });
         refreshTokenService.revokeAllForAccount(Role.MANAGER, managerId);
         tokenRepository.deleteByAccount(Role.MANAGER, managerId); // F12: no reset link outlives the account
         accountEmailService.release(Role.MANAGER, managerId);
@@ -259,8 +274,10 @@ public class ManagerServiceImpl implements ManagerService {
             throw new UniqueConstraintViolationException("Email is already in use");
         }
 
+        boolean emailChanged = dto.getEmail() != null && !dto.getEmail().equals(existing.getEmail());
+
         // The e-mail is the token subject: changing it ends every session of this account.
-        if (dto.getEmail() != null && !dto.getEmail().equals(existing.getEmail())){
+        if (emailChanged){
             existing.incrementTokenVersion();
             refreshTokenService.revokeAllForAccount(Role.MANAGER, managerId);
             tokenRepository.deleteByAccount(Role.MANAGER, managerId); // a link mailed to the old address stops working
@@ -285,6 +302,7 @@ public class ManagerServiceImpl implements ManagerService {
         }
 
         Manager saved = managerRepo.save(existing);
+        staffActions.record(emailChanged ? StaffActionType.EMAIL_CHANGED : StaffActionType.UPDATED, Role.MANAGER, managerId);
 
         return managerMapper.toDTO(saved);
     }
@@ -300,8 +318,10 @@ public class ManagerServiceImpl implements ManagerService {
     }
 
     @Override
-    public Page<UserAdminDTO> searchUsersByName(String name, Pageable pageable){
-        Page<User> users = userRepo.searchByFullName(name, pageable);
+    public Page<UserAdminDTO> searchUsers(String name, MemberStatus status, Pageable pageable){
+        Boolean banned = status == null ? null : status == MemberStatus.BANNED;
+        Boolean approved = status == null || status == MemberStatus.BANNED ? null : status == MemberStatus.APPROVED;
+        Page<User> users = userRepo.searchByFullName(name, banned, approved, pageable);
 
         Map<Long, List<UserImage>> imagesByUserId = userImageService.loadApprovedImages(users.getContent());
 

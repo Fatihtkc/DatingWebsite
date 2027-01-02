@@ -51,7 +51,7 @@ jobs:
           cache: maven
       - name: Unit and integration tests
         shell: bash # with pipefail
-        run: ./mvnw -B -ntp verify -Dmysql.image=mysql:${{ matrix.mysql }} | tee verify.log
+        run: ./mvnw -B -ntp verify -Dit.forks=2 -Dmysql.image=mysql:${{ matrix.mysql }} | tee verify.log
       - name: Summary
         if: always()
         run: |
