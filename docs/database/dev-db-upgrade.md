@@ -1,6 +1,6 @@
-# Geliştirici veritabanını V3–V14'e yükseltme (runbook)
+# Geliştirici veritabanını V3–V22'ye yükseltme (runbook)
 
-**Durum (2026-11-28):** `soulm_schema` V1'de baseline alındı ve V2'yi uyguladı. **V3–V14 uygulanmadı** (V14, 2026-12-21: fotoğraf inceleme kaydı ve sohbet fotoğrafı şikâyetleri; yalnızca ekleme yapar, mevcut şikâyetler `PROFILE` olur). Backend bu veritabanına karşı başlatıldığı anda Flyway bekleyen **bütün** migration'ları sırayla, tek seferde çalıştırır. MySQL'de DDL transaction içinde değildir; yarıda kalan bir migration geri alınmaz. Bu yüzden aşağıdaki sıra önemlidir.
+**Durum (2026-11-28):** `soulm_schema` V1'de baseline alındı ve V2'yi uyguladı. **V3–V22 uygulanmadı.** V18 `users` tablosundaki dört kullanılmayan sütunu (`age_preference`, `distance_preference`, `personality_score`, `confirmed`) içeriğiyle birlikte siler; V16 personel oturumlarını kapatır ve personel ilk girişte iki adımlı doğrulama kurar. Ötekiler ekleme yapar (V14, 2026-12-21: fotoğraf inceleme kaydı ve sohbet fotoğrafı şikâyetleri; yalnızca ekleme yapar, mevcut şikâyetler `PROFILE` olur). Backend bu veritabanına karşı başlatıldığı anda Flyway bekleyen **bütün** migration'ları sırayla, tek seferde çalıştırır. MySQL'de DDL transaction içinde değildir; yarıda kalan bir migration geri alınmaz. Bu yüzden aşağıdaki sıra önemlidir.
 
 **Bu belgedeki hiçbir adım benim tarafımdan çalıştırılmadı.** Adım 1–4 veritabanınızı değiştirmez. Adım 5 değiştirir ve **ayrı onayınızı** gerektirir.
 

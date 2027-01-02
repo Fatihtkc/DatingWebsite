@@ -12,7 +12,7 @@
 
 ## The migrations
 
-All of them are additive or rewrite data only as stated.
+All of them are additive or rewrite data only as stated, except V18, which drops four unused columns.
 
 | Version | What it does | Data it changes |
 |---|---|---|
@@ -30,6 +30,14 @@ All of them are additive or rewrite data only as stated.
 | V12 | `push_devices` (one row per browser receiving a member's pushes) | copies every non-empty `notification_settings.fcm_token` into it (a shared token keeps the first) |
 | V13 | `push_device_challenges` (one-time codes proving a browser holds an FCM token) | none |
 | V14 | `user_images.reviewed_*`, `photo_reviews` (manual photo decisions), `complaints.category`/`message_id` + UNIQUE (`complainant_id`, `message_id`) | every existing complaint becomes `PROFILE` (default); existing photos keep `reviewed_*` NULL |
+| V15 | `messages.edited_at`, `messages.deleted_at` | none |
+| V16 | `two_factor`, `two_factor_recovery_codes`, `login_challenges`, `known_devices` | **revokes the refresh tokens of staff** (they log in again and set up two-step verification) |
+| V17 | `user_images.sort_order` and `rejection_reason`, `photo_reviews.reason`, ban and complaint reasons | existing photos keep the order they were shown in |
+| V18 | `user_passes`, `users.approved_at`, `users.last_active_at` | **drops** `users.age_preference`, `distance_preference`, `personality_score` and `confirmed` with their contents (nothing read them; owner's decision) |
+| V19 | `users.verified_at`, `profile_verifications` (selfies) | none |
+| V20 | `users.created_at`, `user_images.uploaded_at`, `staff_actions` | none; older rows keep NULL |
+| V21 | `ban_appeals` | none |
+| V22 | `users.language` | every existing member gets `en` until the next login |
 
 **Never edit an applied migration.** On 2026-11-26 the dev database refused to start with a checksum mismatch on V2: a block had been appended to the file after the database had applied it. The file was restored byte for byte from the editor's local history (checksum `1773187548` again), without `flyway repair`. V2 must stay exactly as it is; a change to the schema is always a new version.
 
@@ -43,7 +51,7 @@ All of them are additive or rewrite data only as stated.
 
 ## The developer database
 
-There is **no production environment**: the only existing database is the owner's local `soulm_schema` with synthetic data. It was baselined at V1 on 2026-11-22 and has applied V2. **V3 and later have not been applied to it**, by the owner's decision: starting the backend against it runs every pending migration at once. Run the read-only checks below first, and take a backup.
+There is **no production environment**: the only existing database is the owner's local `soulm_schema` with synthetic data. It was baselined at V1 on 2026-11-22 and has applied V2 (last checked in November 2026). **V3 and later have not been applied to it**, by the owner's decision: starting the backend against it runs every pending migration at once. Run the read-only checks below first, and take a backup.
 
 ### Back up first (outside the repository)
 
@@ -108,6 +116,6 @@ SELECT normalized, GROUP_CONCAT(t) AS tables FROM (
 
 ## Requirements
 
-- **Integration tests (`*IT`, `./mvnw verify`) need Docker**, for example Docker Desktop on Windows with the WSL 2 backend. Testcontainers starts `mysql:8.0` (and `redis:7.4-alpine` for the shared-state tests). Without Docker these tests **fail with "Could not find a valid Docker environment"**; they are never skipped silently.
+- **Integration tests (`*IT`, `./mvnw verify`) need Docker**, for example Docker Desktop on Windows with the WSL 2 backend. Testcontainers starts `mysql:8.0` (`-Dmysql.image=mysql:8.4` tests the version of the deployment; CI runs both) (and `redis:7.4-alpine` for the shared-state tests). Without Docker these tests **fail with "Could not find a valid Docker environment"**; they are never skipped silently.
 - Unit and controller tests (`./mvnw test`) need **no** Docker.
 - The database account used by the application needs `CREATE, ALTER, INDEX, REFERENCES` on the schema so migrations can run (see `docs/security/secret-rotation.md`).

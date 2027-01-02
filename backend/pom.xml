@@ -221,6 +221,8 @@
 					<reuseForks>true</reuseForks>
 					<!-- Without a limit each JVM may take a quarter of the machine, and the MySQL containers need theirs. -->
 					<argLine>-Xmx2g -Dit.fork=${surefire.forkNumber}</argLine>
+					<!-- Every cached context keeps its own MySQL container (about 600 MB): twenty at once used up the memory. -->
+					<systemPropertyVariables><spring.test.context.cache.maxSize>3</spring.test.context.cache.maxSize></systemPropertyVariables>
 				</configuration>
 				<executions>
 					<execution>

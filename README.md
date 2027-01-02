@@ -1,6 +1,8 @@
 # SoulM
 
-A location-based dating website. People sign up after verifying their e-mail address, add photos (approved by a moderator), see approved members near them and like them. Two mutual likes make a match, and matched people can chat in real time, edit and delete their messages and send photos. Members can block and report each other. Moderators approve members, review photos and handle complaints; managers administer the staff.
+A location-based dating website in English, Turkish, German, Spanish and French. People sign up after verifying their e-mail address, add photos (approved by a moderator), see approved members near them, ordered by how well they fit, and like them or pass. Two mutual likes make a match, and matched people can chat in real time, edit and delete their messages and send photos. Members can block and report each other, have their profile verified with a selfie, turn on two-step verification, download their data and appeal a ban.
+
+Moderators approve members, review photos and selfies, and handle complaints and appeals. Managers administer the staff and see reports on activity and moderation. Two-step verification is mandatory for both.
 
 ## Repository layout
 
@@ -9,9 +11,11 @@ A location-based dating website. People sign up after verifying their e-mail add
 | `backend/` | Spring Boot 4.2 REST and WebSocket API (Java 21, Maven wrapper, MySQL 8, Flyway) |
 | `frontend/` | React 18 + TypeScript single-page app (Vite) |
 | `frontend/e2e/` | Playwright end-to-end tests and the isolated Docker test stack |
+| `deploy/` | Docker Compose deployment for one server, with monitoring, backup and restore |
+| `.github/workflows/` | CI: tests, secret checks, a trial deployment and end-to-end tests |
 | `docs/` | Database, security and historical documents (`docs/archive/` is outdated by design) |
 
-The two applications are independent. They talk over HTTP (`/api/**`) and STOMP over WebSocket (`/chat`).
+The two applications are independent. They talk over HTTP (`/api/**`) and STOMP over WebSocket (`/chat`). To put them on a server, see [deploy/README.md](deploy/README.md).
 
 ## Prerequisites
 
@@ -55,6 +59,8 @@ CREATE DATABASE soulm_schema;
    ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run (starts the "dev" profile)
    ```
 
+The first manager is created on an empty installation by [deploy/create-manager.sh](deploy/create-manager.sh); managers hire everybody else in the application. Staff set up an authenticator app at their first login.
+
 There is **no default profile**:
 - `./mvnw spring-boot:run` selects `dev` itself.
 - IDE run configurations need `SPRING_PROFILES_ACTIVE=dev`.
@@ -66,6 +72,7 @@ Optional settings (environment variables):
 |---|---|---|
 | `MODERATION_PROVIDER` | `manual` | `manual`: every photo waits for a moderator. `aws`: photos are screened by AWS Rekognition first (credentials from the standard AWS chain). |
 | `DB_POOL_SIZE` | `15` | Database connections per backend instance. Keep instances × size below MySQL's `max_connections`. |
+| `MAIL_FROM` | the value of `MAIL_USERNAME` | The sender address of e-mails. |
 | `FIREBASE_CREDENTIALS` | `classpath:firebase-service-account.json` | Where the Firebase service-account key is read from. |
 
 In production (`prod` profile) the backend also requires `DB_URL`, `DB_USERNAME`, `CORS_ALLOWED_ORIGIN` (one https origin), `FRONTEND_URL` and `TRUSTED_PROXIES` (the reverse proxy that terminates TLS), and a shared Redis for rate limits and chat across instances (`REDIS_URL` with `rediss://`), or `RATE_LIMIT_STORE=memory` with `RATE_LIMIT_SINGLE_INSTANCE=true` for a single instance. It refuses to start with unsafe values. `backend/src/main/resources/application-prod.properties.example` lists them.
