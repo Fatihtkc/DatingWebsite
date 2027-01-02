@@ -29,8 +29,8 @@ import com.datingapp.backend.service.ModerationService;
 import com.datingapp.backend.service.UserImageService;
 import com.datingapp.backend.service.UserService;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -311,13 +311,13 @@ public class SyntheticDataSeeder {
         try{
             List<Photo> photos = new ArrayList<>();
             for (JsonNode node : objectMapper.readTree(manifest.toFile())){
-                Path file = dir.resolve(node.get("file").asText()).normalize();
+                Path file = dir.resolve(node.get("file").asString()).normalize();
                 if (file.startsWith(dir.normalize()) && Files.isRegularFile(file)){
-                    photos.add(new Photo(file, Gender.valueOf(node.get("gender").asText())));
+                    photos.add(new Photo(file, Gender.valueOf(node.get("gender").asString())));
                 }
             }
             return photos;
-        } catch (IOException e){
+        } catch (tools.jackson.core.JacksonException e){
             throw new IllegalStateException("The photo manifest could not be read", e);
         }
     }

@@ -202,7 +202,9 @@ if ($Build -or -not (Test-Path (Join-Path $backend 'target/backend-0.0.1-SNAPSHO
   if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
   Pop-Location
 }
-$jar = Join-Path $backend 'target/backend-0.0.1-SNAPSHOT.jar'
+# A copy: the running backend would otherwise lock the file that the next Maven build replaces.
+$jar = Join-Path $run 'backend.jar'
+Copy-Item (Join-Path $backend 'target/backend-0.0.1-SNAPSHOT.jar') $jar -Force
 
 $dbPassword = [Convert]::ToBase64String((New-Secret 18)) -replace '[^A-Za-z0-9]', 'x'
 docker run -d --name soulm-e2e-mysql -e "MYSQL_ROOT_PASSWORD=$dbPassword" -e MYSQL_DATABASE=soulm_e2e -p 3307:3306 mysql:8.0 `
@@ -214,7 +216,7 @@ Write-Host 'Waiting for MySQL...'
 $deadline = (Get-Date).AddMinutes(2)
 do {
   Start-Sleep -Seconds 2
-  docker exec -e "MYSQL_PWD=$dbPassword" soulm-e2e-mysql mysql -h127.0.0.1 -uroot -e 'SELECT 1' soulm_e2e 2>$null | Out-Null
+  docker exec -e "MYSQL_PWD=$dbPassword" soulm-e2e-mysql mysql '-h127.0.0.1' -uroot -e 'SELECT 1' soulm_e2e 2>$null | Out-Null
 } until ($LASTEXITCODE -eq 0 -or (Get-Date) -gt $deadline)
 if ($LASTEXITCODE -ne 0) { throw 'MySQL did not start.' }
 

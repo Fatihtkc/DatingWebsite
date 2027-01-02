@@ -8,9 +8,8 @@ import com.datingapp.backend.dto.user.UserProfileDTO;
 import com.datingapp.backend.mapper.ImageMapper;
 import com.datingapp.backend.mapper.UserMapper;
 import com.datingapp.backend.model.User;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -30,8 +29,7 @@ class ProfilePrivacyJsonTest {
     private static final Clock FIXED = Clock.fixed(LocalDate.of(2026, 11, 23).atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
 
     // As Spring Boot configures it: dates as ISO text, not arrays.
-    private final ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule())
-        .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    private final ObjectMapper json = new ObjectMapper();
     private final UserMapper mapper = new UserMapper(Mockito.mock(ImageMapper.class), FIXED);
 
     @Test

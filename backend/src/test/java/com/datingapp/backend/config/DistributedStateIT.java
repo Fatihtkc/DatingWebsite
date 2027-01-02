@@ -6,9 +6,8 @@ import com.datingapp.backend.security.ratelimit.RateLimitStore;
 import com.datingapp.backend.security.ratelimit.RedisRateLimitStore;
 import com.datingapp.backend.websocket.RedisConversationBroadcaster;
 import com.datingapp.backend.websocket.RedisPresenceRegistry;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.BucketConfiguration;
@@ -175,7 +174,7 @@ class DistributedStateIT {
 
     @Test
     void aConversationFrameReachesTheSubscribersOfEveryInstanceOnce(){
-        ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper json = new ObjectMapper();
         SimpMessagingTemplate brokerA = mock(SimpMessagingTemplate.class);
         SimpMessagingTemplate brokerB = mock(SimpMessagingTemplate.class);
         RedisConversationBroadcaster first = new RedisConversationBroadcaster(stringConnection(), client.connectPubSub(), brokerA, json);

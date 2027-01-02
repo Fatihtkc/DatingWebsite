@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.5.16</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.datingapp</groupId>
@@ -31,23 +31,6 @@
 		<it.forks>3</it.forks>
 		<maven.compiler.release>21</maven.compiler.release>
 		<lombok.version>1.18.48</lombok.version>
-		<!-- Audit 2026-12-22: Boot 3.5.16 manages Jackson 2.21.4, whose number check (GHSA-p6pp-m3f8-5c89) is quadratic in
-		     the length of a JSON string bound to a Double: 40,000 characters took 6 s of CPU, and the body size is not
-		     limited (UserCreateDTO, UserUpdateDTO, LocationUpdateDTO). 2.21.7 is the patched release of the same line.
-		     JacksonNumberParsingTest pins it. Remove this override when Boot manages 2.21.7 or later. -->
-		<jackson-bom.version>2.21.7</jackson-bom.version>
-		<!-- Security patches within the versions' own lines (2026-12-24). Boot 3.5.16 is the last 3.5 release and
-		     manages older ones; remove each override when a Boot release manages that version or newer.
-		     tomcat 10.1.55 -> 10.1.63: OSV advisories of 10.1.56-10.1.62 (none reachable here today, but it is the
-		     server every request goes through).
-		     httpclient5 5.5.2 -> 5.6.6, httpcore5 5.3.6 -> 5.4.4: Firebase sends FCM through the async client
-		     (ApacheHttp2Transport), where 5.5.x skips TLS hostname verification (GHSA-72q8-9rgw-5g6j); firebase-admin
-		     9.12.0 itself declares httpclient5 5.6.4, which the Boot BOM had downgraded.
-		     netty 4.1.135 -> 4.1.142: same 4.1 line Boot uses (Lettuce); fixes up to 4.1.137. -->
-		<tomcat.version>10.1.63</tomcat.version>
-		<httpclient5.version>5.6.6</httpclient5.version>
-		<httpcore5.version>5.4.4</httpcore5.version>
-		<netty.version>4.1.142.Final</netty.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -69,7 +52,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-web</artifactId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -91,7 +74,12 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-test</artifactId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-micrometer-metrics-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -100,8 +88,8 @@
 			<version>1.20.0</version>
 		</dependency>
 		<dependency>
-			<groupId>org.springframework.security</groupId>
-			<artifactId>spring-security-test</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -134,14 +122,14 @@
 		<dependency>
 			<groupId>com.bucket4j</groupId>
 			<artifactId>bucket4j_jdk17-core</artifactId>
-			<version>8.23.0</version>
+			<version>8.24.0</version>
 		</dependency>
 		<!-- S7: shared rate limits across instances (app.rate-limit.store=redis). Lettuce is managed by Spring Boot; no
 		     Spring Data Redis, so nothing connects to Redis unless that store is chosen. -->
 		<dependency>
 			<groupId>com.bucket4j</groupId>
 			<artifactId>bucket4j_jdk17-lettuce</artifactId>
-			<version>8.23.0</version>
+			<version>8.24.0</version>
 		</dependency>
 		<dependency>
 			<groupId>io.lettuce</groupId>
@@ -157,8 +145,8 @@
 		</dependency>
 		<!-- Schema migrations (src/main/resources/db/migration). Versions managed by Spring Boot. -->
 		<dependency>
-			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-core</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>
@@ -182,12 +170,12 @@
 		</dependency>
 		<dependency>
 			<groupId>org.testcontainers</groupId>
-			<artifactId>junit-jupiter</artifactId>
+			<artifactId>testcontainers-junit-jupiter</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.testcontainers</groupId>
-			<artifactId>mysql</artifactId>
+			<artifactId>testcontainers-mysql</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

@@ -6,7 +6,7 @@ A location-based dating website. People sign up after verifying their e-mail add
 
 | Path | Contents |
 |---|---|
-| `backend/` | Spring Boot 3.5 REST and WebSocket API (Java 21, Maven wrapper, MySQL 8, Flyway) |
+| `backend/` | Spring Boot 4.2 REST and WebSocket API (Java 21, Maven wrapper, MySQL 8, Flyway) |
 | `frontend/` | React 18 + TypeScript single-page app (Vite) |
 | `frontend/e2e/` | Playwright end-to-end tests and the isolated Docker test stack |
 | `docs/` | Database, security and historical documents (`docs/archive/` is outdated by design) |

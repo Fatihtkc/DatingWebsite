@@ -5,20 +5,20 @@ import com.datingapp.backend.security.CustomUserDetails;
 import com.datingapp.backend.security.JwtUtil;
 import com.datingapp.backend.support.MySqlIntegrationTest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -184,7 +184,7 @@ class ChatPhotoReportIT {
 
     // ------------------------------------------------------------------ helpers
 
-    private MockHttpServletRequestBuilder report(long reporter, long conversationId, long messageId, String reason){
+    private AbstractMockHttpServletRequestBuilder<?> report(long reporter, long conversationId, long messageId, String reason){
         String json = "{\"conversationId\":" + conversationId + ",\"messageId\":" + messageId
             + (reason == null ? "" : ",\"reason\":\"" + reason + "\"") + "}";
         return as(post("/api/complaints/chat-photo"), Role.USER, reporter).contentType(MediaType.APPLICATION_JSON).content(json);
@@ -210,7 +210,7 @@ class ChatPhotoReportIT {
         return FOLDER.resolve(url.substring(MediaUrls.PREFIX.length()));
     }
 
-    private MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, Role role, long id){
+    private AbstractMockHttpServletRequestBuilder<?> as(AbstractMockHttpServletRequestBuilder<?> request, Role role, long id){
         String table = role == Role.USER ? "users" : "moderators";
         String address = jdbc.queryForObject("SELECT email FROM " + table + " WHERE id = ?", String.class, id);
         String token = jwtUtil.generateJwtToken(new CustomUserDetails(id, address, "x", role, false, 0));

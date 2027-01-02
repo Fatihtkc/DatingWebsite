@@ -3,7 +3,7 @@ package com.datingapp.backend.support;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
@@ -21,12 +21,12 @@ public class MySqlTestcontainersConfig {
 
     @Bean
     @ServiceConnection
-    MySQLContainer<?> mysqlContainer(){
-        return inMemory(new MySQLContainer<>(MYSQL_IMAGE));
+    MySQLContainer mysqlContainer(){
+        return inMemory(new MySQLContainer(MYSQL_IMAGE));
     }
 
     /** Data in memory and no binary log: the migrations of a new database take a second instead of half a minute. */
-    public static <C extends MySQLContainer<?>> C inMemory(C container){
+    public static <C extends MySQLContainer> C inMemory(C container){
         container.withTmpFs(java.util.Map.of("/var/lib/mysql", "rw"));
         container.withCommand("--skip-log-bin");
         return container;

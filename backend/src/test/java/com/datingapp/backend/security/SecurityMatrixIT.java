@@ -6,7 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,7 +15,7 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
@@ -252,7 +252,7 @@ class SecurityMatrixIT {
 
     private MockHttpServletResponse perform(Row row, Fixture fixture, Actor actor) throws Exception {
         String path = fixture.resolve(row.path);
-        MockHttpServletRequestBuilder request;
+        AbstractMockHttpServletRequestBuilder<?> request;
         if(!row.parts.isEmpty()){
             MockMultipartHttpServletRequestBuilder multipartRequest = multipart(HttpMethod.valueOf(row.method), path);
             row.parts.forEach((name, part) -> multipartRequest.file(part.contentType.equals(JSON)

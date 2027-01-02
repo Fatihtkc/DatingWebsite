@@ -9,7 +9,7 @@ import org.flywaydb.core.api.MigrationState;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -39,7 +39,7 @@ class FlywayBaselineIT {
     static final String LATEST = "15";
 
     @Container
-    private static final MySQLContainer<?> MYSQL = MySqlTestcontainersConfig.inMemory(new MySQLContainer<>(MySqlTestcontainersConfig.MYSQL_IMAGE))
+    private static final MySQLContainer MYSQL = MySqlTestcontainersConfig.inMemory(new MySQLContainer(MySqlTestcontainersConfig.MYSQL_IMAGE))
         .withUsername("root").withPassword("test-only");
 
     @Test

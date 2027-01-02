@@ -9,7 +9,7 @@ import com.datingapp.backend.websocket.LocalConversationBroadcaster;
 import com.datingapp.backend.websocket.RedisConversationBroadcaster;
 import com.datingapp.backend.websocket.RedisPresenceRegistry;
 import com.datingapp.backend.websocket.WebSocketPresenceRegistry;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 
 import io.github.bucket4j.distributed.ExpirationAfterWriteStrategy;
 import io.github.bucket4j.distributed.proxy.ProxyManager;

@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ForwardedHeadersIT {
 
-    private static final String SETTINGS = "server.forward-headers-strategy=native";
+    private static final String SETTINGS = "server.request.header.forwarded.strategy=web-server";
 
     @Nested
     @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,

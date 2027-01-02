@@ -69,7 +69,7 @@ Write-Host 'Waiting for MySQL...'
 $deadline = (Get-Date).AddMinutes(2)
 do {
   Start-Sleep -Seconds 2
-  docker exec -e "MYSQL_PWD=$dbPassword" soulm-mi-mysql mysql -h127.0.0.1 -uroot -e 'SELECT 1' soulm_mi 2>$null | Out-Null
+  docker exec -e "MYSQL_PWD=$dbPassword" soulm-mi-mysql mysql '-h127.0.0.1' -uroot -e 'SELECT 1' soulm_mi 2>$null | Out-Null
 } until ($LASTEXITCODE -eq 0 -or (Get-Date) -gt $deadline)
 if ($LASTEXITCODE -ne 0) { throw 'MySQL did not start.' }
 
