@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
+import { LanguagePicker } from '@/components/common/LanguagePicker';
 import { Logo } from '@/components/common/Logo';
 import { useAuth } from '@/features/auth/useAuth';
+import { t } from '@/i18n';
 import { ROUTES } from '@/routes';
 import { cx } from '@/utils/cx';
 
@@ -48,7 +50,7 @@ export function StaffLayout({ label, homeTo, items }: StaffLayoutProps) {
   }, [menuOpen]);
 
   const brand = (
-    <Link to={homeTo} aria-label={`SoulM ${label} home`} className="staff-brand">
+    <Link to={homeTo} aria-label={t('SoulM {label} home', { label })} className="staff-brand">
       <Logo />
       <span className="staff-brand__label">{label}</span>
     </Link>
@@ -57,7 +59,7 @@ export function StaffLayout({ label, homeTo, items }: StaffLayoutProps) {
   return (
     <div className="staff-shell">
       <a href="#main" className="skip-link">
-        Skip to content
+        {t('Skip to content')}
       </a>
       <header className="staff-bar">
         {brand}
@@ -69,12 +71,12 @@ export function StaffLayout({ label, homeTo, items }: StaffLayoutProps) {
           aria-controls={panelId}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          {menuOpen ? 'Close menu' : 'Menu'}
+          {menuOpen ? t('Close menu') : t('Menu')}
         </button>
       </header>
       <aside id={panelId} className={cx('staff-side', menuOpen && 'is-open')}>
         <div className="staff-side__brand">{brand}</div>
-        <nav className="staff-nav" aria-label="Main">
+        <nav className="staff-nav" aria-label={t('Main')}>
           <ul className="staff-nav__list">
             {items.map((item) => (
               <li key={item.to}>
@@ -86,6 +88,7 @@ export function StaffLayout({ label, homeTo, items }: StaffLayoutProps) {
           </ul>
         </nav>
         <div className="staff-side__footer">
+          <LanguagePicker className="language-picker--dark" />
           <Button
             variant="secondary"
             className="staff-side__logout"
@@ -94,7 +97,7 @@ export function StaffLayout({ label, homeTo, items }: StaffLayoutProps) {
               void signOut();
             }}
           >
-            Log out
+            {t('Log out')}
           </Button>
         </div>
       </aside>

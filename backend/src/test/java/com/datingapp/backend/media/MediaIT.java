@@ -36,10 +36,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @MySqlIntegrationTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"file.upload-dir=target/media-it-uploads"})
+@TestPropertySource(properties = {"file.upload-dir=target/media-it-uploads-${it.fork:0}"})
 class MediaIT {
 
-    private static final Path FOLDER = Path.of("target/media-it-uploads").toAbsolutePath();
+    private static final Path FOLDER = Path.of("target/media-it-uploads-" + System.getProperty("it.fork", "0")).toAbsolutePath();
 
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;

@@ -276,4 +276,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @org.springframework.data.jpa.repository.Modifying
     @Query("UPDATE User u SET u.lastActiveAt = :now WHERE u.id = :id AND (u.lastActiveAt IS NULL OR u.lastActiveAt < :before)")
     void markActive(@Param("id") Long id, @Param("now") java.time.LocalDateTime now, @Param("before") java.time.LocalDateTime before);
+
+    /** V22: the language of e-mails and push messages; writes only when it changed. */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE User u SET u.language = :language WHERE u.id = :id AND u.language <> :language AND u.deletedAt IS NULL")
+    void setLanguage(@Param("id") Long id, @Param("language") String language);
 }

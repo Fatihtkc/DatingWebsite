@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { emailSchema, nameField, passwordSchema } from '@/features/auth/schemas';
+import { emailSchema, firstNameSchema, lastNameSchema, passwordSchema } from '@/features/auth/schemas';
+import { t } from '@/i18n';
 import { parseIsoDate } from '@/utils/date';
 
 /**
@@ -22,17 +23,17 @@ const today = () => {
 };
 
 const baseFields = {
-  firstName: nameField('first name'),
-  lastName: nameField('last name'),
+  firstName: firstNameSchema,
+  lastName: lastNameSchema,
   email: emailSchema,
   phone: z
     .string()
     .trim()
-    .min(1, 'Enter a phone number.')
+    .min(1, t('Enter a phone number.'))
     .transform((value) => value.replace(/[\s-]/g, ''))
-    .refine((value) => /^\+?[0-9]{10,15}$/.test(value), 'Enter 10 to 15 digits, optionally starting with +.'),
-  birthDate: optionalDate((date) => date < today(), 'The date of birth must be in the past.'),
-  startDate: optionalDate((date) => date <= today(), 'The start date cannot be in the future.'),
+    .refine((value) => /^\+?[0-9]{10,15}$/.test(value), t('Enter 10 to 15 digits, optionally starting with +.')),
+  birthDate: optionalDate((date) => date < today(), t('The date of birth must be in the past.')),
+  startDate: optionalDate((date) => date <= today(), t('The start date cannot be in the future.')),
 };
 
 export const staffCreateSchema = z.object({ ...baseFields, password: passwordSchema });

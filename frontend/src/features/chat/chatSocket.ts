@@ -2,6 +2,7 @@ import { Client, type IMessage, type StompSubscription } from '@stomp/stompjs';
 import { z } from 'zod';
 import { env } from '@/config/env';
 import { getValidAccessToken } from '@/features/auth/sessionManager';
+import { t } from '@/i18n';
 import type { ChatError, ChatMessage, SendMessageRequest } from '@/types/social';
 
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected';
@@ -151,7 +152,7 @@ export class ChatSocket {
         for (const id of this.entries.keys()) this.ensureSubscribed(id);
       },
       onStompError: (frame) => {
-        this.update({ lastError: frame.headers['message'] ?? 'The chat connection reported an error.' });
+        this.update({ lastError: frame.headers['message'] ?? t('The chat connection reported an error.') });
       },
       onWebSocketClose: () => {
         for (const entry of this.entries.values()) entry.stomp = null; // subscriptions die with the socket

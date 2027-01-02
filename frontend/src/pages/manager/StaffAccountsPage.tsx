@@ -10,14 +10,15 @@ import { useAuth } from '@/features/auth/useAuth';
 import { StaffAccountDialog } from '@/features/staff/StaffAccountDialog';
 import { fireStaff, listStaff, type StaffKind } from '@/features/staff/staffApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import type { StaffProfile } from '@/types/account';
 import { Role } from '@/types/enums';
 import { formatDate, fullName, nextPageParam } from '@/utils/format';
 
-const TEXT: Record<StaffKind, { title: string; one: string; empty: string }> = {
-  moderator: { title: 'Moderators', one: 'moderator', empty: 'No moderators yet.' },
-  manager: { title: 'Managers', one: 'manager', empty: 'No managers yet.' },
-};
+const TEXT = {
+  moderator: { title: t('Moderators'), hire: t('Hire a moderator'), remove: t('Remove this moderator?'), empty: t('No moderators yet.') },
+  manager: { title: t('Managers'), hire: t('Hire a manager'), remove: t('Remove this manager?'), empty: t('No managers yet.') },
+} satisfies Record<StaffKind, object>;
 
 /**
  * Lists, hires, edits and fires moderators or managers (every /api/admin/{moderators|managers} endpoint is MANAGER
@@ -68,15 +69,15 @@ export function StaffAccountsPage({ kind }: { kind: StaffKind }) {
     <div className="container page">
       <div className="page__header">
         <h1 className="page__title">{text.title}</h1>
-        <Button onClick={() => openDialog(null)}>Hire a {text.one}</Button>
+        <Button onClick={() => openDialog(null)}>{text.hire}</Button>
       </div>
 
       {accounts.isPending ? (
-        <ListSkeleton label={`Loading ${text.title.toLowerCase()}`} />
+        <ListSkeleton label={t('Loading')} />
       ) : accounts.isError ? (
-        <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} fallback={`We couldn't load the ${text.title.toLowerCase()}.`} />
+        <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} fallback={t("We couldn't load the accounts.")} />
       ) : items.length === 0 ? (
-        <EmptyState title={text.empty} action={<Button onClick={() => openDialog(null)}>Hire a {text.one}</Button>} />
+        <EmptyState title={text.empty} action={<Button onClick={() => openDialog(null)}>{text.hire}</Button>} />
       ) : (
         <>
           <ul className="people">
@@ -90,20 +91,20 @@ export function StaffAccountsPage({ kind }: { kind: StaffKind }) {
                   <div className="person__body">
                     <h2 className="person__name">
                       {name}
-                      {isMe(account) && <span className="badge"> You</span>}
+                      {isMe(account) && <span className="badge"> {t('You')}</span>}
                     </h2>
                     <p className="person__meta">
-                      {[account.email, account.phone, account.startDate ? `since ${formatDate(account.startDate)}` : null].filter(Boolean).join(' · ')}
+                      {[account.email, account.phone, account.startDate ? t('since {date}', { date: formatDate(account.startDate) }) : null].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <div className="person__actions">
                     <Button variant="secondary" onClick={() => openDialog(account)}>
-                      Edit
+                      {t('Edit')}
                     </Button>
                     {!isMe(account) && <ResetTwoFactorButton accountType={kind === 'manager' ? Role.MANAGER : Role.MODERATOR} id={account.id} name={name} />}
                     {!isMe(account) && (
                       <Button variant="ghost" onClick={() => setFiring(account)}>
-                        Remove
+                        {t('Remove')}
                       </Button>
                     )}
                   </div>
@@ -121,17 +122,18 @@ export function StaffAccountsPage({ kind }: { kind: StaffKind }) {
 
       <ConfirmDialog
         open={firing !== null}
-        title={`Remove this ${text.one}?`}
-        confirmLabel="Remove account"
+        title={text.remove}
+        confirmLabel={t('Remove account')}
         destructive
         busy={fire.isPending}
-        error={fire.isError ? toUserMessage(fire.error, `We couldn't remove the ${text.one}.`) : null}
+        error={fire.isError ? toUserMessage(fire.error, t("We couldn't remove the account.")) : null}
         onConfirm={() => firing && fire.mutate(firing)}
         onCancel={closeFire}
       >
         <p>
-          {firing ? fullName(firing) || firing.email : ''} will be signed out everywhere and the account deleted, together with its photo. This cannot be
-          undone.
+          {t('{name} will be signed out everywhere and the account deleted, together with its photo. This cannot be undone.', {
+            name: firing ? fullName(firing) || firing.email : '',
+          })}
         </p>
       </ConfirmDialog>
     </div>

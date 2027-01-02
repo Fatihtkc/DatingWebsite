@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { NearbyUser } from '@/types/social';
 
 /**
@@ -39,10 +40,10 @@ function toAge(raw: string): number | null {
 export function ageProblem(filters: DiscoverFilters): string | null {
   const min = filters.minAge.trim();
   const max = filters.maxAge.trim();
-  if ((min !== '' && toAge(min) === null) || (max !== '' && toAge(max) === null)) return `Ages from ${MIN_AGE} to ${MAX_AGE}, in whole years.`;
+  if ((min !== '' && toAge(min) === null) || (max !== '' && toAge(max) === null)) return t('Ages from {minAge} to {maxAge}, in whole years.', { minAge: MIN_AGE, maxAge: MAX_AGE });
   const minAge = toAge(min);
   const maxAge = toAge(max);
-  if (minAge !== null && maxAge !== null && minAge > maxAge) return 'The youngest age is above the oldest.';
+  if (minAge !== null && maxAge !== null && minAge > maxAge) return t('The youngest age is above the oldest.');
   return null;
 }
 

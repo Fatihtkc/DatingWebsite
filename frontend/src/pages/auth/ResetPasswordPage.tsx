@@ -12,6 +12,7 @@ import { Button } from '@/components/common/Button';
 import { FormField } from '@/components/common/FormField';
 import { PASSWORD_HINT, passwordSchema } from '@/features/auth/schemas';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import { ROUTES } from '@/routes';
 
 // PasswordResetRequest's validation was not supplied. Use the signup policy (UserCreateDTO): it is the
@@ -19,28 +20,28 @@ import { ROUTES } from '@/routes';
 const schema = z
   .object({
     newPassword: passwordSchema,
-    confirmPassword: z.string().min(1, 'Re-enter your new password.'),
+    confirmPassword: z.string().min(1, t('Re-enter your new password.')),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
     path: ['confirmPassword'],
-    message: 'The two passwords do not match.',
+    message: t('The two passwords do not match.'),
   });
 type FormValues = z.infer<typeof schema>;
 
 function LinkProblem({ children }: { children: string }) {
   return (
     <div className="container auth-page">
-      <h1 className="auth-page__title">This reset link can&rsquo;t be used</h1>
+      <h1 className="auth-page__title">{t('This reset link can’t be used')}</h1>
       <p className="auth-page__lead">{children}</p>
       <Link to={ROUTES.forgotPassword} className="btn btn--primary">
-        Request a new link
+        {t('Request a new link')}
       </Link>
     </div>
   );
 }
 
 export function ResetPasswordPage() {
-  usePageTitle('Choose a new password');
+  usePageTitle(t('Choose a new password'));
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -77,27 +78,27 @@ export function ResetPasswordPage() {
   if (done) {
     return (
       <div className="container auth-page">
-        <h1 className="auth-page__title">Password updated</h1>
+        <h1 className="auth-page__title">{t('Password updated')}</h1>
         <p className="auth-page__lead">
-          Log in with your new password. For your security you have been signed out on all devices.
+          {t('Log in with your new password. For your security you have been signed out on all devices.')}
         </p>
         <Link to={ROUTES.login} className="btn btn--primary">
-          Go to log in
+          {t('Go to log in')}
         </Link>
       </div>
     );
   }
 
   if (!hasToken) {
-    return <LinkProblem>This page needs the link from your reset email. Request a new one and use the link in that message.</LinkProblem>;
+    return  <LinkProblem>{t('This page needs the link from your reset email. Request a new one and use the link in that message.')}</LinkProblem>;
   }
 
   if (validation.isPending) {
     return (
       <div className="container auth-page" aria-busy="true">
-        <h1 className="auth-page__title">Checking your link</h1>
+        <h1 className="auth-page__title">{t('Checking your link')}</h1>
         <div className="skeleton skeleton--block" role="status">
-          <span className="visually-hidden">Checking your reset link</span>
+          <span className="visually-hidden">{t('Checking your reset link')}</span>
         </div>
       </div>
     );
@@ -107,31 +108,31 @@ export function ResetPasswordPage() {
     const error = validation.error;
     // The backend reports invalid, expired and already-used tokens identically (400).
     if (error instanceof ApiError && error.status === 400) {
-      return <LinkProblem>This link has expired or has already been used. Reset links work once and for 15 minutes.</LinkProblem>;
+      return  <LinkProblem>{t('This link has expired or has already been used. Reset links work once and for 15 minutes.')}</LinkProblem>;
     }
     return (
       <div className="container auth-page">
-        <h1 className="auth-page__title">We couldn&rsquo;t check your link</h1>
+        <h1 className="auth-page__title">{t('We couldn’t check your link')}</h1>
         <Alert tone="error">{toUserMessage(error)}</Alert>
-        <Button onClick={() => void validation.refetch()}>Try again</Button>
+        <Button onClick={() => void validation.refetch()}>{t('Try again')}</Button>
       </div>
     );
   }
 
   const submitError =
     mutation.error instanceof ApiError && mutation.error.status === 400
-      ? 'This link has expired or has already been used. Request a new one to continue.'
+      ? t('This link has expired or has already been used. Request a new one to continue.')
       : mutation.isError
         ? toUserMessage(mutation.error)
         : null;
 
   return (
     <div className="container auth-page">
-      <h1 className="auth-page__title">Choose a new password</h1>
+      <h1 className="auth-page__title">{t('Choose a new password')}</h1>
       <form className="auth-card" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values.newPassword))}>
         {submitError && <Alert tone="error">{submitError}</Alert>}
         <FormField
-          label="New password"
+          label={t('New password')}
           type="password"
           autoComplete="new-password"
           hint={PASSWORD_HINT}
@@ -139,14 +140,14 @@ export function ResetPasswordPage() {
           {...register('newPassword')}
         />
         <FormField
-          label="Confirm new password"
+          label={t('Confirm new password')}
           type="password"
           autoComplete="new-password"
           error={errors.confirmPassword?.message}
           {...register('confirmPassword')}
         />
         <Button type="submit" loading={mutation.isPending}>
-          Update password
+          {t('Update password')}
         </Button>
       </form>
     </div>

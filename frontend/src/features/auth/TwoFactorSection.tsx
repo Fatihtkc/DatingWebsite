@@ -6,6 +6,7 @@ import { Button } from '@/components/common/Button';
 import { FormField } from '@/components/common/FormField';
 import { Modal } from '@/components/common/Modal';
 import { ErrorState, LoadingState } from '@/components/common/StateViews';
+import { rich, t } from '@/i18n';
 import { beginTwoFactor, disableTwoFactor, enableTwoFactor, getTwoFactorStatus, replaceRecoveryCodes, type TwoFactorSetup } from './twoFactorApi';
 import { CodeForm, RecoveryCodes, SetupKey } from './TwoFactorParts';
 
@@ -44,38 +45,38 @@ export function TwoFactorSection() {
   }
 
   const wrongPassword = submit.error instanceof ApiError && submit.error.code === 'INVALID_PASSWORD';
-  const titles = { enable: 'Set up two-step verification', disable: 'Turn off two-step verification?', renew: 'Get new recovery codes', codes: 'Two-step verification is on' } as const;
+  const titles = { enable: t('Set up two-step verification'), disable: t('Turn off two-step verification?'), renew: t('Get new recovery codes'), codes: t('Two-step verification is on') } as const;
 
   return (
     <section className="settings-section" aria-labelledby="two-factor-title">
-      <h2 id="two-factor-title" className="profile__heading">Two-step verification</h2>
+      <h2 id="two-factor-title" className="profile__heading">{t('Two-step verification')}</h2>
       <div className="panel">
         {status.isPending ? (
-          <LoadingState label="Loading" />
+          <LoadingState label={t('Loading')} />
         ) : status.isError ? (
-          <ErrorState error={status.error} onRetry={() => void status.refetch()} fallback="We couldn't load this setting." />
+          <ErrorState error={status.error} onRetry={() => void status.refetch()} fallback={t("We couldn't load this setting.")} />
         ) : status.data.enabled ? (
           <>
             <p>
-              <strong>On.</strong> Logging in needs your password and a code from your authenticator app. Recovery codes left: {status.data.recoveryCodesLeft}.
+              {rich('{strong} Logging in needs your password and a code from your authenticator app. Recovery codes left: {recoveryCodesLeft}.', { strong: <strong>{t('On.')}</strong>, recoveryCodesLeft: status.data.recoveryCodesLeft })}
             </p>
             <div className="two-factor-codes__actions">
               <Button variant="secondary" onClick={() => setDialog({ kind: 'renew' })}>
-                New recovery codes
+                {t('New recovery codes')}
               </Button>
               {!status.data.required && (
                 <Button variant="ghost" onClick={() => setDialog({ kind: 'disable' })}>
-                  Turn off
+                  {t('Turn off')}
                 </Button>
               )}
             </div>
           </>
         ) : (
           <>
-            <p>Off. Add a code from your phone to your password, so nobody gets in with the password alone.</p>
-            {begin.isError && <Alert tone="error">{toUserMessage(begin.error, "We couldn't start the set-up. Please try again.")}</Alert>}
+            <p>{t('Off. Add a code from your phone to your password, so nobody gets in with the password alone.')}</p>
+            {begin.isError && <Alert tone="error">{toUserMessage(begin.error, t("We couldn't start the set-up. Please try again."))}</Alert>}
             <Button loading={begin.isPending} onClick={() => begin.mutate()}>
-              Turn on
+              {t('Turn on')}
             </Button>
           </>
         )}
@@ -87,31 +88,31 @@ export function TwoFactorSection() {
         ) : dialog ? (
           <div className="modal__body">
             {dialog.kind === 'enable' && <SetupKey setup={dialog.setup} />}
-            {dialog.kind === 'renew' && <p>Your old recovery codes stop working.</p>}
+            {dialog.kind === 'renew' &&  <p>{t('Your old recovery codes stop working.')}</p>}
             {dialog.kind === 'disable' && (
               <>
-                <p>Your password alone will be enough to log in.</p>
+                <p>{t('Your password alone will be enough to log in.')}</p>
                 <FormField
-                  label="Your password"
+                  label={t('Your password')}
                   type="password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  error={wrongPassword ? 'That is not your password.' : undefined}
+                  error={wrongPassword ? t('That is not your password.') : undefined}
                 />
               </>
             )}
             <CodeForm
-              label="Code from your app"
-              {...(dialog.kind === 'enable' ? {} : { hint: 'A recovery code works too.' })}
+              label={t('Code from your app')}
+              {...(dialog.kind === 'enable' ? {} : { hint: t('A recovery code works too.') })}
               digitsOnly={dialog.kind === 'enable'}
-              submitLabel={dialog.kind === 'disable' ? 'Turn off' : 'Continue'}
+              submitLabel={dialog.kind === 'disable' ? t('Turn off') : t('Continue')}
               busy={submit.isPending}
               error={wrongPassword ? null : submit.error}
               onSubmit={(code) => submit.mutate(code)}
             />
             <Button variant="ghost" onClick={close} disabled={submit.isPending}>
-              Cancel
+              {t('Cancel')}
             </Button>
           </div>
         ) : null}

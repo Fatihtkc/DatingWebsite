@@ -12,6 +12,7 @@ import { buildSignupRequest } from '@/features/auth/signupPayload';
 import { useAuth } from '@/features/auth/useAuth';
 import { useGeolocation, type Coordinates } from '@/hooks/useGeolocation';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { rich, t } from '@/i18n';
 import { ROUTES } from '@/routes';
 import { Role } from '@/types/enums';
 import { AccountStep } from './signup/AccountStep';
@@ -22,10 +23,10 @@ import { VerifyStep } from './signup/VerifyStep';
 type StepId = 'account' | 'verify' | 'profile' | 'photos';
 
 const STEPS: ReadonlyArray<{ id: StepId; label: string; title: string }> = [
-  { id: 'account', label: 'Your account', title: 'Create your account' },
-  { id: 'verify', label: 'Verify email', title: 'Verify your email' },
-  { id: 'profile', label: 'About you', title: 'Tell us about you' },
-  { id: 'photos', label: 'Photos', title: 'Add your photos' },
+  { id: 'account', label: t('Your account'), title: t('Create your account') },
+  { id: 'verify', label: t('Verify email'), title: t('Verify your email') },
+  { id: 'profile', label: t('About you'), title: t('Tell us about you') },
+  { id: 'photos', label: t('Photos'), title: t('Add your photos') },
 ];
 
 /**
@@ -41,7 +42,7 @@ function stepForFields(fields: string[]): StepId {
 }
 
 export function SignupPage() {
-  usePageTitle('Create your profile');
+  usePageTitle(t('Create your profile'));
   const { state, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useGeolocation();
@@ -82,7 +83,7 @@ export function SignupPage() {
         setStep(stepForFields(fields));
       } else if (apiError.status === 409) {
         // Someone took the email or username between the availability check and now.
-        setServerErrors({ [/^username/i.test(apiError.message) ? 'username' : 'email']: apiError.message });
+        setServerErrors({ [/^username/i.test(apiError.message) ? 'username' : 'email']: t(apiError.message) });
         setStep('account');
       }
     },
@@ -115,7 +116,7 @@ export function SignupPage() {
     setServerErrors({});
     setProfile(values);
     if (!verificationStillValid(account.email)) {
-      setNotice('Your email verification has expired. Verify your address again to finish.');
+      setNotice(t('Your email verification has expired. Verify your address again to finish.'));
       setStep('verify');
       return;
     }
@@ -124,7 +125,7 @@ export function SignupPage() {
 
   const profileError =
     create.isError && step === 'profile' && !(create.error instanceof ApiError && Object.keys(create.error.fieldErrors).length > 0)
-      ? toUserMessage(create.error, "We couldn't create your account. Please try again.")
+      ? toUserMessage(create.error, t("We couldn't create your account. Please try again."))
       : null;
 
   return (
@@ -141,9 +142,7 @@ export function SignupPage() {
             submitting={start.isPending}
             onSubmit={handleAccount}
           />
-          <p className="auth-page__footnote">
-            Already have an account? <Link to={ROUTES.login}>Log in</Link>
-          </p>
+          <p className="auth-page__footnote">{rich('Already have an account? {link}', { link: <Link to={ROUTES.login}>{t('Log in')}</Link> })}</p>
         </>
       )}
 

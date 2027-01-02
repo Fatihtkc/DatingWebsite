@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Alert } from '@/components/common/Alert';
+import { rich, t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 
 export type LikeNotice =
@@ -14,24 +15,21 @@ export function MatchNotice({ notice, onUndoPass }: { notice: LikeNotice | null;
   return (
     <div aria-live="polite">
       {notice?.kind === 'matched' && (
-        <Alert tone="success">
-          <strong>It&rsquo;s a match with {notice.name}!</strong> You can message each other now.{' '}
-          <Link to={APP_ROUTES.conversation(notice.userId)}>Say hello</Link>
-        </Alert>
+        <Alert tone="success">{rich('{strong} You can message each other now. {link}', { strong: <strong>{t('It’s a match with {name}!', { name: notice.name })}</strong>, link: <Link to={APP_ROUTES.conversation(notice.userId)}>{t('Say hello')}</Link> })}</Alert>
       )}
       {notice?.kind === 'liked' && (
         <Alert tone="info">
-          You liked {notice.name}.
-          {notice.matchCheckFailed && ' We could not check for a match just now; it will show under Matches if they like you back.'}
+          {t('You liked {name}.', { name: notice.name })}{' '}
+          {notice.matchCheckFailed && t('We could not check for a match just now; it will show under Matches if they like you back.')}
         </Alert>
       )}
-      {notice?.kind === 'already-liked' && <Alert tone="info">You already liked {notice.name}.</Alert>}
+      {notice?.kind === 'already-liked' &&  <Alert tone="info">{t('You already liked {name}.', { name: notice.name })}</Alert>}
       {notice?.kind === 'passed' && (
         <Alert tone="info">
-          You passed on {notice.name}.{' '}
+          {t('You passed on {name}.', { name: notice.name })}{' '}
           {onUndoPass && (
             <button type="button" className="link-button" onClick={() => onUndoPass(notice.userId)}>
-              Undo
+              {t('Undo')}
             </button>
           )}
         </Alert>

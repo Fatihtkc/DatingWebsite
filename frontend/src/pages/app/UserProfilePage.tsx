@@ -16,6 +16,7 @@ import { useLikeUser } from '@/features/likes/useLikeUser';
 import { isMatchedWith } from '@/features/matches/matchesApi';
 import { approvedImages } from '@/features/media/images';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { rich, t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 import type { PublicProfile } from '@/types/user';
 import { displayName } from '@/utils/format';
@@ -48,7 +49,7 @@ function ProfileView({ profile, isSelf }: { profile: PublicProfile; isSelf: bool
               ? { kind: 'already-liked', name }
               : { kind: 'liked', name, matchCheckFailed: outcome.matchCheckFailed },
         ),
-      onError: (error) => setNotice({ kind: 'error', text: toUserMessage(error, "We couldn't send your like. Please try again.") }),
+      onError: (error) => setNotice({ kind: 'error', text: toUserMessage(error, t("We couldn't send your like. Please try again.")) }),
     });
   }
 
@@ -66,31 +67,29 @@ function ProfileView({ profile, isSelf }: { profile: PublicProfile; isSelf: bool
 
         {isSelf ? (
           <p className="form-note">
-            This is how other people see your profile. <Link to={APP_ROUTES.editProfile}>Edit it</Link>.
+            {rich('This is how other people see your profile. {link}.', { link: <Link to={APP_ROUTES.editProfile}>{t('Edit it')}</Link> })}
           </p>
         ) : (
           <>
             <MatchNotice notice={notice} />
             {isMatched && (
               <p className="badges">
-                <span className="badge badge--ok">You&rsquo;re matched</span>
+                <span className="badge badge--ok">{t('You’re matched')}</span>
               </p>
             )}
             <div className="profile__actions">
               {isMatched ? (
-                <Link to={APP_ROUTES.conversation(profile.id)} className="btn btn--primary">
-                  Message {name}
-                </Link>
+                <Link to={APP_ROUTES.conversation(profile.id)} className="btn btn--primary">{t('Message {name}', { name })}</Link>
               ) : (
                 <Button onClick={onLike} loading={like.isPending}>
-                  Like
+                  {t('Like')}
                 </Button>
               )}
               <Button variant="ghost" onClick={() => setReporting(true)}>
-                Report
+                {t('Report')}
               </Button>
               <Button variant="ghost" onClick={() => setBlocking(true)}>
-                Block
+                {t('Block')}
               </Button>
             </div>
           </>
@@ -117,7 +116,7 @@ export function UserProfilePage() {
   const { state } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  usePageTitle('Profile');
+  usePageTitle(t('Profile'));
 
   const profile = useQuery({
     queryKey: ['user', id],
@@ -129,21 +128,21 @@ export function UserProfilePage() {
   const back =
     location.key !== 'default' ? (
       <Button variant="ghost" onClick={() => navigate(-1)}>
-        &larr; Back
+        {t('← Back')}
       </Button>
     ) : (
       <Link to={APP_ROUTES.discover} className="btn btn--ghost">
-        &larr; Discover
+        {t('← Discover')}
       </Link>
     );
 
   let content;
   if (id === null || (profile.error instanceof ApiError && profile.error.status === 404)) {
-    content = <EmptyState title="This profile isn't available">It may have been removed, or you can no longer see each other.</EmptyState>;
+    content =  <EmptyState title={t("This profile isn't available")}>{t('It may have been removed, or you can no longer see each other.')}</EmptyState>;
   } else if (profile.isPending) {
-    content = <LoadingState label="Loading profile" />;
+    content = <LoadingState label={t('Loading profile')} />;
   } else if (profile.isError) {
-    content = <ErrorState error={profile.error} onRetry={() => void profile.refetch()} fallback="We couldn't load this profile." />;
+    content = <ErrorState error={profile.error} onRetry={() => void profile.refetch()} fallback={t("We couldn't load this profile.")} />;
   } else {
     content = <ProfileView profile={profile.data} isSelf={state.status === 'authenticated' && state.session.userId === profile.data.id} />;
   }

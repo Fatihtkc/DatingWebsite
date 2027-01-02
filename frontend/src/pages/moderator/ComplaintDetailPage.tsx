@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateV
 import { ModerationActions } from '@/components/staff/ModerationActions';
 import { ReasonPicker } from '@/components/staff/ReasonPicker';
 import { COMPLAINT_OUTCOMES, reasonLabel } from '@/features/moderation/reasons';
+import { rich, t } from '@/i18n';
 import { adminName } from '@/utils/format';
 import { deleteComplaint, getComplaint, resolveComplaint } from '@/features/moderation/moderationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -24,8 +25,8 @@ function Party({ label, user }: { label: string; user: UserAdmin | null }) {
     return (
       <div className="party">
         <p className="party__label">{label}</p>
-        <p>A removed account</p>
-        <p className="person__meta">This account no longer exists.</p>
+        <p>{t('A removed account')}</p>
+        <p className="person__meta">{t('This account no longer exists.')}</p>
       </div>
     );
   }
@@ -42,8 +43,8 @@ function Party({ label, user }: { label: string; user: UserAdmin | null }) {
         {user.email ? ` · ${user.email}` : ''}
       </p>
       <p className="badges">
-        <span className={user.approved ? 'badge badge--ok' : 'badge badge--wait'}>{user.approved ? 'Approved' : 'Awaiting approval'}</span>
-        {user.banned && <span className="badge badge--bad">Banned</span>}
+        <span className={user.approved ? 'badge badge--ok' : 'badge badge--wait'}>{user.approved ? t('Approved') : t('Awaiting approval')}</span>
+        {user.banned &&  <span className="badge badge--bad">{t('Banned')}</span>}
       </p>
     </div>
   );
@@ -67,11 +68,11 @@ function ResolveForm({ complaint, onResolved }: { complaint: Complaint; onResolv
 
   return (
     <form className="resolve-form" noValidate onSubmit={onSubmit}>
-      {resolve.isError && <Alert tone="error">{toUserMessage(resolve.error, "We couldn't resolve the complaint.")}</Alert>}
-      <ReasonPicker legend="Outcome" choices={COMPLAINT_OUTCOMES} value={outcome} onChange={setOutcome} />
-      <p className="form-note">Only staff see it. The complaint and its screenshots are kept.</p>
+      {resolve.isError && <Alert tone="error">{toUserMessage(resolve.error, t("We couldn't resolve the complaint."))}</Alert>}
+      <ReasonPicker legend={t('Outcome')} choices={COMPLAINT_OUTCOMES} value={outcome} onChange={setOutcome} />
+      <p className="form-note">{t('Only staff see it. The complaint and its screenshots are kept.')}</p>
       <Button type="submit" loading={resolve.isPending} disabled={outcome === null}>
-        Mark as resolved
+        {t('Mark as resolved')}
       </Button>
     </form>
   );
@@ -101,35 +102,35 @@ function ComplaintView({ complaint: initial }: { complaint: Complaint }) {
   return (
     <>
       <p className="person__meta">
-        Filed on {formatDate(complaint.complaintDate)}{' '}
-        <span className={resolved ? 'badge badge--ok' : 'badge badge--wait'}>{resolved ? 'Resolved' : 'Open'}</span>{' '}
-        {chatPhoto && <span className="badge">Chat photo</span>}
+        {t('Filed on {date}', { date: formatDate(complaint.complaintDate) })}{' '}
+        <span className={resolved ? 'badge badge--ok' : 'badge badge--wait'}>{resolved ? t('Resolved') : t('Open')}</span>{' '}
+        {chatPhoto &&  <span className="badge">{t('Chat photo')}</span>}
       </p>
       <div className="parties">
-        <Party label="Reported by" user={complaint.complainant} />
-        <Party label={chatPhoto ? 'Sent by' : 'Reported person'} user={reported} />
+        <Party label={t('Reported by')} user={complaint.complainant} />
+        <Party label={chatPhoto ? t('Sent by') : t('Reported person')} user={reported} />
       </div>
 
       <section className="profile__section" aria-labelledby="reason-heading">
         <h2 id="reason-heading" className="profile__heading">
-          What happened
+          {t('What happened')}
         </h2>
-        {complaint.reason ? <p className="complaint-reason">{complaint.reason}</p> : <p className="form-note">No reason given.</p>}
+        {complaint.reason ? <p className="complaint-reason">{complaint.reason}</p> :  <p className="form-note">{t('No reason given.')}</p>}
       </section>
 
       <section className="profile__section" aria-labelledby="evidence-heading">
         <h2 id="evidence-heading" className="profile__heading">
-          {chatPhoto ? 'Reported photo' : 'Screenshots'}
+          {chatPhoto ? t('Reported photo') : t('Screenshots')}
         </h2>
         {evidence.length === 0 ? (
-          <p className="form-note">{chatPhoto ? 'The photo is no longer available.' : 'No screenshots were attached.'}</p>
+          <p className="form-note">{chatPhoto ? t('The photo is no longer available.') : t('No screenshots were attached.')}</p>
         ) : (
           <ul className="photo-grid photo-grid--large">
             {evidence.map((image, index) => (
               <li key={image.imageUrl ?? index} className="photo-grid__item">
                 <ProfileImage
                   src={image.imageUrl}
-                  alt={chatPhoto ? 'The reported chat photo' : `Screenshot ${index + 1} of ${evidence.length}`}
+                  alt={chatPhoto ? t('The reported chat photo') : t('Screenshot {index} of {count}', { index: index + 1, count: evidence.length })}
                   initial=""
                 />
               </li>
@@ -140,48 +141,52 @@ function ComplaintView({ complaint: initial }: { complaint: Complaint }) {
 
       <section className="profile__section" aria-labelledby="status-heading">
         <h2 id="status-heading" className="profile__heading">
-          Resolution
+          {t('Resolution')}
         </h2>
         {resolved ? (
           <div className="resolution">
             <p>
-              Resolved {complaint.resolvedAt ? `on ${formatDate(complaint.resolvedAt)} ` : ''}
-              by a {complaint.resolvedByType === 'MANAGER' ? 'manager' : 'moderator'}
-              {complaint.resolvedById !== null ? ` (#${complaint.resolvedById})` : ''}.
+              {[
+                t('Resolved'),
+                formatDate(complaint.resolvedAt),
+                `${complaint.resolvedByType === 'MANAGER' ? t('Manager') : t('Moderator')} #${complaint.resolvedById ?? '?'}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
-            {complaint.resolution && <p>Outcome: {reasonLabel(COMPLAINT_OUTCOMES, complaint.resolution)}</p>}
+            {complaint.resolution &&  <p>{t('Outcome: {reasonLabel}', { reasonLabel: reasonLabel(COMPLAINT_OUTCOMES, complaint.resolution) })}</p>}
             {complaint.resolutionNote && <p className="complaint-reason">{complaint.resolutionNote}</p>}
           </div>
         ) : isModerator ? (
           <ResolveForm complaint={complaint} onResolved={setComplaint} />
         ) : (
-          <p className="form-note">This complaint is open. Resolving it is done by a moderator.</p>
+          <p className="form-note">{t('This complaint is open. Resolving it is done by a moderator.')}</p>
         )}
       </section>
 
       <section className="profile__section" aria-labelledby="actions-heading">
         <h2 id="actions-heading" className="profile__heading">
-          Actions
+          {t('Actions')}
         </h2>
         <div className="profile__actions">
           {reported && <ModerationActions user={reported} name={adminName(reported)} onUpdated={setReported} />}
           {/* DELETE /api/complaints/{id} admits moderators only. */}
           {isModerator && (
             <Button variant="ghost" onClick={() => setDismissing(true)}>
-              Delete complaint
+              {t('Delete complaint')}
             </Button>
           )}
         </div>
-        {!isModerator && <p className="form-note">Deleting a complaint is done by a moderator.</p>}
+        {!isModerator &&  <p className="form-note">{t('Deleting a complaint is done by a moderator.')}</p>}
       </section>
 
       <ConfirmDialog
         open={dismissing}
-        title="Delete this complaint?"
-        confirmLabel="Delete permanently"
+        title={t('Delete this complaint?')}
+        confirmLabel={t('Delete permanently')}
         destructive
         busy={dismiss.isPending}
-        error={dismiss.isError ? toUserMessage(dismiss.error, "We couldn't delete the complaint.") : null}
+        error={dismiss.isError ? toUserMessage(dismiss.error, t("We couldn't delete the complaint.")) : null}
         onConfirm={() => dismiss.mutate()}
         onCancel={() => {
           if (!dismiss.isPending) {
@@ -191,8 +196,7 @@ function ComplaintView({ complaint: initial }: { complaint: Complaint }) {
         }}
       >
         <p>
-          Deleting <strong>permanently removes</strong> the complaint and its screenshots. To close it and keep the record, mark it as resolved instead. This cannot
-          be undone.
+          {rich('Deleting {strong} the complaint and its screenshots. To close it and keep the record, mark it as resolved instead. This cannot be undone.', { strong: <strong>{t('permanently removes')}</strong> })}
         </p>
       </ConfirmDialog>
     </>
@@ -203,7 +207,7 @@ export function ComplaintDetailPage() {
   const { routes } = useStaffArea();
   const { complaintId } = useParams();
   const id = complaintId !== undefined && /^\d+$/.test(complaintId) ? Number(complaintId) : null;
-  usePageTitle('Complaint');
+  usePageTitle(t('Complaint'));
 
   const complaint = useQuery({
     queryKey: ['moderation', 'complaint', id],
@@ -214,11 +218,11 @@ export function ComplaintDetailPage() {
 
   let content;
   if (id === null || (complaint.error instanceof ApiError && complaint.error.status === 404)) {
-    content = <EmptyState title="Complaint not found">It may already have been deleted.</EmptyState>;
+    content =  <EmptyState title={t('Complaint not found')}>{t('It may already have been deleted.')}</EmptyState>;
   } else if (complaint.isPending) {
-    content = <LoadingState label="Loading complaint" />;
+    content = <LoadingState label={t('Loading complaint')} />;
   } else if (complaint.isError) {
-    content = <ErrorState error={complaint.error} onRetry={() => void complaint.refetch()} fallback="We couldn't load this complaint." />;
+    content = <ErrorState error={complaint.error} onRetry={() => void complaint.refetch()} fallback={t("We couldn't load this complaint.")} />;
   } else {
     content = <ComplaintView key={complaint.data.id} complaint={complaint.data} />;
   }
@@ -227,10 +231,10 @@ export function ComplaintDetailPage() {
     <div className="container page page--narrow">
       <div className="page__back">
         <Link to={routes.complaints} className="btn btn--ghost">
-          &larr; Complaints
+          {t('← Complaints')}
         </Link>
       </div>
-      <h1 className="page__title">Complaint</h1>
+      <h1 className="page__title">{t('Complaint')}</h1>
       {content}
     </div>
   );

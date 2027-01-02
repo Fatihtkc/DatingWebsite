@@ -47,10 +47,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** V17: own photos are added, deleted and ordered one at a time; bans carry a fixed reason and are recorded. */
 @MySqlIntegrationTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"file.upload-dir=target/photo-moderation-it-uploads"})
+@TestPropertySource(properties = {"file.upload-dir=target/photo-moderation-it-uploads-${it.fork:0}"})
 class OwnPhotosAndBansIT {
 
-    private static final Path FOLDER = Path.of("target/photo-moderation-it-uploads").toAbsolutePath();
+    private static final Path FOLDER = Path.of("target/photo-moderation-it-uploads-" + System.getProperty("it.fork", "0")).toAbsolutePath();
 
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;

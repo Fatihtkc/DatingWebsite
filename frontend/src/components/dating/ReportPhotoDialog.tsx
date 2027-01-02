@@ -6,6 +6,7 @@ import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
 import { TextAreaField } from '@/components/common/TextAreaField';
 import { reportChatPhoto } from '@/features/reports/reportApi';
+import { t } from '@/i18n';
 
 const MAX_REASON = 1000; // ChatPhotoReportDTO @Size(max = 1000)
 
@@ -24,9 +25,9 @@ function ReportPhotoForm({ conversationId, messageId, name, onClose }: Omit<Repo
   if (report.isSuccess) {
     return (
       <>
-        <Alert tone="success">Thank you. A moderator will look at this photo.</Alert>
+        <Alert tone="success">{t('Thank you. A moderator will look at this photo.')}</Alert>
         <div className="modal__actions">
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{t('Close')}</Button>
         </div>
       </>
     );
@@ -41,23 +42,23 @@ function ReportPhotoForm({ conversationId, messageId, name, onClose }: Omit<Repo
       }}
     >
       <p className="modal__body">
-        A moderator will see this photo and can act on {name}&rsquo;s account. {name} is not told who reported it.
+        {t('A moderator will see this photo and can act on {name}’s account. {name2} is not told who reported it.', { name, name2: name })}
       </p>
-      {report.isError && <Alert tone="error">{toUserMessage(report.error, "We couldn't send your report. Please try again.")}</Alert>}
+      {report.isError && <Alert tone="error">{toUserMessage(report.error, t("We couldn't send your report. Please try again."))}</Alert>}
       <TextAreaField
-        label="What is wrong with it? (optional)"
+        label={t('What is wrong with it? (optional)')}
         rows={4}
         maxLength={MAX_REASON}
-        hint={`Up to ${MAX_REASON} characters.`}
+        hint={t('Up to {maxReason} characters.', { maxReason: MAX_REASON })}
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />
       <div className="modal__actions">
         <Button variant="secondary" onClick={onClose} disabled={report.isPending}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="submit" loading={report.isPending}>
-          Report photo
+          {t('Report photo')}
         </Button>
       </div>
     </form>
@@ -67,7 +68,7 @@ function ReportPhotoForm({ conversationId, messageId, name, onClose }: Omit<Repo
 /** V14: the recipient of a chat photo reports it to the moderators (manual moderation does not screen chat photos). */
 export function ReportPhotoDialog({ open, conversationId, messageId, name, onClose }: ReportPhotoDialogProps) {
   return (
-    <Modal open={open} title="Report this photo" onClose={onClose}>
+    <Modal open={open} title={t('Report this photo')} onClose={onClose}>
       {/* Keyed by message: a fresh form (and outcome) for every photo. */}
       <ReportPhotoForm key={messageId} conversationId={conversationId} messageId={messageId} name={name} onClose={onClose} />
     </Modal>

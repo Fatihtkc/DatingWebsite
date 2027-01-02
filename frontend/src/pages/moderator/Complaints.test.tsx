@@ -69,7 +69,7 @@ describe('staff complaints (F11)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mark as resolved' }));
 
     expect(put).toHaveBeenCalledWith('/api/complaints/4/resolve', { resolution: 'ACTION_TAKEN' }, expect.anything());
-    expect(await screen.findByText(/Resolved on/)).toBeInTheDocument();
+    expect(await screen.findByText(/Resolved · /)).toBeInTheDocument();
     expect(screen.getByText('Outcome: Action taken')).toBeInTheDocument();
   });
 

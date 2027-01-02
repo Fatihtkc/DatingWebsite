@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance } from 'axios';
 import { env } from '@/config/env';
+import { language } from '@/i18n';
 import { normalizeApiError } from './errors';
 import { refreshAccessToken } from './refreshCoordinator';
 import { tokenStore } from './tokenStore';
@@ -9,7 +10,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const baseConfig = {
   baseURL: env.apiBaseUrl,
   timeout: REQUEST_TIMEOUT_MS,
-  headers: { Accept: 'application/json' },
+  headers: { Accept: 'application/json', 'Accept-Language': language() }, // the language of e-mails and push messages
   withCredentials: true, // the HttpOnly refresh cookie: set by login, signup and password change, sent to /api/auth
 } as const;
 

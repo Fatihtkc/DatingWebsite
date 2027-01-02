@@ -411,3 +411,9 @@
 .two-factor-form, .two-factor-codes { display: grid; gap: var(--space-4); }
 .two-factor-codes__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; padding: var(--space-4); list-style: none; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); }
 .two-factor-codes__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* ---------- language ---------- */
+.language-picker { max-width: 16rem; }
+.language-picker--dark .field__label { color: var(--text-inverse-muted); }
+.language-picker--dark .field__control select { color: var(--text); }
+.staff-side .language-picker { margin-bottom: var(--space-3); }

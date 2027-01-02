@@ -5,6 +5,7 @@ import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { approvedImages } from '@/features/media/images';
 import { BAN_REASONS, reasonLabel } from '@/features/moderation/reasons';
 import { useStaffArea } from '@/features/staff/useStaffArea';
+import { plural, t } from '@/i18n';
 import type { UserAdmin } from '@/types/account';
 import { adminName } from '@/utils/format';
 
@@ -30,10 +31,10 @@ export function UserReviewCard({ user, actions }: { user: UserAdmin; actions: Re
           {user.email ? ` \u00b7 ${user.email}` : ''}
         </p>
         <p className="badges">
-          <span className={user.approved ? 'badge badge--ok' : 'badge badge--wait'}>{user.approved ? 'Approved' : 'Awaiting approval'}</span>
+          <span className={user.approved ? 'badge badge--ok' : 'badge badge--wait'}>{user.approved ? t('Approved') : t('Awaiting approval')}</span>
           {user.verified && <VerifiedBadge />}
-          {user.banned && <span className="badge badge--bad">Banned{reasonLabel(BAN_REASONS, user.banReason) && `: ${reasonLabel(BAN_REASONS, user.banReason)}`}</span>}
-          {(user.images?.length ?? 0) > 0 && <span className="badge">{user.images?.length} photo(s)</span>}
+          {user.banned &&  <span className="badge badge--bad">{t('Banned')}{reasonLabel(BAN_REASONS, user.banReason) && `: ${reasonLabel(BAN_REASONS, user.banReason)}`}</span>}
+          {(user.images?.length ?? 0) > 0 && <span className="badge">{plural(user.images?.length ?? 0, '1 photo', '{count} photos')}</span>}
         </p>
       </div>
       <div className="person__actions">{actions}</div>

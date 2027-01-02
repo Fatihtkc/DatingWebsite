@@ -1,5 +1,6 @@
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
+import { rich, t } from '@/i18n';
 import { usePushNotifications } from './usePushNotifications';
 
 /**
@@ -15,31 +16,29 @@ export function PushNotificationsCard({ compact = false }: { compact?: boolean }
   return (
     <div className="push-card" role="group" aria-labelledby="push-card-title">
       <h3 id="push-card-title" className="push-card__title">
-        Notifications on this device
+        {t('Notifications on this device')}
       </h3>
       {error && <Alert tone="error">{error}</Alert>}
 
       {status === 'unsupported' && (
         <p className="form-note">
-          This browser can&rsquo;t show SoulM notifications (it needs a secure connection and support for web push). You&rsquo;ll still see everything in
-          Notifications here.
+          {t('This browser can’t show SoulM notifications (it needs a secure connection and support for web push). You’ll still see everything in Notifications here.')}
         </p>
       )}
 
       {status === 'denied' && (
         <p className="form-note">
-          Notifications are blocked for this site. To get them, allow notifications for SoulM in your browser&rsquo;s site settings, then come back here.
+          {t('Notifications are blocked for this site. To get them, allow notifications for SoulM in your browser’s site settings, then come back here.')}
         </p>
       )}
 
       {status === 'off' && (
         <>
           <p className="form-note">
-            Get a notification on this device when you have a new match, like or message, even when SoulM isn&rsquo;t open. Your browser will ask for
-            permission.
+            {t('Get a notification on this device when you have a new match, like or message, even when SoulM isn’t open. Your browser will ask for permission.')}
           </p>
           <Button onClick={() => void enable()} loading={busy}>
-            Turn on notifications
+            {t('Turn on notifications')}
           </Button>
         </>
       )}
@@ -47,11 +46,10 @@ export function PushNotificationsCard({ compact = false }: { compact?: boolean }
       {status === 'on' && (
         <>
           <p className="form-note">
-            <span className="badge badge--ok">On</span> This device gets your notifications, like every other device where you turned them on.
-            They stop here when you log out or turn them off.
+            {rich('{span} This device gets your notifications, like every other device where you turned them on. They stop here when you log out or turn them off.', { span: <span className="badge badge--ok">{t('On')}</span> })}
           </p>
           <Button variant="secondary" onClick={() => void disable()} loading={busy}>
-            Turn off on this device
+            {t('Turn off on this device')}
           </Button>
         </>
       )}

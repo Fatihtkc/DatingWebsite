@@ -79,6 +79,7 @@ public class NotificationServiceImpl implements NotificationService {
                 new NotificationPushEvent(
                         recipient.getId(),
                         tokensOf(recipient.getId(), settingsOpt),
+                        recipient.getLanguage(),
                         title,
                         body,
                         relatedEntityId != null ? relatedEntityId.toString() : null

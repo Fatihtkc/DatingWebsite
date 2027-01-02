@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { t } from '@/i18n';
 import { EMOJI_GROUPS, loadEmojis, loadRecentEmojis, rememberEmoji, searchEmojis, type Emoji } from './emojiData';
 
 const COLUMNS = 8;
@@ -94,9 +95,9 @@ export function EmojiPicker({ onPick, disabled }: EmojiPickerProps) {
   }
 
   const heading = query.trim()
-    ? `Results for \u201c${query.trim()}\u201d`
+    ? t('Results for “{query}”', { query: query.trim() })
     : group === RECENT
-      ? 'Recently used'
+      ? t('Recently used')
       : (EMOJI_GROUPS.find((entry) => entry.id === group)?.label ?? '');
 
   return (
@@ -105,7 +106,7 @@ export function EmojiPicker({ onPick, disabled }: EmojiPickerProps) {
         ref={toggleRef}
         type="button"
         className="btn btn--ghost btn--icon emoji__toggle"
-        aria-label="Add emoji"
+        aria-label={t('Add emoji')}
         aria-expanded={open}
         aria-controls={panelId}
         disabled={disabled}
@@ -119,7 +120,7 @@ export function EmojiPicker({ onPick, disabled }: EmojiPickerProps) {
           id={panelId}
           className="emoji__panel"
           role="dialog"
-          aria-label="Emoji"
+          aria-label={t('Emoji')}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation();
@@ -128,22 +129,22 @@ export function EmojiPicker({ onPick, disabled }: EmojiPickerProps) {
           }}
         >
           <label className="visually-hidden" htmlFor={`${panelId}-search`}>
-            Search emoji
+            {t('Search emoji')}
           </label>
           <input
             id={`${panelId}-search`}
             className="emoji__search"
             type="search"
-            placeholder="Search emoji"
+            placeholder={t('Search emoji')}
             autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             autoFocus
           />
           {!query.trim() && (
-            <div className="emoji__groups" role="group" aria-label="Emoji categories">
+            <div className="emoji__groups" role="group" aria-label={t('Emoji categories')}>
               {recent.length > 0 && (
-                <button type="button" className="emoji__group" aria-pressed={group === RECENT} aria-label="Recently used" title="Recently used" onClick={() => setGroup(RECENT)}>
+                <button type="button" className="emoji__group" aria-pressed={group === RECENT} aria-label={t('Recently used')} title={t('Recently used')} onClick={() => setGroup(RECENT)}>
                   <span aria-hidden="true">{'\u{1F552}'}</span>
                 </button>
               )}
@@ -167,18 +168,18 @@ export function EmojiPicker({ onPick, disabled }: EmojiPickerProps) {
           </p>
           {failed ? (
             <p className="emoji__note" role="alert">
-              Emoji could not be loaded.{' '}
+              {t('Emoji could not be loaded.')}{' '}
               <button type="button" className="link-button" onClick={() => setEmojis(null)}>
-                Try again
+                {t('Try again')}
               </button>
             </p>
           ) : !emojis ? (
             <p className="emoji__note" role="status">
-              Loading emoji&hellip;
+              {t('Loading emoji…')}
             </p>
           ) : shown.length === 0 ? (
             <p className="emoji__note" role="status">
-              {query.trim() ? 'No emoji found.' : 'Nothing here yet.'}
+              {query.trim() ? t('No emoji found.') : t('Nothing here yet.')}
             </p>
           ) : (
             <div ref={gridRef} className="emoji__grid" role="group" aria-labelledby={`${panelId}-heading`} onKeyDown={onGridKey}>

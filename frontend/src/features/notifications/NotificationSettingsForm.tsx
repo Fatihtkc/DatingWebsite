@@ -4,14 +4,15 @@ import { toUserMessage } from '@/api/errors';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { LoadingState } from '@/components/common/StateViews';
+import { t } from '@/i18n';
 import type { NotificationSettings } from '@/types/account';
 import { PushNotificationsCard } from '@/features/push/PushNotificationsCard';
 import { getNotificationSettings, updateNotificationSettings } from './notificationsApi';
 
 const SWITCHES: ReadonlyArray<{ key: keyof NotificationSettings; title: string; description: string }> = [
-  { key: 'matchNotificationsEnabled', title: 'New matches', description: 'When someone you liked likes you back.' },
-  { key: 'messageNotificationsEnabled', title: 'Messages', description: 'When a match writes to you while you are away.' },
-  { key: 'likeNotificationsEnabled', title: 'Likes', description: 'When someone likes your profile.' },
+  { key: 'matchNotificationsEnabled', title: t('New matches'), description: t('When someone you liked likes you back.') },
+  { key: 'messageNotificationsEnabled', title: t('Messages'), description: t('When a match writes to you while you are away.') },
+  { key: 'likeNotificationsEnabled', title: t('Likes'), description: t('When someone likes your profile.') },
 ];
 
 /** Notification preferences (Phase 9). Loads the stored values (or the server defaults) and saves all three at once. */
@@ -38,18 +39,18 @@ export function NotificationSettingsForm() {
 
   return (
     <section className="settings-section" aria-labelledby="notification-settings-title">
-      <h2 id="notification-settings-title" className="profile__heading">Notifications</h2>
+      <h2 id="notification-settings-title" className="profile__heading">{t('Notifications')}</h2>
       <PushNotificationsCard />
       {stored.isPending ? (
-        <LoadingState label="Loading your notification settings" />
+        <LoadingState label={t('Loading your notification settings')} />
       ) : stored.isError || values === null ? (
-        <Alert tone="error">{toUserMessage(stored.error, "We couldn't load your notification settings.")}</Alert>
+        <Alert tone="error">{toUserMessage(stored.error, t("We couldn't load your notification settings."))}</Alert>
       ) : (
         <form className="panel" noValidate onSubmit={onSubmit}>
-          {save.isSuccess && !dirty && <Alert tone="success">Your notification settings were saved.</Alert>}
-          {save.isError && <Alert tone="error">{toUserMessage(save.error, "We couldn't save your notification settings.")}</Alert>}
+          {save.isSuccess && !dirty &&  <Alert tone="success">{t('Your notification settings were saved.')}</Alert>}
+          {save.isError && <Alert tone="error">{toUserMessage(save.error, t("We couldn't save your notification settings."))}</Alert>}
           <fieldset className="switch-list">
-            <legend className="visually-hidden">Notify me about</legend>
+            <legend className="visually-hidden">{t('Notify me about')}</legend>
             {SWITCHES.map(({ key, title, description }) => (
               <label key={key} className="switch-row">
                 <input
@@ -68,7 +69,7 @@ export function NotificationSettingsForm() {
             ))}
           </fieldset>
           <Button type="submit" loading={save.isPending} disabled={!dirty}>
-            Save notification settings
+            {t('Save notification settings')}
           </Button>
         </form>
       )}

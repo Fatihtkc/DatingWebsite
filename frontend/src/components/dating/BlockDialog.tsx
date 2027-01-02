@@ -1,6 +1,7 @@
 import { toUserMessage } from '@/api/errors';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useBlockUser } from '@/features/blocks/useBlockUser';
+import { t } from '@/i18n';
 
 interface BlockDialogProps {
   open: boolean;
@@ -23,17 +24,16 @@ export function BlockDialog({ open, userId, name, onClose, onBlocked }: BlockDia
   return (
     <ConfirmDialog
       open={open}
-      title={`Block ${name}?`}
-      confirmLabel="Block"
+      title={t('Block {name}?', { name })}
+      confirmLabel={t('Block')}
       destructive
       busy={block.isPending}
-      error={block.isError ? toUserMessage(block.error, "We couldn't block this person. Please try again.") : null}
+      error={block.isError ? toUserMessage(block.error, t("We couldn't block this person. Please try again.")) : null}
       onConfirm={() => block.mutate(userId, { onSuccess: onBlocked })}
       onCancel={close}
     >
       <p>
-        {name} will disappear from your results and your match with them, if any, will be removed. Neither of you will be able to message or like the other.
-        You can unblock them later under Settings.
+        {t('{name} will disappear from your results and your match with them, if any, will be removed. Neither of you will be able to message or like the other. You can unblock them later under Settings.', { name })}
       </p>
     </ConfirmDialog>
   );

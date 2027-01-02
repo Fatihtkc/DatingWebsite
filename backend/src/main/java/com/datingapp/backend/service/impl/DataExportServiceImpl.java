@@ -32,7 +32,7 @@ public class DataExportServiceImpl implements DataExportService {
     private static final String PROFILE = """
         SELECT username, email, first_name AS firstName, last_name AS lastName, birth_date AS birthDate, gender, height, body_type AS bodyType, location,
                ST_Latitude(location_point) AS latitude, ST_Longitude(location_point) AS longitude, relationship_type AS relationshipType, smoke, alcohol, diet,
-               shorter_bio AS aboutMe, hobbies, favorite_music AS favoriteMusic, weekend_plans AS weekendPlans, approved, verified_at AS verifiedAt,
+               shorter_bio AS aboutMe, hobbies, favorite_music AS favoriteMusic, weekend_plans AS weekendPlans, language, approved, verified_at AS verifiedAt,
                created_at AS signedUpAt, last_active_at AS lastActiveAt
         FROM users WHERE id = ?""";
 

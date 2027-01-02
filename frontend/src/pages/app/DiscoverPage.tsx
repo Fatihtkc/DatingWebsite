@@ -21,6 +21,7 @@ import { approvedImages } from '@/features/media/images';
 import { GENDER_OPTIONS, RELATIONSHIP_OPTIONS } from '@/features/profile/options';
 import { LocationUpdateControl } from '@/features/location/LocationUpdateControl';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import type { NearbyUser } from '@/types/social';
 import { cx } from '@/utils/cx';
 import { displayName } from '@/utils/format';
@@ -47,7 +48,7 @@ function toNotice(outcome: LikeOutcome, user: NearbyUser): LikeNotice {
 }
 
 export function DiscoverPage() {
-  usePageTitle('Discover');
+  usePageTitle(t('Discover'));
 
   const { state } = useAuth();
   const userId = state.status === 'authenticated' ? state.session.userId : 0;
@@ -65,7 +66,7 @@ export function DiscoverPage() {
     onError: (error, { undo }) => {
       // A person who is gone (404) needs no pass.
       if (error instanceof ApiError && error.status === 404) return;
-      setNotice({ kind: 'error', text: toUserMessage(error, undo ? "We couldn't undo that. Please try again." : "We couldn't save your pass, so this person may come back.") });
+      setNotice({ kind: 'error', text: toUserMessage(error, undo ? t("We couldn't undo that. Please try again.") : t("We couldn't save your pass, so this person may come back.")) });
     },
   });
 
@@ -141,7 +142,7 @@ export function DiscoverPage() {
         markSeen(user.id);
         setNotice(toNotice(outcome, user));
       },
-      onError: (error) => setNotice({ kind: 'error', text: toUserMessage(error, "We couldn't send your like. Please try again.") }),
+      onError: (error) => setNotice({ kind: 'error', text: toUserMessage(error, t("We couldn't send your like. Please try again.")) }),
     });
   }
 
@@ -165,18 +166,18 @@ export function DiscoverPage() {
     <div className="container page discover-page">
       <header className="page__header discover-page__header">
         <div>
-          <h1 className="page__title">Discover</h1>
-          <p className="discover-page__lead">People within {searchedKm} km of your saved location.</p>
+          <h1 className="page__title">{t('Discover')}</h1>
+          <p className="discover-page__lead">{t('People within {searchedKm} km of your saved location.', { searchedKm })}</p>
         </div>
       </header>
 
       <div className="discover-layout">
-      <aside className={cx('discover-controls', controlsOpen && 'is-open')} aria-label="Search settings">
+      <aside className={cx('discover-controls', controlsOpen && 'is-open')} aria-label={t('Search settings')}>
         {/* Wide screens: a plain heading and the settings always shown. Phones and tablets: a disclosure with a
             summary, so the person comes first. Which one shows is decided by CSS (60rem). */}
         <h2 className="discover-controls__title discover-controls__title--static">
           <Icon name="filters" />
-          Search settings
+          {t('Search settings')}
         </h2>
         <h2 className="discover-controls__title discover-controls__title--toggle">
           <button
@@ -187,9 +188,9 @@ export function DiscoverPage() {
             onClick={() => setControlsOpen((open) => !open)}
           >
             <Icon name="filters" />
-            Search settings
+            {t('Search settings')}
             <span className="discover-controls__summary">
-              {distanceKm} km{hasActiveFilters(filters) ? ' \u00b7 filters on' : ''}
+              {distanceKm}{' '}{t('km')}{hasActiveFilters(filters) && ` \u00b7 ${t('filters on')}`}
             </span>
           </button>
         </h2>
@@ -197,10 +198,10 @@ export function DiscoverPage() {
         <div className="discover-controls__distance range-field">
           <div className="range-field__head">
             <label htmlFor="discover-distance" className="field__label">
-              Distance
+              {t('Distance')}
             </label>
             <output htmlFor="discover-distance" className="range-field__value">
-              up to {distanceKm} km
+              {t('up to {distanceKm} km', { distanceKm })}
             </output>
           </div>
           <input
@@ -208,7 +209,7 @@ export function DiscoverPage() {
             className="range"
             type="range"
             style={{ '--fill': fill } as CSSProperties}
-            aria-valuetext={`up to ${distanceKm} km`}
+            aria-valuetext={t('up to {distanceKm} km', { distanceKm })}
             min={MIN_DISTANCE_KM}
             max={MAX_DISTANCE_KM}
             step={1}
@@ -217,22 +218,22 @@ export function DiscoverPage() {
             onPointerUp={searchNow}
           />
           <div className="range-field__scale" aria-hidden="true">
-            <span>{MIN_DISTANCE_KM} km</span>
-            <span>{MAX_DISTANCE_KM} km</span>
+            <span>{t('{minDistanceKm} km', { minDistanceKm: MIN_DISTANCE_KM })}</span>
+            <span>{t('{maxDistanceKm} km', { maxDistanceKm: MAX_DISTANCE_KM })}</span>
           </div>
         </div>
         <details className="control-section">
           <summary>
-            Filters
-            {hasActiveFilters(filters) && <span className="control-section__state"> · on</span>}
+            {t('Filters')}
+            {hasActiveFilters(filters) && <span className="control-section__state"> · {t('on')}</span>}
           </summary>
           <div className="control-section__body">
-          <p className="field__hint">Only people who match are shown. People you liked don&rsquo;t come back; people you passed on can after 30 days.</p>
+          <p className="field__hint">{t('Only people who match are shown. People you liked don’t come back; people you passed on can after 30 days.')}</p>
           <div className="form-grid">
-            <FormField label="Youngest" type="number" inputMode="numeric" min={18} max={120} value={filters.minAge} onChange={(e) => setFilters({ ...filters, minAge: e.target.value })} />
-            <FormField label="Oldest" type="number" inputMode="numeric" min={18} max={120} value={filters.maxAge} onChange={(e) => setFilters({ ...filters, maxAge: e.target.value })} />
-            <SelectField label="Gender" placeholder="Anyone" options={GENDER_OPTIONS} value={filters.gender} onChange={(e) => setFilters({ ...filters, gender: e.target.value })} />
-            <SelectField label="Looking for" placeholder="Anything" options={RELATIONSHIP_OPTIONS} value={filters.relationshipType} onChange={(e) => setFilters({ ...filters, relationshipType: e.target.value })} />
+            <FormField label={t('Youngest')} type="number" inputMode="numeric" min={18} max={120} value={filters.minAge} onChange={(e) => setFilters({ ...filters, minAge: e.target.value })} />
+            <FormField label={t('Oldest')} type="number" inputMode="numeric" min={18} max={120} value={filters.maxAge} onChange={(e) => setFilters({ ...filters, maxAge: e.target.value })} />
+            <SelectField label={t('Gender')} placeholder={t('Anyone')} options={GENDER_OPTIONS} value={filters.gender} onChange={(e) => setFilters({ ...filters, gender: e.target.value })} />
+            <SelectField label={t('Looking for')} placeholder={t('Anything')} options={RELATIONSHIP_OPTIONS} value={filters.relationshipType} onChange={(e) => setFilters({ ...filters, relationshipType: e.target.value })} />
           </div>
           {agesWrong && (
             <p className="field__error" role="alert">
@@ -241,7 +242,7 @@ export function DiscoverPage() {
           )}
           {hasActiveFilters(filters) && (
             <Button variant="ghost" onClick={() => setFilters(NO_FILTERS)}>
-              Clear filters
+              {t('Clear filters')}
             </Button>
           )}
           </div>
@@ -250,19 +251,19 @@ export function DiscoverPage() {
         </div>
       </aside>
 
-      <section className="discover-stage" aria-label="People near you" aria-busy={updating || nearby.isPending}>
+      <section className="discover-stage" aria-label={t('People near you')} aria-busy={updating || nearby.isPending}>
       <MatchNotice notice={notice} onUndoPass={onUndoPass} />
       {updating && (
         <p className="status-pill" role="status">
           <span className="btn__spinner" aria-hidden="true" />
-          Updating results
+          {t('Updating results')}
         </p>
       )}
 
       {nearby.isPending ? (
-        <DiscoverSkeleton label="Finding people near you" />
+        <DiscoverSkeleton label={t('Finding people near you')} />
       ) : nearby.isError && !current ? (
-        <ErrorState error={nearby.error} onRetry={() => void nearby.refetch()} fallback="We couldn't load people nearby." />
+        <ErrorState error={nearby.error} onRetry={() => void nearby.refetch()} fallback={t("We couldn't load people nearby.")} />
       ) : current ? (
         <DiscoverCard
           key={current.id}
@@ -273,25 +274,25 @@ export function DiscoverPage() {
           onPass={() => onPass(current)}
         />
       ) : nearby.isFetchingNextPage || nearby.hasNextPage ? (
-        <DiscoverSkeleton label="Looking for more people" />
+        <DiscoverSkeleton label={t('Looking for more people')} />
       ) : (
         <EmptyState
-          title="No one new nearby"
+          title={t('No one new nearby')}
           action={
             hasActiveFilters(filters) ? (
               <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>
-                Clear filters
+                {t('Clear filters')}
               </Button>
             ) : searchedKm < MAX_DISTANCE_KM ? (
               <Button variant="secondary" onClick={() => setDistanceKm(wider)}>
-                Search up to {wider} km
+                {t('Search up to {wider} km', { wider })}
               </Button>
             ) : undefined
           }
         >
           {hasActiveFilters(filters)
-            ? 'No one matches your filters. Try widening them, or increase the distance.'
-            : 'You have seen everyone within this distance. Try increasing it, or check back later.'}
+            ? t('No one matches your filters. Try widening them, or increase the distance.')
+            : t('You have seen everyone within this distance. Try increasing it, or check back later.')}
         </EmptyState>
       )}
       </section>

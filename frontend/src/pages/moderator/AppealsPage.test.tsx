@@ -26,7 +26,7 @@ describe('AppealsPage', () => {
     renderWithProviders(<AppealsPage />, { role: Role.MANAGER });
 
     expect(await screen.findByText(appeal.message)).toBeInTheDocument();
-    expect(screen.getByText(/by Mo Dean/)).toBeInTheDocument();
+    expect(screen.getByText(/By Mo Dean/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Lift the ban' }));
     expect(put).not.toHaveBeenCalled();
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lift the ban' }));

@@ -1,4 +1,5 @@
 import { forwardRef, useId, type SelectHTMLAttributes } from 'react';
+import { t } from '@/i18n';
 import { cx } from '@/utils/cx';
 
 interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> {
@@ -11,7 +12,7 @@ interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>,
 }
 
 export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(function SelectField(
-  { label, options, placeholder = 'Choose\u2026', error, hint, className, ...rest },
+  { label, options, placeholder = t('Choose…'), error, hint, className, ...rest },
   ref,
 ) {
   const id = useId();

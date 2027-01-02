@@ -48,7 +48,7 @@ class ForgotPasswordTest {
 
         service.forgotPassword("  Nobody@Example.TEST ");
 
-        verify(emailService, never()).sendTokenEmail(anyString(), anyString(), any());
+        verify(emailService, never()).sendTokenEmail(anyString(), anyString(), any(), anyString());
     }
 
     @Test
@@ -57,6 +57,6 @@ class ForgotPasswordTest {
 
         service.forgotPassword("member@example.test");
 
-        verify(emailService).sendTokenEmail(eq("member@example.test"), anyString(), eq(Token.TokenType.PASSWORD_RESET));
+        verify(emailService).sendTokenEmail(eq("member@example.test"), anyString(), eq(Token.TokenType.PASSWORD_RESET), anyString());
     }
 }

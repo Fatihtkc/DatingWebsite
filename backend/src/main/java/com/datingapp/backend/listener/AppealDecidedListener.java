@@ -24,7 +24,7 @@ public class AppealDecidedListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void mail(AppealDecidedEvent event){
         try {
-            emailService.sendAppealDecisionEmail(event.email(), event.accepted());
+            emailService.sendAppealDecisionEmail(event.email(), event.accepted(), event.language());
         } catch (MailException e){
             log.warn("The answer to a ban appeal could not be e-mailed: {}", e.getClass().getSimpleName());
         }

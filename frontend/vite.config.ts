@@ -20,7 +20,8 @@ export default defineConfig({
           // The Firebase SDK is loaded only when push is used (features/push/firebaseSdk.ts): its own lazy chunk.
           if (/[\\/]node_modules[\\/](firebase|@firebase|idb)[\\/]/.test(id)) return 'firebase';
           // The emoji data is loaded when the chat's emoji picker first opens (features/chat/emoji): its own lazy chunk.
-          if (/[\\/]node_modules[\\/]emojibase-data[\\/]/.test(id)) return 'emoji-data';
+          const emojiLanguage = /[\\/]node_modules[\\/]emojibase-data[\\/](\w+)[\\/]/.exec(id)?.[1];
+          if (emojiLanguage) return `emoji-data-${emojiLanguage}`;
           return 'vendor';
         },
       },

@@ -1,4 +1,5 @@
 import { forwardRef, useId, useState, type InputHTMLAttributes } from 'react';
+import { t } from '@/i18n';
 import { cx } from '@/utils/cx';
 
 interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
@@ -40,8 +41,8 @@ export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function F
             aria-pressed={revealed}
             onClick={() => setRevealed((value) => !value)}
           >
-            {revealed ? 'Hide' : 'Show'}
-            <span className="visually-hidden"> password</span>
+            <span aria-hidden="true">{revealed ? t('Hide') : t('Show')}</span>
+            <span className="visually-hidden">{revealed ? t('Hide password') : t('Show password')}</span>
           </button>
         )}
       </div>

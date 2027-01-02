@@ -220,7 +220,7 @@
 					<forkCount>${it.forks}</forkCount>
 					<reuseForks>true</reuseForks>
 					<!-- Without a limit each JVM may take a quarter of the machine, and the MySQL containers need theirs. -->
-					<argLine>-Xmx2g</argLine>
+					<argLine>-Xmx2g -Dit.fork=${surefire.forkNumber}</argLine>
 				</configuration>
 				<executions>
 					<execution>

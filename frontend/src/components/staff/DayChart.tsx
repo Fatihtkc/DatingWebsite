@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 import { niceCeiling } from '@/features/staff/reportFormat';
+import { locale, t } from '@/i18n';
 
 interface DayChartProps {
   title: string;
@@ -8,7 +9,7 @@ interface DayChartProps {
 
 /** "Mon, 4 Jan". The time keeps the date from being read as UTC midnight. */
 function day(date: string): string {
-  return new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`));
+  return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`));
 }
 
 /**
@@ -27,16 +28,16 @@ export function DayChart({ title, days }: DayChartProps) {
 
   return (
     <figure className="day-chart">
-      <figcaption className="day-chart__title">{title} per day</figcaption>
+      <figcaption className="day-chart__title">{t('{title} per day', { title })}</figcaption>
       <div className="day-chart__plot" aria-hidden="true">
-        <span className="day-chart__top">{top.toLocaleString()}</span>
+        <span className="day-chart__top">{top.toLocaleString(locale())}</span>
         <div className="day-chart__bars" onPointerMove={point} onPointerDown={point} onPointerLeave={() => setActive(null)}>
           {days.map((entry, index) => (
             <span key={entry.date} className={index === active ? 'day-chart__bar is-active' : 'day-chart__bar'} style={{ height: `${(entry.value / top) * 100}%` }} />
           ))}
           {shown && active !== null && (
             <span className="day-chart__tip" style={{ left: `${Math.min(85, Math.max(15, ((active + 0.5) / days.length) * 100))}%` }}>
-              <strong>{shown.value.toLocaleString()}</strong> {day(shown.date)}
+              <strong>{shown.value.toLocaleString(locale())}</strong> {day(shown.date)}
             </span>
           )}
         </div>

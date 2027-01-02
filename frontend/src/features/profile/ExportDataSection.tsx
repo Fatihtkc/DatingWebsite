@@ -4,6 +4,7 @@ import { ApiError, toUserMessage } from '@/api/errors';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { FormField } from '@/components/common/FormField';
+import { t } from '@/i18n';
 import { exportMyData } from './profileApi';
 
 function save(file: Blob) {
@@ -35,24 +36,24 @@ export function ExportDataSection() {
   return (
     <section className="settings-section" aria-labelledby="export-heading">
       <h2 id="export-heading" className="profile__heading">
-        Download your data
+        {t('Download your data')}
       </h2>
       <p className="form-note">
-        A ZIP file with your profile, photos, likes, matches and the messages you sent. What other people wrote to you is theirs and is not included.
+        {t('A ZIP file with your profile, photos, likes, matches and the messages you sent. What other people wrote to you is theirs and is not included.')}
       </p>
       <form className="panel" noValidate onSubmit={onSubmit}>
         <FormField
-          label="Password to download"
+          label={t('Password to download')}
           type="password"
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          error={wrongPassword ? 'That is not your password.' : undefined}
+          error={wrongPassword ? t('That is not your password.') : undefined}
         />
-        {download.isError && !wrongPassword && <Alert tone="error">{toUserMessage(download.error, "We couldn't prepare your data. Please try again.")}</Alert>}
-        {download.isSuccess && <Alert tone="success">Your download has started.</Alert>}
+        {download.isError && !wrongPassword && <Alert tone="error">{toUserMessage(download.error, t("We couldn't prepare your data. Please try again."))}</Alert>}
+        {download.isSuccess &&  <Alert tone="success">{t('Your download has started.')}</Alert>}
         <Button type="submit" variant="secondary" loading={download.isPending} disabled={password === ''}>
-          Download my data
+          {t('Download my data')}
         </Button>
       </form>
     </section>

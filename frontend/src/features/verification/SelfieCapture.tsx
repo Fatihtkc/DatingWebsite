@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
+import { t } from '@/i18n';
 
 const MAX_SIDE = 1280;
 
@@ -63,20 +64,20 @@ export function SelfieCapture({ busy, onUse }: SelfieCaptureProps) {
   function choose(file: File | undefined) {
     if (!file) return;
     const ok = (file.type === 'image/jpeg' || file.type === 'image/png') && file.size <= 5 * 1024 * 1024;
-    setFileProblem(ok ? null : 'Choose a JPG or PNG image of up to 5 MB.');
+    setFileProblem(ok ? null : t('Choose a JPG or PNG image of up to 5 MB.'));
     if (ok) show(file);
   }
 
   if (selfie) {
     return (
       <div className="selfie">
-        <img src={selfie.url} alt="Your selfie" className="selfie__view" />
+        <img src={selfie.url} alt={t('Your selfie')} className="selfie__view" />
         <div className="selfie__actions">
           <Button onClick={() => onUse(selfie.blob)} loading={busy}>
-            Send this selfie
+            {t('Send this selfie')}
           </Button>
           <Button variant="secondary" disabled={busy} onClick={() => (cameraFailed ? setSelfie(null) : void openCamera())}>
-            Take another
+            {t('Take another')}
           </Button>
         </div>
       </div>
@@ -86,9 +87,9 @@ export function SelfieCapture({ busy, onUse }: SelfieCaptureProps) {
   if (cameraFailed) {
     return (
       <div className="selfie">
-        <Alert tone="info">We can&rsquo;t use a camera here. Allow it in your browser and reload the page, or choose a photo you take now.</Alert>
+        <Alert tone="info">{t('We can’t use a camera here. Allow it in your browser and reload the page, or choose a photo you take now.')}</Alert>
         <label className="btn btn--secondary">
-          Choose a photo
+          {t('Choose a photo')}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -110,11 +111,11 @@ export function SelfieCapture({ busy, onUse }: SelfieCaptureProps) {
     <div className="selfie">
       {stream ? (
         <>
-          <video ref={videoRef} className="selfie__view selfie__view--live" autoPlay muted playsInline aria-label="Camera preview" />
-          <Button onClick={take}>Take the photo</Button>
+          <video ref={videoRef} className="selfie__view selfie__view--live" autoPlay muted playsInline aria-label={t('Camera preview')} />
+          <Button onClick={take}>{t('Take the photo')}</Button>
         </>
       ) : (
-        <Button onClick={() => void openCamera()}>Open the camera</Button>
+        <Button onClick={() => void openCamera()}>{t('Open the camera')}</Button>
       )}
     </div>
   );

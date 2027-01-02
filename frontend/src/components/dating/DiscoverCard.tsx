@@ -4,6 +4,7 @@ import { Icon } from '@/components/common/Icon';
 import { ImageGallery } from '@/components/common/ImageGallery';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { ALCOHOL_OPTIONS, BODY_TYPE_OPTIONS, DIET_OPTIONS, optionLabel, RELATIONSHIP_OPTIONS, SMOKING_OPTIONS } from '@/features/profile/options';
+import { rich, t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 import type { ImageDto, NearbyUser } from '@/types/social';
 import { displayName, formatDistance, truncate } from '@/utils/format';
@@ -51,12 +52,12 @@ export function DiscoverCard({ user, images, busy, onLike, onPass }: DiscoverCar
       <div className="discover-card__body">
         {looking && (
           <p className="discover-card__looking">
-            <span className="discover-card__label">Looking for</span> {looking}
+            <span className="discover-card__label">{t('Looking for')}</span> {looking}
           </p>
         )}
         {user.shorterBio && <p className="discover-card__bio">{truncate(user.shorterBio, BIO_EXCERPT)}</p>}
         {facts.length > 0 && (
-          <ul className="chips" aria-label="About">
+          <ul className="chips" aria-label={t('About')}>
             {facts.map((fact) => (
               <li key={fact} className="chip">
                 {fact}
@@ -65,18 +66,17 @@ export function DiscoverCard({ user, images, busy, onLike, onPass }: DiscoverCar
           </ul>
         )}
         <Link to={APP_ROUTES.user(user.id)} className="discover-card__more">
-          View full profile
-          <span aria-hidden="true"> &rarr;</span>
+          {rich('View full profile{span}', { span: <span aria-hidden="true"> &rarr;</span> })}
         </Link>
       </div>
       <div className="discover-card__actions">
         <Button variant="secondary" className="btn--large discover-card__pass" onClick={onPass} disabled={busy}>
           <Icon name="close" />
-          Pass
+          {t('Pass')}
         </Button>
         <Button className="btn--large discover-card__like" onClick={onLike} loading={busy}>
           <Icon name="likes" />
-          Like
+          {t('Like')}
         </Button>
       </div>
     </article>

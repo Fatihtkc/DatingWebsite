@@ -39,10 +39,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** V19: pose, selfie, a moderator's decision, who can open the selfie, and when the badge goes again. */
 @MySqlIntegrationTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"file.upload-dir=target/photo-moderation-it-uploads"})
+@TestPropertySource(properties = {"file.upload-dir=target/photo-moderation-it-uploads-${it.fork:0}"})
 class ProfileVerificationIT {
 
-    private static final Path FOLDER = Path.of("target/photo-moderation-it-uploads").toAbsolutePath();
+    private static final Path FOLDER = Path.of("target/photo-moderation-it-uploads-" + System.getProperty("it.fork", "0")).toAbsolutePath();
     private static final String MINE = "/api/users/me/verification";
     private static final String QUEUE = "/api/moderation/verifications";
 

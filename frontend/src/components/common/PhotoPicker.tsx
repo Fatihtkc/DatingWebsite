@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type ChangeEvent } from 'react';
+import { t } from '@/i18n';
 import { Alert } from './Alert';
 
 interface PhotoPickerProps {
@@ -10,7 +11,7 @@ interface PhotoPickerProps {
 }
 
 /** File chooser with removable thumbnails. The parent owns the file list and the validation. */
-export function PhotoPicker({ files, onChange, problems, label = 'Choose photos' }: PhotoPickerProps) {
+export function PhotoPicker({ files, onChange, problems, label = t('Choose photos') }: PhotoPickerProps) {
   const previews = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file) })), [files]);
   useEffect(() => () => previews.forEach((preview) => URL.revokeObjectURL(preview.url)), [previews]);
 
@@ -37,11 +38,11 @@ export function PhotoPicker({ files, onChange, problems, label = 'Choose photos'
         <ul className="photo-grid">
           {previews.map(({ file, url }, index) => (
             <li key={`${file.name}-${file.size}-${index}`} className="photo-grid__item">
-              <img src={url} alt={`Selected photo ${index + 1} of ${previews.length}`} />
+              <img src={url} alt={t('Selected photo {index} of {count}', { index: index + 1, count: previews.length })} />
               <button
                 type="button"
                 className="photo-grid__remove"
-                aria-label={`Remove photo ${index + 1}`}
+                aria-label={t('Remove photo {index}', { index: index + 1 })}
                 onClick={() => onChange(files.filter((_, i) => i !== index))}
               >
                 &times;

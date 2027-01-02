@@ -9,11 +9,12 @@ import { decideAppeal, listAppeals, type BanAppeal } from '@/features/moderation
 import { BAN_REASONS, reasonLabel } from '@/features/moderation/reasons';
 import { useStaffArea } from '@/features/staff/useStaffArea';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import { formatDateTime, nextPageParam } from '@/utils/format';
 
 const TEXT = {
-  accept: { title: 'Lift this ban?', label: 'Lift the ban', body: 'The person can log in again at once and is told by email.' },
-  reject: { title: 'Keep this ban?', label: 'Keep the ban', body: 'The person is told by email that the suspension stays. They cannot appeal it again.' },
+  accept: { title: t('Lift this ban?'), label: t('Lift the ban'), body: t('The person can log in again at once and is told by email.') },
+  reject: { title: t('Keep this ban?'), label: t('Keep the ban'), body: t('The person is told by email that the suspension stays. They cannot appeal it again.') },
 } as const;
 
 function AppealRow({ appeal }: { appeal: BanAppeal }) {
@@ -27,7 +28,7 @@ function AppealRow({ appeal }: { appeal: BanAppeal }) {
       void queryClient.invalidateQueries({ queryKey: ['moderation'] });
     },
   });
-  const name = appeal.user.firstName || appeal.user.username || `Member ${appeal.user.id}`;
+  const name = appeal.user.firstName || appeal.user.username || t('Member {id}', { id: appeal.user.id });
   const text = TEXT[decision ?? 'accept'];
 
   return (
@@ -37,17 +38,22 @@ function AppealRow({ appeal }: { appeal: BanAppeal }) {
           <Link to={routes.user(appeal.user.id)}>{name}</Link>
         </h2>
         <p className="person__meta">
-          Banned{appeal.reason && ` for: ${reasonLabel(BAN_REASONS, appeal.reason)}`}
-          {appeal.bannedBy && ` · by ${appeal.bannedBy.name ?? `#${appeal.bannedBy.id}`}`}
-          {appeal.bannedAt && ` · ${formatDateTime(appeal.bannedAt)}`}
+          {[
+            t('Banned'),
+            reasonLabel(BAN_REASONS, appeal.reason),
+            appeal.bannedBy && t('By {name}', { name: appeal.bannedBy.name ?? `#${appeal.bannedBy.id}` }),
+            formatDateTime(appeal.bannedAt),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
         <p className="complaint-reason">{appeal.message}</p>
-        <p className="person__meta">Sent {formatDateTime(appeal.createdAt)}</p>
+        <p className="person__meta">{t('Sent {date}', { date: formatDateTime(appeal.createdAt) })}</p>
       </div>
       <div className="verification-row__actions">
-        <Button onClick={() => setDecision('accept')}>Lift the ban</Button>
+        <Button onClick={() => setDecision('accept')}>{t('Lift the ban')}</Button>
         <Button variant="secondary" onClick={() => setDecision('reject')}>
-          Keep the ban
+          {t('Keep the ban')}
         </Button>
       </div>
       <ConfirmDialog
@@ -55,7 +61,7 @@ function AppealRow({ appeal }: { appeal: BanAppeal }) {
         title={text.title}
         confirmLabel={text.label}
         busy={decide.isPending}
-        error={decide.isError ? toUserMessage(decide.error, "We couldn't save the decision.") : null}
+        error={decide.isError ? toUserMessage(decide.error, t("We couldn't save the decision.")) : null}
         onConfirm={() => decision && decide.mutate(decision)}
         onCancel={() => {
           if (!decide.isPending) {
@@ -72,7 +78,7 @@ function AppealRow({ appeal }: { appeal: BanAppeal }) {
 
 /** V21: banned members who ask for another look. Whoever made a ban cannot be the one who turns its appeal down. */
 export function AppealsPage() {
-  usePageTitle('Ban appeals');
+  usePageTitle(t('Ban appeals'));
   const appeals = useInfiniteQuery({
     queryKey: ['moderation', 'appeals'],
     queryFn: ({ pageParam, signal }) => listAppeals({ page: pageParam, size: 20 }, signal),
@@ -83,14 +89,14 @@ export function AppealsPage() {
 
   return (
     <div className="container page">
-      <h1 className="page__title">Ban appeals</h1>
-      <p className="form-note">Oldest first. Open the profile to see the earlier decisions. A moderator cannot keep a ban they made themselves; somebody else decides then.</p>
+      <h1 className="page__title">{t('Ban appeals')}</h1>
+      <p className="form-note">{t('Oldest first. Open the profile to see the earlier decisions. A moderator cannot keep a ban they made themselves; somebody else decides then.')}</p>
       {appeals.isPending ? (
-        <ListSkeleton label="Loading" />
+        <ListSkeleton label={t('Loading')} />
       ) : appeals.isError ? (
-        <ErrorState error={appeals.error} onRetry={() => void appeals.refetch()} fallback="We couldn't load the appeals." />
+        <ErrorState error={appeals.error} onRetry={() => void appeals.refetch()} fallback={t("We couldn't load the appeals.")} />
       ) : items.length === 0 ? (
-        <EmptyState title="No open appeals" />
+        <EmptyState title={t('No open appeals')} />
       ) : (
         <>
           <ul className="complaints">

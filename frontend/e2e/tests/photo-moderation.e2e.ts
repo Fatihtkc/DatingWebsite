@@ -124,7 +124,7 @@ test('a chat photo is sent without review, reported by its recipient and handled
   await expect(moderator.getByRole('heading', { level: 2, name: 'Reported chat photos' })).toBeVisible();
   const report = moderator.getByRole('listitem').filter({ hasText: 'a chat photo from' }).filter({ hasText: AYLA.firstName }).first();
   await expect(report).toBeVisible();
-  await report.getByRole('link', { name: 'Open' }).click();
+  await report.getByRole('link', { name: 'View', exact: true }).click();
   await expect(moderator.getByRole('heading', { name: 'Reported photo' })).toBeVisible();
   await expect(moderator.getByRole('img', { name: 'The reported chat photo' })).toBeVisible();
   await expect(moderator.getByText('I did not want to receive this.')).toBeVisible();

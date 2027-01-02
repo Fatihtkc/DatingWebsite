@@ -1,3 +1,4 @@
+import { language, t } from '@/i18n';
 /*
  * Emoji for the chat picker. The data is emojibase-data (MIT, en/compact.json), loaded on first use through a
  * dynamic import, so it is a separate chunk that never weighs on the first page load. Only the pure helpers here
@@ -21,15 +22,15 @@ export interface EmojiGroup {
 
 /** emojibase groups; 2 ("component": skin tones, hair parts) is not offered on its own. */
 export const EMOJI_GROUPS: readonly EmojiGroup[] = [
-  { id: 0, label: 'Smileys and emotion', icon: '\u{1F600}' },
-  { id: 1, label: 'People and body', icon: '\u{1F44B}' },
-  { id: 3, label: 'Animals and nature', icon: '\u{1F43B}' },
-  { id: 4, label: 'Food and drink', icon: '\u{1F355}' },
-  { id: 5, label: 'Travel and places', icon: '\u{2708}\u{FE0F}' },
-  { id: 6, label: 'Activities', icon: '\u{26BD}' },
-  { id: 7, label: 'Objects', icon: '\u{1F4A1}' },
-  { id: 8, label: 'Symbols', icon: '\u{2764}\u{FE0F}' },
-  { id: 9, label: 'Flags', icon: '\u{1F3F3}\u{FE0F}' },
+  { id: 0, label: t('Smileys and emotion'), icon: '\u{1F600}' },
+  { id: 1, label: t('People and body'), icon: '\u{1F44B}' },
+  { id: 3, label: t('Animals and nature'), icon: '\u{1F43B}' },
+  { id: 4, label: t('Food and drink'), icon: '\u{1F355}' },
+  { id: 5, label: t('Travel and places'), icon: '\u{2708}\u{FE0F}' },
+  { id: 6, label: t('Activities'), icon: '\u{26BD}' },
+  { id: 7, label: t('Objects'), icon: '\u{1F4A1}' },
+  { id: 8, label: t('Symbols'), icon: '\u{2764}\u{FE0F}' },
+  { id: 9, label: t('Flags'), icon: '\u{1F3F3}\u{FE0F}' },
 ];
 
 interface CompactEmoji {
@@ -80,6 +81,15 @@ export function makeEmojiSupportCheck(): (emoji: string) => boolean {
   };
 }
 
+/** Emoji names to search in the person's language. emojibase has no Turkish, so those names are English. */
+const NAMES = {
+  en: () => import('emojibase-data/en/compact.json'),
+  tr: () => import('emojibase-data/en/compact.json'),
+  de: () => import('emojibase-data/de/compact.json'),
+  es: () => import('emojibase-data/es/compact.json'),
+  fr: () => import('emojibase-data/fr/compact.json'),
+};
+
 let cache: Promise<Emoji[]> | null = null;
 
 /**
@@ -87,7 +97,7 @@ let cache: Promise<Emoji[]> | null = null;
  * the next opening tries again.
  */
 export function loadEmojis(): Promise<Emoji[]> {
-  cache ??= import('emojibase-data/en/compact.json').then((module) => {
+  cache ??= NAMES[language()]().then((module) => {
     const supported = makeEmojiSupportCheck();
     return toEmojiList(module.default as CompactEmoji[]).filter((emoji) => supported(emoji.emoji));
   });

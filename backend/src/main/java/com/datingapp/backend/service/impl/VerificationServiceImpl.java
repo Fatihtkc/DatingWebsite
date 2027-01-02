@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.service.Translations;
 import com.datingapp.backend.security.EmailNormalizer;
 
 import java.time.Duration;
@@ -54,7 +55,7 @@ public class VerificationServiceImpl implements VerificationService {
 
         otpService.storeOtp(normalizedEmail, otp);
 
-        emailService.sendOtpEmail(normalizedEmail, otp);
+        emailService.sendOtpEmail(normalizedEmail, otp, Translations.requested());
     }
 
     @Override
@@ -96,7 +97,7 @@ public class VerificationServiceImpl implements VerificationService {
         // to anyone, and a mail failure answered 500. Sending is asynchronous, so the answer (always 200) takes the
         // same time either way and says nothing about the address.
         if(tokenService.createPasswordResetToken(normalizedEmail, token, Duration.ofMinutes(15))){
-            emailService.sendTokenEmail(normalizedEmail, token, Token.TokenType.PASSWORD_RESET);
+            emailService.sendTokenEmail(normalizedEmail, token, Token.TokenType.PASSWORD_RESET, Translations.requested());
         }
     }
 

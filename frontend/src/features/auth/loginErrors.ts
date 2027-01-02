@@ -1,20 +1,22 @@
+import { t } from '@/i18n';
 import type { BanReason } from '@/types/enums';
 import { normalizeApiError, toUserMessage } from '@/api/errors';
 
 /** What a banned member reads, by ban reason (V17). */
 const BAN_TEXTS: Record<BanReason, string> = {
-  FAKE_PROFILE: 'a fake profile or pretending to be someone else',
-  HARASSMENT: 'harassment or threats',
-  INAPPROPRIATE_CONTENT: 'inappropriate photos or messages',
-  SCAM: 'fraud or asking for money',
-  SPAM: 'spam or advertising',
-  UNDERAGE: 'being under 18',
-  OTHER: 'breaking the community rules',
+  FAKE_PROFILE: t('a fake profile or pretending to be someone else'),
+  HARASSMENT: t('harassment or threats'),
+  INAPPROPRIATE_CONTENT: t('inappropriate photos or messages'),
+  SCAM: t('fraud or asking for money'),
+  SPAM: t('spam or advertising'),
+  UNDERAGE: t('being under 18'),
+  OTHER: t('breaking the community rules'),
 };
 
 function bannedMessage(reason: string | null): string {
-  const why = reason !== null && Object.hasOwn(BAN_TEXTS, reason) ? ` for ${BAN_TEXTS[reason as BanReason]}` : '';
-  return `This account has been suspended${why}. If you think this is a mistake, you can appeal below.`;
+  return reason !== null && Object.hasOwn(BAN_TEXTS, reason)
+    ? t('This account has been suspended for {reason}. If you think this is a mistake, you can appeal below.', { reason: BAN_TEXTS[reason as BanReason] })
+    : t('This account has been suspended. If you think this is a mistake, you can appeal below.');
 }
 
 /**
@@ -31,15 +33,15 @@ export function loginErrorMessage(error: unknown): string {
   if (apiError.kind === 'http') {
     switch (apiError.code) {
       case 'INVALID_CREDENTIALS':
-        return "That email and password don't match. Check them and try again.";
+        return t("That email and password don't match. Check them and try again.");
       case 'ACCOUNT_BANNED':
         return bannedMessage(apiError.reason);
       case 'TOO_MANY_LOGIN_ATTEMPTS':
-        return 'Too many failed attempts. Wait 15 minutes, then try again.';
+        return t('Too many failed attempts. Wait 15 minutes, then try again.');
       case 'RATE_LIMITED':
-        return 'Too many attempts in a short time. Wait a minute, then try again.';
+        return t('Too many attempts in a short time. Wait a minute, then try again.');
     }
   }
 
-  return toUserMessage(apiError, "We couldn't log you in. Please try again.");
+  return toUserMessage(apiError, t("We couldn't log you in. Please try again."));
 }

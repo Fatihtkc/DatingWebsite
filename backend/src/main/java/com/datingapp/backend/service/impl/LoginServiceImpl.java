@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.service.Translations;
 import com.datingapp.backend.service.BanAppealService;
 import com.datingapp.backend.dto.BanAppealRequestDTO;
 import com.datingapp.backend.enums.BanReason;
@@ -217,7 +218,7 @@ public class LoginServiceImpl implements LoginService {
         }
         String code = otpService.generateOtp();
         LoginChallengeDTO challenge = challenge(account, LoginStep.EMAIL_CODE, code);
-        emailService.sendLoginCodeEmail(account.getEmail(), code);
+        emailService.sendLoginCodeEmail(account.getEmail(), code, Translations.requested());
         return challenge;
     }
 

@@ -7,20 +7,21 @@ import { ProfileDetails } from '@/components/dating/ProfileDetails';
 import { approvedImages } from '@/features/media/images';
 import { VerificationCard } from '@/features/verification/VerificationCard';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { plural, rich, t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 import { displayName } from '@/utils/format';
 
 export function MyProfilePage() {
-  usePageTitle('My profile');
+  usePageTitle(t('My profile'));
   const profile = useQuery({ queryKey: ['my-profile'], queryFn: ({ signal }) => getMyProfile(signal) });
   // The owner also sees photos still under review (served to them only); rejected ones have no file any more.
   const own = useQuery({ queryKey: ['my-images'], queryFn: ({ signal }) => getMyImages(signal) });
 
-  if (profile.isPending) return <div className="container page"><LoadingState label="Loading your profile" /></div>;
+  if (profile.isPending) return <div className="container page"><LoadingState label={t('Loading your profile')} /></div>;
   if (profile.isError) {
     return (
       <div className="container page">
-        <ErrorState error={profile.error} onRetry={() => void profile.refetch()} fallback="We couldn't load your profile." />
+        <ErrorState error={profile.error} onRetry={() => void profile.refetch()} fallback={t("We couldn't load your profile.")} />
       </div>
     );
   }
@@ -40,18 +41,23 @@ export function MyProfilePage() {
           <ImageGallery images={images} name={name} />
           {images.length === 0 && (
             <p className="form-note">
-              No photos yet. <Link to={APP_ROUTES.editProfile}>Add a photo</Link> so people can see you.
+              {rich('No photos yet. {link} so people can see you.', { link: <Link to={APP_ROUTES.editProfile}>{t('Add a photo')}</Link> })}
             </p>
           )}
           {pending > 0 && (
             <p className="form-note" role="status">
-              <span className="badge badge--wait">Under review</span> {pending === 1 ? '1 photo is' : `${pending} photos are`} waiting for a moderator. Only you
-              can see {pending === 1 ? 'it' : 'them'} until then.
+              <span className="badge badge--wait">{t('Under review')}</span> {' '}
+              {plural(
+                pending,
+                '1 photo is waiting for a moderator. Only you can see it until then.',
+                '{count} photos are waiting for a moderator. Only you can see them until then.',
+              )}
             </p>
           )}
           {rejected > 0 && (
             <p className="form-note">
-              {rejected === 1 ? '1 photo was' : `${rejected} photos were`} not accepted and removed. <Link to={APP_ROUTES.editProfile}>Choose another</Link>.
+              {plural(rejected, '1 photo was not accepted and removed.', '{count} photos were not accepted and removed.')}{' '}
+              <Link to={APP_ROUTES.editProfile}>{t('Choose another')}</Link>
             </p>
           )}
         </div>
@@ -60,10 +66,10 @@ export function MyProfilePage() {
           {me.location && <p className="profile__location">{me.location}</p>}
           <div className="profile__actions">
             <Link to={APP_ROUTES.editProfile} className="btn btn--primary">
-              Edit profile
+              {t('Edit profile')}
             </Link>
             <Link to={APP_ROUTES.user(me.id)} className="btn btn--secondary">
-              See how others see it
+              {t('See how others see it')}
             </Link>
           </div>
           <VerificationCard />

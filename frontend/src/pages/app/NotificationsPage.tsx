@@ -7,12 +7,14 @@ import { Button } from '@/components/common/Button';
 import { EmptyState, ErrorState, ListSkeleton, LoadMore } from '@/components/common/StateViews';
 import { listNotifications, markAllNotificationsRead } from '@/features/notifications/notificationsApi';
 import { notificationTarget } from '@/features/notifications/notificationTarget';
+import { notificationText } from '@/features/notifications/notificationText';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import { cx } from '@/utils/cx';
 import { formatMessageTime, nextPageParam } from '@/utils/format';
 
 export function NotificationsPage() {
-  usePageTitle('Notifications');
+  usePageTitle(t('Notifications'));
   const queryClient = useQueryClient();
   const notifications = useInfiniteQuery({
     queryKey: ['notifications', 'list'],
@@ -31,21 +33,21 @@ export function NotificationsPage() {
   return (
     <div className="container page page--narrow">
       <div className="page__header">
-        <h1 className="page__title">Notifications</h1>
+        <h1 className="page__title">{t('Notifications')}</h1>
         <Button variant="secondary" disabled={!hasUnread} loading={markAll.isPending} onClick={() => markAll.mutate()}>
-          Mark all as read
+          {t('Mark all as read')}
         </Button>
       </div>
-      {markAll.isError && <Alert tone="error">{toUserMessage(markAll.error, "We couldn't mark them as read.")}</Alert>}
+      {markAll.isError && <Alert tone="error">{toUserMessage(markAll.error, t("We couldn't mark them as read."))}</Alert>}
       {/* Offered here, where it is relevant, and only on a click: never as a prompt on page load. */}
       <PushNotificationsCard compact />
 
       {notifications.isPending ? (
-        <ListSkeleton label="Loading notifications" />
+        <ListSkeleton label={t('Loading notifications')} />
       ) : notifications.isError ? (
-        <ErrorState error={notifications.error} onRetry={() => void notifications.refetch()} fallback="We couldn't load your notifications." />
+        <ErrorState error={notifications.error} onRetry={() => void notifications.refetch()} fallback={t("We couldn't load your notifications.")} />
       ) : items.length === 0 ? (
-        <EmptyState title="Nothing new">Likes, matches and messages show up here.</EmptyState>
+        <EmptyState title={t('Nothing new')}>{t('Likes, matches and messages show up here.')}</EmptyState>
       ) : (
         <>
           <ul className="notifications">
@@ -55,10 +57,10 @@ export function NotificationsPage() {
                 <li key={item.id} className={cx('notification', !item.read && 'notification--unread')}>
                   <div>
                     <p className="notification__title">
-                      {!item.read && <span className="visually-hidden">Unread: </span>}
-                      {item.title ?? 'Notification'}
+                      {!item.read &&  <span className="visually-hidden">{t('Unread:')}</span>}
+                      {item.title ? notificationText(item.title) : t('Notification')}
                     </p>
-                    {item.body && <p className="notification__body">{item.body}</p>}
+                    {item.body && <p className="notification__body">{notificationText(item.body)}</p>}
                     <p className="notification__meta">{formatMessageTime(item.createdAt)}</p>
                   </div>
                   <Link to={target.to} className="btn btn--ghost">{target.label}</Link>

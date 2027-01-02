@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { toUserMessage } from '@/api/errors';
+import { t } from '@/i18n';
 
 interface QueueRowProps {
   title: string;
@@ -20,7 +21,7 @@ export function QueueRow({ title, to, count, error }: QueueRowProps) {
       <p className="queue-row__count" aria-live="polite">
         {error ? '\u2013' : count === undefined ? '\u2026' : count}
       </p>
-      {error ? <p className="field__error queue-row__error">{toUserMessage(error, "Couldn't load.")}</p> : null}
+      {error ? <p className="field__error queue-row__error">{toUserMessage(error, t("Couldn't load."))}</p> : null}
     </li>
   );
 }

@@ -51,10 +51,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @MySqlIntegrationTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"file.upload-dir=target/photo-moderation-it-uploads"})
+@TestPropertySource(properties = {"file.upload-dir=target/photo-moderation-it-uploads-${it.fork:0}"})
 class PhotoModerationIT {
 
-    private static final Path FOLDER = Path.of("target/photo-moderation-it-uploads").toAbsolutePath();
+    private static final Path FOLDER = Path.of("target/photo-moderation-it-uploads-" + System.getProperty("it.fork", "0")).toAbsolutePath();
     private static final String PASSWORD = "PhotoReview12345";
 
     @Autowired private MockMvc mockMvc;

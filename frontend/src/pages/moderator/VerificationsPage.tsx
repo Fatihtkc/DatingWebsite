@@ -12,6 +12,7 @@ import { useStaffArea } from '@/features/staff/useStaffArea';
 import { POSES, VERIFICATION_REASONS } from '@/features/verification/texts';
 import { approveVerification, listVerifications, rejectVerification, type PendingVerification } from '@/features/verification/verificationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { rich, t } from '@/i18n';
 import type { VerificationRejectionReason } from '@/types/enums';
 import { formatDateTime, nextPageParam } from '@/utils/format';
 
@@ -29,48 +30,46 @@ function VerificationRow({ item }: { item: PendingVerification }) {
       refresh();
     },
   });
-  const name = item.user.firstName || item.user.username || `Member ${item.user.id}`;
+  const name = item.user.firstName || item.user.username || t('Member {id}', { id: item.user.id });
 
   return (
     <li className="verification-row">
       <h2 className="verification-row__name">
         <Link to={routes.user(item.user.id)}>{name}</Link>
       </h2>
-      <p>
-        Asked for: <strong>{POSES[item.pose]}</strong> &middot; Sent {formatDateTime(item.submittedAt)}
-      </p>
+      <p>{rich('Asked for: {strong} · Sent {date}', { strong: <strong>{POSES[item.pose]}</strong>, date: formatDateTime(item.submittedAt) })}</p>
       <div className="verification-row__compare">
         <figure className="verification-row__selfie">
-          <ProfileImage src={item.selfieUrl} alt={`Selfie of ${name}`} initial={name} />
-          <figcaption>Selfie</figcaption>
+          <ProfileImage src={item.selfieUrl} alt={t('Selfie of {name}', { name })} initial={name} />
+          <figcaption>{t('Selfie')}</figcaption>
         </figure>
         {item.photos.map((photo, index) => (
           <figure key={photo.id ?? index}>
-            <ProfileImage src={photo.imageUrl} alt={`Profile photo ${index + 1} of ${name}`} initial={name} />
-            <figcaption>Photo {index + 1}</figcaption>
+            <ProfileImage src={photo.imageUrl} alt={t('Profile photo {index} of {name}', { index: index + 1, name })} initial={name} />
+            <figcaption>{t('Photo {index}', { index: index + 1 })}</figcaption>
           </figure>
         ))}
       </div>
-      {item.photos.length === 0 && <Alert tone="info">There is no approved photo left to compare with.</Alert>}
+      {item.photos.length === 0 &&  <Alert tone="info">{t('There is no approved photo left to compare with.')}</Alert>}
       {isModerator && (
         <div className="verification-row__actions">
           <Button onClick={() => approve.mutate()} loading={approve.isPending}>
-            Same person, verify
+            {t('Same person, verify')}
           </Button>
           <Button variant="secondary" onClick={() => setRejecting(true)} disabled={approve.isPending}>
-            Reject
+            {t('Reject')}
           </Button>
         </div>
       )}
-      {approve.isError && <Alert tone="error">{toUserMessage(approve.error, "We couldn't verify this profile.")}</Alert>}
+      {approve.isError && <Alert tone="error">{toUserMessage(approve.error, t("We couldn't verify this profile."))}</Alert>}
       <ConfirmDialog
         open={rejecting}
-        title={`Reject ${name}\u2019s selfie?`}
-        confirmLabel="Reject"
+        title={t('Reject {name}’s selfie?', { name })}
+        confirmLabel={t('Reject')}
         destructive
         busy={reject.isPending}
         confirmDisabled={reason === null}
-        error={reject.isError ? toUserMessage(reject.error, "We couldn't reject the selfie.") : null}
+        error={reject.isError ? toUserMessage(reject.error, t("We couldn't reject the selfie.")) : null}
         onConfirm={() => reject.mutate()}
         onCancel={() => {
           if (!reject.isPending) {
@@ -80,15 +79,15 @@ function VerificationRow({ item }: { item: PendingVerification }) {
           }
         }}
       >
-        <p>The selfie is deleted. The person is told the reason and can try again.</p>
-        <ReasonPicker legend="Why is it rejected?" choices={VERIFICATION_REASONS} value={reason} onChange={setReason} />
+        <p>{t('The selfie is deleted. The person is told the reason and can try again.')}</p>
+        <ReasonPicker legend={t('Why is it rejected?')} choices={VERIFICATION_REASONS} value={reason} onChange={setReason} />
       </ConfirmDialog>
     </li>
   );
 }
 
 export function VerificationsPage() {
-  usePageTitle('Profile verifications');
+  usePageTitle(t('Profile verifications'));
   const { isModerator } = useStaffArea();
   const queue = useInfiniteQuery({
     queryKey: ['moderation', 'verifications'],
@@ -100,17 +99,17 @@ export function VerificationsPage() {
 
   return (
     <div className="container page">
-      <h1 className="page__title">Profile verifications</h1>
+      <h1 className="page__title">{t('Profile verifications')}</h1>
       <p className="form-note">
-        Compare the selfie with the profile photos and check the pose. Selfies are visible to staff only and deleted with the decision.
-        {!isModerator && ' A moderator decides.'}
+        {t('Compare the selfie with the profile photos and check the pose. Selfies are visible to staff only and deleted with the decision.')}
+        {!isModerator && ` ${t('A moderator decides.')}`}
       </p>
       {queue.isPending ? (
-        <LoadingState label="Loading" />
+        <LoadingState label={t('Loading')} />
       ) : queue.isError ? (
-        <ErrorState error={queue.error} onRetry={() => void queue.refetch()} fallback="We couldn't load the selfies." />
+        <ErrorState error={queue.error} onRetry={() => void queue.refetch()} fallback={t("We couldn't load the selfies.")} />
       ) : items.length === 0 ? (
-        <EmptyState title="Nobody is waiting" />
+        <EmptyState title={t('Nobody is waiting')} />
       ) : (
         <>
           <ul className="verification-rows">

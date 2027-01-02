@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @ActiveProfiles({"test", "seed"})
 @Import(MySqlTestcontainersConfig.class)
-@TestPropertySource(properties = {"file.upload-dir=target/seed-it-uploads", "app.seed.enabled=false"})
+@TestPropertySource(properties = {"file.upload-dir=target/seed-it-uploads-${it.fork:0}", "app.seed.enabled=false"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SyntheticSeedIT {
 

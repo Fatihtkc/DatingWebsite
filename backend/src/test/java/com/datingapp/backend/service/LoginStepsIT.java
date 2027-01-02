@@ -3,6 +3,7 @@ package com.datingapp.backend.service;
 import com.datingapp.backend.security.Totp;
 import com.datingapp.backend.support.MySqlIntegrationTest;
 import jakarta.servlet.http.Cookie;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -106,6 +108,16 @@ class LoginStepsIT {
 
         String secretColumn = jdbc.queryForObject("SELECT secret FROM two_factor", String.class);
         assertThat(secretColumn).doesNotContain(secret);
+    }
+
+    @Test
+    void theLanguageOfTheBrowserIsKeptAtLoginForEmailsAndPush() throws Exception {
+        for (String[] expected : new String[][]{{"tr-TR,tr;q=0.9,en;q=0.8", "tr"}, {"de", "de"}, {"ja", "en"}}){
+            mockMvc.perform(post("/api/auth/login").header("Accept-Language", expected[0]).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + MEMBER + "\",\"password\":\"" + PASSWORD + "\"}"));
+            Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
+                jdbc.queryForObject("SELECT language FROM users WHERE id = ?", String.class, memberId)).isEqualTo(expected[1]));
+        }
     }
 
     @Test

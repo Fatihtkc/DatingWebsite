@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateV
 import { ProfileDetails } from '@/components/dating/ProfileDetails';
 import { ModerationActions } from '@/components/staff/ModerationActions';
 import { ResetTwoFactorButton } from '@/components/staff/ResetTwoFactorButton';
+import { t } from '@/i18n';
 import { Role } from '@/types/enums';
 import { approvedImages } from '@/features/media/images';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -32,7 +33,7 @@ export function ModeratorUserPage() {
   const id = userId !== undefined && /^\d+$/.test(userId) ? Number(userId) : null;
   const location = useLocation();
   const navigate = useNavigate();
-  usePageTitle('Review person');
+  usePageTitle(t('Review person'));
 
   // The lists pass their row along, so the state shows at once; the review brings the current one and the history.
   const fromList = readAdminState(location.state);
@@ -53,21 +54,21 @@ export function ModeratorUserPage() {
   const back =
     location.key !== 'default' ? (
       <Button variant="ghost" onClick={() => navigate(-1)}>
-        &larr; Back
+        {t('← Back')}
       </Button>
     ) : (
       <Link to={routes.home} className="btn btn--ghost">
-        &larr; Overview
+        {t('← Overview')}
       </Link>
     );
 
   let content;
   if (id === null || (profile.error instanceof ApiError && profile.error.status === 404)) {
-    content = <EmptyState title="This profile isn't available" />;
+    content = <EmptyState title={t("This profile isn't available")} />;
   } else if (profile.isPending) {
-    content = <LoadingState label="Loading profile" />;
+    content = <LoadingState label={t('Loading profile')} />;
   } else if (profile.isError) {
-    content = <ErrorState error={profile.error} onRetry={() => void profile.refetch()} fallback="We couldn't load this profile." />;
+    content = <ErrorState error={profile.error} onRetry={() => void profile.refetch()} fallback={t("We couldn't load this profile.")} />;
   } else {
     const person = profile.data;
     const name = displayName(person);
@@ -86,8 +87,8 @@ export function ModeratorUserPage() {
           {admin ? (
             <>
               <p className="badges">
-                <span className={admin.approved ? 'badge badge--ok' : 'badge badge--wait'}>{admin.approved ? 'Approved' : 'Awaiting approval'}</span>
-                {admin.banned && <span className="badge badge--bad">Banned</span>}
+                <span className={admin.approved ? 'badge badge--ok' : 'badge badge--wait'}>{admin.approved ? t('Approved') : t('Awaiting approval')}</span>
+                {admin.banned &&  <span className="badge badge--bad">{t('Banned')}</span>}
               </p>
               <div className="profile__actions">
                 <ModerationActions user={admin} name={label} />
@@ -95,15 +96,15 @@ export function ModeratorUserPage() {
               </div>
             </>
           ) : review.isError ? (
-            <ErrorState error={review.error} onRetry={() => void review.refetch()} fallback="We couldn't load the account status." />
+            <ErrorState error={review.error} onRetry={() => void review.refetch()} fallback={t("We couldn't load the account status.")} />
           ) : (
-            <LoadingState label="Loading the account status" />
+            <LoadingState label={t('Loading the account status')} />
           )}
 
           {review.data && review.data.decisions.length > 0 && (
             <section className="profile__section" aria-labelledby="decisions-heading">
               <h2 id="decisions-heading" className="profile__heading">
-                Decisions about this account
+                {t('Decisions about this account')}
               </h2>
               <ul className="decisions">
                 {review.data.decisions.map((entry) => (
@@ -112,7 +113,7 @@ export function ModeratorUserPage() {
                     {entry.reason && `: ${reasonLabel(BAN_REASONS, entry.reason)}`}
                     <span className="person__meta">
                       {' '}
-                      {entry.reviewer.name ?? `${entry.reviewer.type === 'MANAGER' ? 'Manager' : 'Moderator'} #${entry.reviewer.id}`} · {formatDateTime(entry.decidedAt)}
+                      {entry.reviewer.name ?? `${entry.reviewer.type === 'MANAGER' ? t('Manager') : t('Moderator')} #${entry.reviewer.id}`} · {formatDateTime(entry.decidedAt)}
                     </span>
                   </li>
                 ))}

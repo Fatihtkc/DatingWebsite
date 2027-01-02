@@ -1,12 +1,13 @@
 // Captures the main screens (desktop, tablet and phone) from the running E2E stack into e2e/.run/screens/<label>/,
 // and reports horizontal overflow and page errors for each. Run the E2E suite first if you want an open chat:
 // its photo-moderation test leaves Ayla with a conversation.
-// Usage: node e2e/tools/screens.mjs <label>   (needs: stack.ps1 up, and the Vite dev server on :3000)
+// Usage: node e2e/tools/screens.mjs <label> [en|tr|de|es|fr]   (needs: stack.ps1 up, and the Vite dev server on :3000)
 import { completeLoginSteps } from '../support/totp.mjs';
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 const label = process.argv[2] ?? 'current';
+const language = process.argv[3] ?? 'en';
 const out = new URL(`../.run/screens/${label}/`, import.meta.url);
 mkdirSync(out, { recursive: true });
 const base = 'http://localhost:3000';
@@ -25,6 +26,11 @@ async function login(page, email, password) {
   await page.getByRole('button', { name: /log in/i }).click();
   await completeLoginSteps(page, email);
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+  await useLanguage(page);
+}
+
+async function useLanguage(page) {
+  await page.evaluate((code) => localStorage.setItem('soulm.language', code), language);
 }
 
 function watch(page, kind) {
@@ -59,6 +65,8 @@ const browser = await chromium.launch();
 for (const [kind, options] of KINDS) {
   const pub = await (await browser.newContext({ ...ctxOptions, ...options })).newPage();
   watch(pub, kind);
+  await pub.goto(base);
+  await useLanguage(pub);
   for (const [name, path] of [['landing', '/'], ['login', '/login'], ['signup', '/signup'], ['forgot', '/forgot-password']]) await shoot(pub, `${kind}-public-${name}`, path);
 
   const member = await (await browser.newContext({ ...ctxOptions, ...options })).newPage();

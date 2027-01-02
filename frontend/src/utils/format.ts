@@ -1,3 +1,4 @@
+import { locale, t } from '@/i18n';
 import { calculateAge, parseIsoDate } from './date';
 
 export function ageFromBirthDate(iso: string | null | undefined, today: Date = new Date()): number | null {
@@ -15,7 +16,7 @@ export function ageFromBirthDate(iso: string | null | undefined, today: Date = n
 export function formatDistance(km: number | null | undefined): string | null {
   if (km === null || km === undefined || !Number.isFinite(km)) return null;
   const whole = Math.max(1, Math.ceil(km));
-  return whole === 1 ? 'Within 1 km' : `About ${whole} km away`;
+  return whole === 1 ? t('Within 1 km') : t('About {whole} km away', { whole });
 }
 
 /** First name when there is one, otherwise the username. Last names are not shown. */
@@ -36,7 +37,7 @@ export function formatMessageTime(iso: string, now: Date = new Date()): string {
   const options: Intl.DateTimeFormatOptions = sameDay
     ? { hour: '2-digit', minute: '2-digit' }
     : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
-  return new Intl.DateTimeFormat(undefined, options).format(date);
+  return new Intl.DateTimeFormat(locale(), options).format(date);
 }
 
 export function nextPageParam(page: { last: boolean; number: number }): number | undefined {
@@ -47,14 +48,14 @@ export function nextPageParam(page: { last: boolean; number: number }): number |
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(date);
 }
 
 /** Date and time of a zone-less LocalDateTime string (audit entries), in the viewer's locale; empty when unreadable. */
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
 export function fullName(person: { firstName: string | null; lastName: string | null }): string {

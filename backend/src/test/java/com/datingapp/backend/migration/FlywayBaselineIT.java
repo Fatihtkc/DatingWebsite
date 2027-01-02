@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FlywayBaselineIT {
 
     /** The newest migration version; update it with every new migration. */
-    static final String LATEST = "21";
+    static final String LATEST = "22";
 
     @Container
     private static final MySQLContainer MYSQL = MySqlTestcontainersConfig.inMemory(new MySQLContainer(MySqlTestcontainersConfig.MYSQL_IMAGE))

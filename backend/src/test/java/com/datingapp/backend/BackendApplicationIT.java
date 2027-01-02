@@ -26,7 +26,7 @@ class BackendApplicationIT{
 
 		assertThat(current).isNotNull();
 		// The newest migration; keep in step with FlywayBaselineIT.LATEST.
-		assertThat(current.getVersion().getVersion()).isEqualTo("21");
+		assertThat(current.getVersion().getVersion()).isEqualTo("22");
 		assertThat(flyway.info().applied())
 			.allSatisfy(migration -> assertThat(migration.getState()).isEqualTo(MigrationState.SUCCESS));
 		assertThat(flyway.info().pending()).isEmpty();

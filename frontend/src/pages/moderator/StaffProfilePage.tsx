@@ -5,6 +5,7 @@ import { ErrorState, LoadingState } from '@/components/common/StateViews';
 import { TwoFactorSection } from '@/features/auth/TwoFactorSection';
 import { useAuth } from '@/features/auth/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import type { StaffProfile } from '@/types/account';
 import { formatDate, fullName } from '@/utils/format';
 
@@ -18,7 +19,7 @@ interface StaffProfilePageProps {
 }
 
 export function StaffProfilePage({ load, queryKey, passwordTo, editNote }: StaffProfilePageProps) {
-  usePageTitle('My profile');
+  usePageTitle(t('My profile'));
   const { state } = useAuth();
   const myId = state.status === 'authenticated' ? state.session.userId : null;
   const profile = useQuery({
@@ -27,27 +28,27 @@ export function StaffProfilePage({ load, queryKey, passwordTo, editNote }: Staff
     enabled: myId !== null,
   });
 
-  if (profile.isPending) return <div className="container page"><LoadingState label="Loading your profile" /></div>;
+  if (profile.isPending) return <div className="container page"><LoadingState label={t('Loading your profile')} /></div>;
   if (profile.isError) {
     return (
       <div className="container page">
-        <ErrorState error={profile.error} onRetry={() => void profile.refetch()} fallback="We couldn't load your profile." />
+        <ErrorState error={profile.error} onRetry={() => void profile.refetch()} fallback={t("We couldn't load your profile.")} />
       </div>
     );
   }
 
   const me = profile.data;
-  const name = fullName(me) || me.email || 'Your profile';
+  const name = fullName(me) || me.email || t('Your profile');
   const rows: ReadonlyArray<readonly [string, string]> = [
-    ['Email', me.email ?? ''],
-    ['Phone', me.phone ?? ''],
-    ['Date of birth', formatDate(me.birthDate)],
-    ['Started', formatDate(me.startDate)],
+    [t('Email'), me.email ?? ''],
+    [t('Phone'), me.phone ?? ''],
+    [t('Date of birth'), formatDate(me.birthDate)],
+    [t('Started'), formatDate(me.startDate)],
   ];
 
   return (
     <div className="container page page--narrow">
-      <h1 className="page__title">My profile</h1>
+      <h1 className="page__title">{t('My profile')}</h1>
       <div className="staff-card">
         <div className="staff-card__photo">
           <ProfileImage src={me.imageUrl} alt="" initial={name} />
@@ -69,7 +70,7 @@ export function StaffProfilePage({ load, queryKey, passwordTo, editNote }: Staff
       <p className="form-note">{editNote}</p>
       <div>
         <Link to={passwordTo} className="btn btn--secondary">
-          Change password
+          {t('Change password')}
         </Link>
       </div>
       <TwoFactorSection />

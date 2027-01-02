@@ -124,7 +124,8 @@ public class BanAppealServiceImpl implements BanAppealService {
         int closed = jdbc.update("UPDATE ban_appeals SET status = ?, reviewer_type = ?, reviewer_id = ?, decided_at = ? WHERE user_id = ? AND status = 'OPEN'",
             accepted ? "ACCEPTED" : "REJECTED", staff.getRole().name(), staff.getId(), LocalDateTime.now(clock), userId);
         if (closed > 0){
-            events.publishEvent(new AppealDecidedEvent(email, accepted));
+            events.publishEvent(new AppealDecidedEvent(email, accepted,
+                jdbc.queryForObject("SELECT language FROM users WHERE id = ?", String.class, userId)));
         }
     }
 

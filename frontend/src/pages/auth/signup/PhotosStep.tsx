@@ -6,6 +6,7 @@ import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { PhotoPicker } from '@/components/common/PhotoPicker';
 import { checkPhotos, MAX_PHOTOS } from '@/features/profile/photoRules';
+import { plural, t } from '@/i18n';
 
 interface PhotosStepProps {
   onFinish: () => void;
@@ -20,14 +21,18 @@ export function PhotosStep({ onFinish }: PhotosStepProps) {
     const { accepted, rejected } = upload.data;
     return (
       <div className="auth-card">
-        {accepted > 0 && <Alert tone="success">{accepted === 1 ? '1 photo was added.' : `${accepted} photos were added.`}</Alert>}
+        {accepted > 0 && <Alert tone="success">{plural(accepted, '1 photo was added.', '{count} photos were added.')}</Alert>}
         {rejected > 0 && (
           <Alert tone="error">
-            {rejected === 1 ? '1 photo was' : `${rejected} photos were`} skipped because it didn&rsquo;t pass our checks (content rules or file type).
+            {plural(
+              rejected,
+              '1 photo was skipped because it didn’t pass our checks (content rules or file type).',
+              '{count} photos were skipped because they didn’t pass our checks (content rules or file type).',
+            )}
           </Alert>
         )}
-        <p>A moderator looks at each photo before it appears on your profile.</p>
-        <Button onClick={onFinish}>Continue</Button>
+        <p>{t('A moderator looks at each photo before it appears on your profile.')}</p>
+        <Button onClick={onFinish}>{t('Continue')}</Button>
       </div>
     );
   }
@@ -35,9 +40,9 @@ export function PhotosStep({ onFinish }: PhotosStepProps) {
   return (
     <div className="auth-card">
       <p>
-        Add up to {MAX_PHOTOS} photos (JPG or PNG, 5 MB each). A moderator looks at each photo before it appears on your profile.
+        {t('Add up to {maxPhotos} photos (JPG or PNG, 5 MB each). A moderator looks at each photo before it appears on your profile.', { maxPhotos: MAX_PHOTOS })}
       </p>
-      {upload.isError && <Alert tone="error">{toUserMessage(upload.error, "We couldn't upload your photos. Please try again.")}</Alert>}
+      {upload.isError && <Alert tone="error">{toUserMessage(upload.error, t("We couldn't upload your photos. Please try again."))}</Alert>}
       <PhotoPicker
         files={files}
         problems={problems}
@@ -48,10 +53,10 @@ export function PhotosStep({ onFinish }: PhotosStepProps) {
       />
       <div className="auth-page__actions">
         <Button loading={upload.isPending} disabled={files.length === 0 || problems.length > 0} onClick={() => upload.mutate()}>
-          Upload photos
+          {t('Upload photos')}
         </Button>
         <Button variant="ghost" onClick={onFinish}>
-          Skip for now
+          {t('Skip for now')}
         </Button>
       </div>
     </div>

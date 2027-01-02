@@ -25,10 +25,11 @@ public class MySqlTestcontainersConfig {
         return inMemory(new MySQLContainer(MYSQL_IMAGE));
     }
 
-    /** Data in memory and no binary log: the migrations of a new database take a second instead of half a minute. */
+    /** Data in memory and no binary log: the migrations of a new database take a second instead of half a minute.
+     *  No native AIO: several MySQL 8.4 servers at once use up the kernel's slots for it and do not start. */
     public static <C extends MySQLContainer> C inMemory(C container){
         container.withTmpFs(java.util.Map.of("/var/lib/mysql", "rw"));
-        container.withCommand("--skip-log-bin");
+        container.withCommand("--skip-log-bin", "--skip-innodb-use-native-aio");
         return container;
     }
 }

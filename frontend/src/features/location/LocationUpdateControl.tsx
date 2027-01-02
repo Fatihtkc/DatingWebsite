@@ -1,5 +1,6 @@
 import { toUserMessage } from '@/api/errors';
 import { Button } from '@/components/common/Button';
+import { t } from '@/i18n';
 import { useLocationUpdate } from './useLocationUpdate';
 
 interface LocationUpdateControlProps {
@@ -20,24 +21,24 @@ export function LocationUpdateControl({ auto = false, variant = 'box' }: Locatio
   const busy = location.geoStatus === 'requesting' || location.isSaving;
   const problem =
     location.geoStatus === 'denied'
-      ? 'Location access is blocked. Allow it for this site in your browser’s settings, then try again.'
+      ? t('Location access is blocked. Allow it for this site in your browser’s settings, then try again.')
       : location.geoStatus === 'unavailable' || location.geoStatus === 'timeout'
-        ? 'We couldn’t work out where you are. Check that location services are on, then try again.'
+        ? t('We couldn’t work out where you are. Check that location services are on, then try again.')
         : location.geoStatus === 'unsupported'
-          ? 'Your browser doesn’t support sharing your location.'
+          ? t('Your browser doesn’t support sharing your location.')
           : location.error
-            ? toUserMessage(location.error, "We couldn't update your location. Please try again later.")
+            ? toUserMessage(location.error, t("We couldn't update your location. Please try again later."))
             : null;
 
   const body = (
     <>
-      <p className="location-box__text">SoulM searches from the location you last shared. Other people see a distance in whole kilometres, never where you are.</p>
+      <p className="location-box__text">{t('SoulM searches from the location you last shared. Other people see a distance in whole kilometres, never where you are.')}</p>
       <Button variant="secondary" loading={busy} disabled={location.geoStatus === 'unsupported'} onClick={location.update}>
-        Update my location
+        {t('Update my location')}
       </Button>
       {location.isSaved && !busy && (
         <p className="location-box__ok" role="status">
-          Location updated.
+          {t('Location updated.')}
         </p>
       )}
       {problem && (
@@ -52,9 +53,9 @@ export function LocationUpdateControl({ auto = false, variant = 'box' }: Locatio
     return (
       <details className="control-section" open={problem !== null || undefined}>
         <summary>
-          Your location
-          {location.isSaved && !busy && <span className="control-section__state"> · updated</span>}
-          {problem && <span className="control-section__state control-section__state--bad"> · needs attention</span>}
+          {t('Your location')}
+          {location.isSaved && !busy && <span className="control-section__state"> · {t('updated')}</span>}
+          {problem && <span className="control-section__state control-section__state--bad"> · {t('needs attention')}</span>}
         </summary>
         <div className="control-section__body">{body}</div>
       </details>
@@ -63,7 +64,7 @@ export function LocationUpdateControl({ auto = false, variant = 'box' }: Locatio
 
   return (
     <fieldset className="location-box">
-      <legend>Your location</legend>
+      <legend>{t('Your location')}</legend>
       {body}
     </fieldset>
   );

@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.service.Translations;
 import com.datingapp.backend.repository.ProfileVerificationRepository;
 import com.datingapp.backend.service.TwoFactorService;
 import com.datingapp.backend.repository.MessageRepository;
@@ -158,6 +159,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         user.setBanReason(null);
         user.setApprovedAt(null);
         user.setLastActiveAt(null);
+        user.setLanguage(Translations.ENGLISH);
         user.setVerifiedAt(null);
         user.incrementTokenVersion();
         user.setDeletedAt(LocalDateTime.now(clock));

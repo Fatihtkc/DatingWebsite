@@ -89,8 +89,8 @@ describe('photo moderation for staff (V14)', () => {
     renderWithProviders(<PhotoReviewsPage />, { role: Role.MANAGER, userId: 4 });
 
     expect(await screen.findByText('Rejected')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /Photo #12 of Ayla/ })).toBeInTheDocument();
-    expect(screen.getByText(/By Mia Mod \(moderator #9\)/)).toHaveTextContent('was awaiting review');
+    expect(screen.getByRole('heading', { level: 2, name: /Photo #12 · Ayla/ })).toBeInTheDocument();
+    expect(screen.getByText(/By Mia Mod \(moderator #9\)/)).toHaveTextContent('before: Awaiting review');
     expect(screen.getByText(/Nudity or sexual content/)).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/api/moderation/image-reviews', expect.objectContaining({ params: { page: 0, size: 20 } }));
   });

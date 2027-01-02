@@ -8,6 +8,7 @@ import signup640 from '@/assets/photos/signup-sunset-640.webp';
 import signup960 from '@/assets/photos/signup-sunset-960.webp';
 import story640 from '@/assets/photos/story-cafe-640.webp';
 import story960 from '@/assets/photos/story-cafe-960.webp';
+import { t } from '@/i18n';
 import { cx } from '@/utils/cx';
 
 /*
@@ -15,16 +16,16 @@ import { cx } from '@/utils/cx';
  * members, and wherever one is shown a caption says so. 640 and 960 px wide; the browser picks one from `sizes`.
  */
 const PHOTOS = {
-  hero: { small: hero640, large: hero960, alt: 'A couple holding hands across a table at dinner' },
-  story: { small: story640, large: story960, alt: 'Two people holding hands over coffee and cake in a café' },
-  closing: { small: closing640, large: closing960, alt: 'The silhouette of a couple at sunset' },
-  login: { small: login640, large: login960, alt: 'A couple laughing over coffee on a sofa outdoors' },
-  signup: { small: signup640, large: signup960, alt: 'Two people jumping on a beach at sunset, seen in silhouette' },
+  hero: { small: hero640, large: hero960, alt: t('A couple holding hands across a table at dinner') },
+  story: { small: story640, large: story960, alt: t('Two people holding hands over coffee and cake in a café') },
+  closing: { small: closing640, large: closing960, alt: t('The silhouette of a couple at sunset') },
+  login: { small: login640, large: login960, alt: t('A couple laughing over coffee on a sofa outdoors') },
+  signup: { small: signup640, large: signup960, alt: t('Two people jumping on a beach at sunset, seen in silhouette') },
 } as const;
 
 export type StockPhotoName = keyof typeof PHOTOS;
 
-export const STOCK_PHOTO_NOTE = 'Illustrative stock photo of models, not SoulM members.';
+export const STOCK_PHOTO_NOTE = t('Illustrative stock photo of models, not SoulM members.');
 
 interface StockPhotoProps {
   name: StockPhotoName;

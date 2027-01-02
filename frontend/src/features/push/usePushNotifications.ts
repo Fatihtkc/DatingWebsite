@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, toUserMessage } from '@/api/errors';
 import { useAuth } from '@/features/auth/useAuth';
+import { t } from '@/i18n';
 import { detectPushAvailability, disablePush, enablePush, notificationPermission, pushOwner } from './webPush';
 
 /**
@@ -44,7 +45,7 @@ export function usePushNotifications() {
     } catch (cause) {
       // A refusal from SoulM's server (PUT /api/notifications/fcm-token: 400, 409, 429, ...) keeps its message;
       // a browser or push service failure (no subscription, FCM unreachable) gets the general one.
-      const fallback = "We couldn't turn on notifications for this browser. Please try again later.";
+      const fallback = t("We couldn't turn on notifications for this browser. Please try again later.");
       setError(cause instanceof ApiError ? toUserMessage(cause, fallback) : fallback);
     } finally {
       setBusy(false);

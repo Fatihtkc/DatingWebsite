@@ -11,11 +11,12 @@ import { setLoginNotice } from '@/features/auth/loginNotice';
 import { PASSWORD_HINT, passwordChangeSchema, type PasswordChangeValues } from '@/features/auth/schemas';
 import { changeMyStaffPassword } from '@/features/staff/staffApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 
 type FormValues = PasswordChangeValues;
 
 export function StaffPasswordPage({ backTo }: { backTo: string }) {
-  usePageTitle('Change password');
+  usePageTitle(t('Change password'));
   const { signOut } = useAuth();
 
   const {
@@ -41,27 +42,27 @@ export function StaffPasswordPage({ backTo }: { backTo: string }) {
 
   return (
     <div className="container auth-page">
-      <h1 className="auth-page__title">Change password</h1>
+      <h1 className="auth-page__title">{t('Change password')}</h1>
       <form className="auth-card" noValidate onSubmit={handleSubmit((values) => change.mutate(values))}>
-        {change.isSuccess && <Alert tone="success">Your password was changed.</Alert>}
+        {change.isSuccess &&  <Alert tone="success">{t('Your password was changed.')}</Alert>}
         {change.isError && !wrongOld && Object.keys(fieldErrors).length === 0 && (
-          <Alert tone="error">{toUserMessage(change.error, "We couldn't change your password. Please try again.")}</Alert>
+          <Alert tone="error">{toUserMessage(change.error, t("We couldn't change your password. Please try again."))}</Alert>
         )}
         <FormField
-          label="Current password"
+          label={t('Current password')}
           type="password"
           autoComplete="current-password"
-          error={errors.oldPassword?.message ?? (wrongOld ? 'That is not your current password.' : fieldErrors.oldPassword)}
+          error={errors.oldPassword?.message ?? (wrongOld ? t('That is not your current password.') : fieldErrors.oldPassword)}
           {...register('oldPassword')}
         />
-        <FormField label="New password" type="password" autoComplete="new-password" hint={PASSWORD_HINT} error={errors.newPassword?.message ?? fieldErrors.newPassword} {...register('newPassword')} />
-        <FormField label="Confirm new password" type="password" autoComplete="new-password" error={errors.confirmPassword?.message} {...register('confirmPassword')} />
+        <FormField label={t('New password')} type="password" autoComplete="new-password" hint={PASSWORD_HINT} error={errors.newPassword?.message ?? fieldErrors.newPassword} {...register('newPassword')} />
+        <FormField label={t('Confirm new password')} type="password" autoComplete="new-password" error={errors.confirmPassword?.message} {...register('confirmPassword')} />
         <Button type="submit" loading={change.isPending}>
-          Change password
+          {t('Change password')}
         </Button>
       </form>
       <Link to={backTo} className="btn btn--ghost">
-        Back to my profile
+        {t('Back to my profile')}
       </Link>
     </div>
   );

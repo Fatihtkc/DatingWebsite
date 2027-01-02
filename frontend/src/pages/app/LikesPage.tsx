@@ -9,12 +9,13 @@ import { PersonCard } from '@/components/dating/PersonCard';
 import { useAuth } from '@/features/auth/useAuth';
 import { listMyLikes, removeLike } from '@/features/likes/likesApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { locale, t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 import type { UserLike } from '@/types/social';
 import { displayName, nextPageParam } from '@/utils/format';
 
 export function LikesPage() {
-  usePageTitle('Likes');
+  usePageTitle(t('Likes'));
   const { state } = useAuth();
   const myId = state.status === 'authenticated' ? state.session.userId : null;
   const queryClient = useQueryClient();
@@ -49,22 +50,22 @@ export function LikesPage() {
 
   return (
     <div className="container page page--narrow">
-      <h1 className="page__title">People you liked</h1>
+      <h1 className="page__title">{t('People you liked')}</h1>
 
       {likes.isPending ? (
-        <ListSkeleton label="Loading your likes" />
+        <ListSkeleton label={t('Loading your likes')} />
       ) : likes.isError ? (
-        <ErrorState error={likes.error} onRetry={() => void likes.refetch()} fallback="We couldn't load your likes." />
+        <ErrorState error={likes.error} onRetry={() => void likes.refetch()} fallback={t("We couldn't load your likes.")} />
       ) : items.length === 0 ? (
         <EmptyState
-          title="You haven't liked anyone yet"
+          title={t("You haven't liked anyone yet")}
           action={
             <Link to={APP_ROUTES.discover} className="btn btn--primary">
-              Go to Discover
+              {t('Go to Discover')}
             </Link>
           }
         >
-          People you like show up here. If they like you back, you will find them under Matches.
+          {t('People you like show up here. If they like you back, you will find them under Matches.')}
         </EmptyState>
       ) : (
         <>
@@ -73,10 +74,10 @@ export function LikesPage() {
               <PersonCard
                 key={like.id}
                 profile={like.likedUser}
-                detail={`Liked on ${new Date(like.likedAt).toLocaleDateString()}`}
+                detail={t('Liked on {date}', { date: new Date(like.likedAt).toLocaleDateString(locale()) })}
                 actions={
                   <Button variant="secondary" onClick={() => setTarget(like)}>
-                    Remove like
+                    {t('Remove like')}
                   </Button>
                 }
               />
@@ -88,18 +89,17 @@ export function LikesPage() {
 
       <ConfirmDialog
         open={target !== null}
-        title="Remove this like?"
-        confirmLabel="Remove like"
+        title={t('Remove this like?')}
+        confirmLabel={t('Remove like')}
         destructive
         busy={remove.isPending}
-        error={remove.isError ? toUserMessage(remove.error, "We couldn't remove the like.") : null}
+        error={remove.isError ? toUserMessage(remove.error, t("We couldn't remove the like.")) : null}
         onConfirm={() => target && remove.mutate(target)}
         onCancel={close}
       >
         {target && (
           <p>
-            {displayName(target.likedUser)} won&rsquo;t be told. If you are already matched, removing the like does not end the match; use Unmatch on
-            the Matches page for that.
+            {t('{name} won’t be told. If you are already matched, this also ends the match.', { name: displayName(target.likedUser) })}
           </p>
         )}
       </ConfirmDialog>

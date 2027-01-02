@@ -45,10 +45,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** V21: a banned member's appeal from the login page to the e-mailed answer, and the download of one's own data. */
 @MySqlIntegrationTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"file.upload-dir=target/photo-moderation-it-uploads"})
+@TestPropertySource(properties = {"file.upload-dir=target/photo-moderation-it-uploads-${it.fork:0}"})
 class BanAppealAndExportIT {
 
-    private static final Path FOLDER = Path.of("target/photo-moderation-it-uploads").toAbsolutePath();
+    private static final Path FOLDER = Path.of("target/photo-moderation-it-uploads-" + System.getProperty("it.fork", "0")).toAbsolutePath();
     private static final String PASSWORD = "Password-12345";
     private static final String QUEUE = "/api/moderation/appeals";
 
@@ -70,6 +70,7 @@ class BanAppealAndExportIT {
     void accounts(){
         suffix = UUID.randomUUID().toString().substring(0, 8);
         member = insertUser("member");
+        jdbc.update("UPDATE users SET language = 'de' WHERE id = ?", member);
         other = insertUser("other");
         moderator = insertStaff("moderators", "MODERATOR", "first");
         colleague = insertStaff("moderators", "MODERATOR", "second");
@@ -104,7 +105,7 @@ class BanAppealAndExportIT {
         as(put(QUEUE + "/" + id + "/reject"), Role.MODERATOR, colleague).andExpect(status().isNoContent());
         code(as(put(QUEUE + "/" + id + "/accept"), Role.MANAGER, manager), 409, "CONFLICT");
         code(appeal(PASSWORD), 409, "ALREADY_APPEALED"); // one per ban
-        verify(emailService, timeout(5000)).sendAppealDecisionEmail(email("member"), false);
+        verify(emailService, timeout(5000)).sendAppealDecisionEmail(email("member"), false, "de");
         assertThat(banned()).isTrue();
         verifyNoMoreInteractions(emailService);
     }
@@ -114,7 +115,7 @@ class BanAppealAndExportIT {
         ban(moderator);
         appeal(PASSWORD).andExpect(status().isCreated());
         as(put(QUEUE + "/" + openAppeal() + "/accept"), Role.MANAGER, manager).andExpect(status().isNoContent());
-        verify(emailService, timeout(5000)).sendAppealDecisionEmail(email("member"), true);
+        verify(emailService, timeout(5000)).sendAppealDecisionEmail(email("member"), true, "de");
         assertThat(banned()).isFalse();
         assertThat(jdbc.queryForObject("SELECT decision FROM account_decisions WHERE user_id = ? ORDER BY id DESC LIMIT 1", String.class, member)).isEqualTo("BAN_LIFTED");
 
@@ -123,7 +124,7 @@ class BanAppealAndExportIT {
         // Lifting the ban from the member's page answers the appeal, too.
         as(put("/api/moderation/approve-user/" + member), Role.MODERATOR, moderator).andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ban_appeals WHERE user_id = ? AND status = 'ACCEPTED'", Long.class, member)).isEqualTo(2);
-        verify(emailService, timeout(5000).times(2)).sendAppealDecisionEmail(email("member"), true);
+        verify(emailService, timeout(5000).times(2)).sendAppealDecisionEmail(email("member"), true, "de");
     }
 
     @Test

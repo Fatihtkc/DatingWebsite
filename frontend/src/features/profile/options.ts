@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { Alcohol, BodyType, Diet, Gender, RelationshipType, Smoking } from '@/types/enums';
 
 export interface Option<T extends string = string> {
@@ -10,46 +11,46 @@ function toOptions<T extends string>(labels: Record<T, string>): ReadonlyArray<O
 }
 
 // Record<Enum, string> makes the compiler fail if the backend adds a value and the label is missing here.
-export const GENDER_OPTIONS = toOptions<Gender>({ MALE: 'Man', FEMALE: 'Woman', OTHER: 'Other' });
+export const GENDER_OPTIONS = toOptions<Gender>({ MALE: t('Man'), FEMALE: t('Woman'), OTHER: t('Other') });
 
 export const BODY_TYPE_OPTIONS = toOptions<BodyType>({
-  SLIM: 'Slim',
-  AVERAGE: 'Average',
-  ATHLETIC: 'Athletic',
-  HEAVY: 'Larger build',
-  NO_PREFERENCE: 'No preference',
+  SLIM: t('Slim'),
+  AVERAGE: t('Average'),
+  ATHLETIC: t('Athletic'),
+  HEAVY: t('Larger build'),
+  NO_PREFERENCE: t('No preference'),
 });
 
 export const DIET_OPTIONS = toOptions<Diet>({
-  OMNIVORE: 'Omnivore',
-  VEGETARIAN: 'Vegetarian',
-  VEGAN: 'Vegan',
-  PESCATARIAN: 'Pescatarian',
-  FLEXITARIAN: 'Flexitarian',
-  OTHER: 'Other',
-  NO_PREFERENCE: 'No preference',
+  OMNIVORE: t('Omnivore'),
+  VEGETARIAN: t('Vegetarian'),
+  VEGAN: t('Vegan'),
+  PESCATARIAN: t('Pescatarian'),
+  FLEXITARIAN: t('Flexitarian'),
+  OTHER: t('Other'),
+  NO_PREFERENCE: t('No preference'),
 });
 
 export const RELATIONSHIP_OPTIONS = toOptions<RelationshipType>({
-  SERIOUS_RELATIONSHIP: 'A serious relationship',
-  CASUAL_DATING: 'Casual dating',
-  FRIENDSHIP: 'Friendship',
-  NO_PREFERENCE: 'No preference',
+  SERIOUS_RELATIONSHIP: t('A serious relationship'),
+  CASUAL_DATING: t('Casual dating'),
+  FRIENDSHIP: t('Friendship'),
+  NO_PREFERENCE: t('No preference'),
 });
 
 export const SMOKING_OPTIONS = toOptions<Smoking>({
-  NON_SMOKER: 'Non-smoker',
-  OCCASIONAL: 'Occasionally',
-  REGULAR: 'Regularly',
-  TRYING_TO_QUIT: 'Trying to quit',
-  NO_PREFERENCE: 'No preference',
+  NON_SMOKER: t('Non-smoker'),
+  OCCASIONAL: t('Occasionally'),
+  REGULAR: t('Regularly'),
+  TRYING_TO_QUIT: t('Trying to quit'),
+  NO_PREFERENCE: t('No preference'),
 });
 
 export const ALCOHOL_OPTIONS = toOptions<Alcohol>({
-  NEVER: 'Never',
-  SOMETIMES: 'Sometimes',
-  REGULARLY: 'Regularly',
-  NO_PREFERENCE: 'No preference',
+  NEVER: t('Never'),
+  SOMETIMES: t('Sometimes'),
+  REGULARLY: t('Regularly'),
+  NO_PREFERENCE: t('No preference'),
 });
 
 export const ROLE_LABEL = { USER: 'member', MODERATOR: 'moderator', MANAGER: 'manager' } as const;

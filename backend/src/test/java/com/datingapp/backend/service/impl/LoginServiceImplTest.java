@@ -34,6 +34,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -178,7 +180,7 @@ class LoginServiceImplTest {
 
         assertThat(result.session()).isNull();
         assertThat(result.challenge().step()).isEqualTo(LoginStep.EMAIL_CODE);
-        verify(emailService).sendLoginCodeEmail(EMAIL, "123456");
+        verify(emailService).sendLoginCodeEmail(eq(EMAIL), eq("123456"), anyString());
         verify(refreshTokenService, never()).create(any());
     }
 

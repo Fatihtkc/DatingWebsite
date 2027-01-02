@@ -1,5 +1,6 @@
 package com.datingapp.backend.listener;
 
+import com.datingapp.backend.service.Translations;
 import com.datingapp.backend.records.NotificationPushEvent;
 import com.datingapp.backend.service.PushNotificationService;
 
@@ -31,7 +32,8 @@ public class NotificationPushEventListener {
         }
         for (String token : event.fcmTokens()){
             if (token != null && !token.isBlank()){
-                pushService.send(event.userId(), token, event.title(), event.body(), event.relatedEntityId());
+                pushService.send(event.userId(), token, Translations.notification(event.language(), event.title()),
+                    Translations.notification(event.language(), event.body()), event.relatedEntityId());
             }
         }
     }

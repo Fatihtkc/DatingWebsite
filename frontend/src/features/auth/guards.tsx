@@ -1,5 +1,6 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import { PageStatus } from '@/components/common/PageStatus';
+import { t } from '@/i18n';
 import { ROUTES } from '@/routes';
 import type { Role } from '@/types/enums';
 import { resolvePostLoginTarget, roleHome } from './routing';
@@ -20,10 +21,10 @@ export function RequireAuth({ allow }: { allow: readonly Role[] }) {
   if (!allow.includes(state.session.role)) {
     return (
       <div className="container auth-page">
-        <h1 className="auth-page__title">You can&rsquo;t open this page</h1>
-        <p className="auth-page__lead">Your account doesn&rsquo;t have access to this area.</p>
+        <h1 className="auth-page__title">{t('You can’t open this page')}</h1>
+        <p className="auth-page__lead">{t('Your account doesn’t have access to this area.')}</p>
         <Link to={roleHome(state.session.role)} className="btn btn--primary">
-          Go to your home page
+          {t('Go to your home page')}
         </Link>
       </div>
     );

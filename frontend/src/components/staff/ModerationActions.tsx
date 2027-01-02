@@ -5,6 +5,7 @@ import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { approveUser, banUser } from '@/features/moderation/moderationApi';
 import { BAN_REASONS } from '@/features/moderation/reasons';
+import { t } from '@/i18n';
 import type { UserAdmin } from '@/types/account';
 import type { BanReason } from '@/types/enums';
 import { ReasonPicker } from './ReasonPicker';
@@ -47,42 +48,41 @@ export function ModerationActions({ user, name, onUpdated }: ModerationActionsPr
 
   return (
     <>
-      {(needsApproval || user.banned) && <Button onClick={() => setDialog('approve')}>{user.banned ? 'Lift ban' : 'Approve'}</Button>}
+      {(needsApproval || user.banned) && <Button onClick={() => setDialog('approve')}>{user.banned ? t('Lift ban') : t('Approve')}</Button>}
       {showBan && (
         <Button variant="secondary" onClick={() => setDialog('ban')}>
-          Ban
+          {t('Ban')}
         </Button>
       )}
 
       <ConfirmDialog
         open={dialog === 'approve'}
-        title={user.banned ? `Lift the ban on ${name}?` : `Approve ${name}?`}
-        confirmLabel={user.banned ? 'Lift ban' : 'Approve'}
+        title={user.banned ? t('Lift the ban on {name}?', { name }) : t('Approve {name}?', { name })}
+        confirmLabel={user.banned ? t('Lift ban') : t('Approve')}
         busy={act.isPending}
-        error={act.isError ? toUserMessage(act.error, "We couldn't complete that. Please try again.") : null}
+        error={act.isError ? toUserMessage(act.error, t("We couldn't complete that. Please try again.")) : null}
         onConfirm={() => act.mutate('approve')}
         onCancel={close}
       >
         <p>
-          {name} will appear in other people&rsquo;s results. Approving always also clears any ban on the account, so they can log in again.
+          {t('{name} will appear in other people’s results. Approving always also clears any ban on the account, so they can log in again.', { name })}
         </p>
       </ConfirmDialog>
       <ConfirmDialog
         open={dialog === 'ban'}
-        title={`Ban ${name}?`}
-        confirmLabel="Ban"
+        title={t('Ban {name}?', { name })}
+        confirmLabel={t('Ban')}
         destructive
         confirmDisabled={reason === null}
         busy={act.isPending}
-        error={act.isError ? toUserMessage(act.error, "We couldn't complete that. Please try again.") : null}
+        error={act.isError ? toUserMessage(act.error, t("We couldn't complete that. Please try again.")) : null}
         onConfirm={() => act.mutate('ban')}
         onCancel={close}
       >
         <p>
-          {name} will be signed out and won&rsquo;t be able to log in or be seen by others. They see the reason when they try to log in. The ban can be lifted
-          later.
+          {t('{name} will be signed out and won’t be able to log in or be seen by others. They see the reason when they try to log in. The ban can be lifted later.', { name })}
         </p>
-        <ReasonPicker legend="Why?" choices={BAN_REASONS} value={reason} onChange={setReason} />
+        <ReasonPicker legend={t('Why?')} choices={BAN_REASONS} value={reason} onChange={setReason} />
       </ConfirmDialog>
     </>
   );

@@ -7,6 +7,7 @@ import { approvedImages } from '@/features/media/images';
 import { useMatchesQuery } from '@/features/matches/useMatchesQuery';
 import { useConversationsQuery } from '@/features/messages/useConversations';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 import type { ConversationSummary } from '@/types/social';
 import { cx } from '@/utils/cx';
@@ -14,9 +15,9 @@ import { displayName, formatMessageTime } from '@/utils/format';
 
 function preview(conversation: ConversationSummary, myId: number | null): string {
   const last = conversation.lastMessage;
-  if (!last) return 'No messages yet';
-  const text = last.deleted ? 'Message deleted' : last.isImage ? 'Photo' : last.preview;
-  return last.senderId === myId ? `You: ${text}` : text;
+  if (!last) return t('No messages yet');
+  const text = last.deleted ? t('Message deleted') : last.isImage ? t('Photo') : last.preview;
+  return last.senderId === myId ? t('You: {text}', { text }) : text;
 }
 
 /**
@@ -25,7 +26,7 @@ function preview(conversation: ConversationSummary, myId: number | null): string
  * opened). Read-only conversations (after an unmatch) are listed and marked.
  */
 export function ConversationsPage() {
-  usePageTitle('Messages');
+  usePageTitle(t('Messages'));
   const { state } = useAuth();
   const myId = state.status === 'authenticated' ? state.session.userId : null;
   const { userId } = useParams();
@@ -39,27 +40,27 @@ export function ConversationsPage() {
 
   return (
     <div className={cx('container', 'chat-layout', otherUserId !== null && 'chat-layout--open', nothing && otherUserId === null && 'chat-layout--empty')}>
-      <aside className="chat-list" aria-label="Your conversations">
-        <h1 className="page__title">Messages</h1>
+      <aside className="chat-list" aria-label={t('Your conversations')}>
+        <h1 className="page__title">{t('Messages')}</h1>
         {conversations.isPending || matches.isPending ? (
-          <ListSkeleton label="Loading" />
+          <ListSkeleton label={t('Loading')} />
         ) : conversations.isError ? (
-          <ErrorState error={conversations.error} onRetry={() => void conversations.refetch()} fallback="We couldn't load your conversations." />
+          <ErrorState error={conversations.error} onRetry={() => void conversations.refetch()} fallback={t("We couldn't load your conversations.")} />
         ) : nothing ? (
           <EmptyState
-            title="No one to message yet"
+            title={t('No one to message yet')}
             action={
               <Link to={APP_ROUTES.discover} className="btn btn--primary">
-                Go to Discover
+                {t('Go to Discover')}
               </Link>
             }
           >
-            You can message people once you have matched.
+            {t('You can message people once you have matched.')}
           </EmptyState>
         ) : (
           <>
             {items.length > 0 && (
-              <ul className="chat-list__items" aria-label="Conversations">
+              <ul className="chat-list__items" aria-label={t('Conversations')}>
                 {items.map((conversation) => {
                   const name = displayName(conversation.otherUser);
                   const unread = conversation.unreadCount;
@@ -68,7 +69,7 @@ export function ConversationsPage() {
                       <NavLink
                         to={APP_ROUTES.conversation(conversation.otherUser.id)}
                         className={({ isActive }) => cx('chat-list__item', unread > 0 && 'chat-list__item--unread', isActive && 'is-active')}
-                        aria-label={unread > 0 ? `${name}, ${unread} unread` : name}
+                        aria-label={unread > 0 ? t('{name}, {unread} unread', { name, unread }) : name}
                       >
                         <span className="chat__avatar">
                           <ProfileImage src={approvedImages(conversation.otherUser.images)[0]?.imageUrl} alt="" initial={name} />
@@ -76,7 +77,7 @@ export function ConversationsPage() {
                         <span className="chat-list__text">
                           <span className="chat-list__name">
                             {name}
-                            {!conversation.matched && <span className="badge chat-list__flag">Read-only</span>}
+                            {!conversation.matched &&  <span className="badge chat-list__flag">{t('Read-only')}</span>}
                           </span>
                           <span className="chat-list__preview">{preview(conversation, myId)}</span>
                         </span>
@@ -98,8 +99,8 @@ export function ConversationsPage() {
 
             {newMatches.length > 0 && (
               <>
-                <h2 className="chat-list__heading">New matches</h2>
-                <ul className="chat-list__items" aria-label="New matches">
+                <h2 className="chat-list__heading">{t('New matches')}</h2>
+                <ul className="chat-list__items" aria-label={t('New matches')}>
                   {newMatches.map((match) => {
                     const name = displayName(match.user);
                     return (
@@ -121,11 +122,11 @@ export function ConversationsPage() {
         )}
       </aside>
 
-      <section className="chat-pane" aria-label="Conversation">
+      <section className="chat-pane" aria-label={t('Conversation')}>
         {otherUserId !== null ? (
           <ChatPanel key={otherUserId} otherUserId={otherUserId} />
         ) : !nothing ? (
-          <EmptyState title="Choose a conversation">Pick someone from the list to start talking.</EmptyState>
+          <EmptyState title={t('Choose a conversation')}>{t('Pick someone from the list to start talking.')}</EmptyState>
         ) : null /* with nothing to show the list already explains what to do: one message, not two */}
       </section>
     </div>

@@ -16,10 +16,11 @@ import { clearLoginNotice, readLoginNotice } from '@/features/auth/loginNotice';
 import { loginSchema, type LoginValues } from '@/features/auth/schemas';
 import { useAuth } from '@/features/auth/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { rich, t } from '@/i18n';
 import { ROUTES } from '@/routes';
 
 export function LoginPage() {
-  usePageTitle('Log in');
+  usePageTitle(t('Log in'));
   const { state, signIn } = useAuth();
 
   // Shown once, after a flow that signed the person out on purpose (staff password change).
@@ -53,7 +54,7 @@ export function LoginPage() {
   if (challenge) {
     return (
       <div className="container auth-page">
-        <h1 className="auth-page__title">{challenge.step === 'TOTP_SETUP' ? 'Set up two-step verification' : 'One more step'}</h1>
+        <h1 className="auth-page__title">{challenge.step === 'TOTP_SETUP' ? t('Set up two-step verification') : t('One more step')}</h1>
         <LoginSteps
           challenge={challenge}
           onSignedIn={signIn}
@@ -70,18 +71,18 @@ export function LoginPage() {
 
   return (
     <div className="container auth-page">
-      <h1 className="auth-page__title">Log in</h1>
-      <p className="auth-page__lead">Welcome back. Use the email address and password you signed up with.</p>
+      <h1 className="auth-page__title">{t('Log in')}</h1>
+      <p className="auth-page__lead">{t('Welcome back. Use the email address and password you signed up with.')}</p>
 
       <form className="auth-card" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))}>
         {notice === 'password-changed' && !mutation.isError && (
-          <Alert tone="success">Your password was changed and you were signed out everywhere. Log in with your new password.</Alert>
+          <Alert tone="success">{t('Your password was changed and you were signed out everywhere. Log in with your new password.')}</Alert>
         )}
-        {expired && !notice && !mutation.isError && <Alert tone="info">Your session has ended. Log in again to continue.</Alert>}
-        {stepExpired && !mutation.isError && <Alert tone="info">That login expired. Enter your password again.</Alert>}
+        {expired && !notice && !mutation.isError &&  <Alert tone="info">{t('Your session has ended. Log in again to continue.')}</Alert>}
+        {stepExpired && !mutation.isError &&  <Alert tone="info">{t('That login expired. Enter your password again.')}</Alert>}
         {mutation.isError && !hasFieldErrors && <Alert tone="error">{loginErrorMessage(mutation.error)}</Alert>}
         <FormField
-          label="Email address"
+          label={t('Email address')}
           type="email"
           autoComplete="email"
           inputMode="email"
@@ -89,25 +90,23 @@ export function LoginPage() {
           {...register('email')}
         />
         <FormField
-          label="Password"
+          label={t('Password')}
           type="password"
           autoComplete="current-password"
           error={errors.password?.message ?? fieldErrors.password}
           {...register('password')}
         />
         <Button type="submit" loading={mutation.isPending}>
-          Log in
+          {t('Log in')}
         </Button>
-        <Link to={ROUTES.forgotPassword}>Forgot your password?</Link>
+        <Link to={ROUTES.forgotPassword}>{t('Forgot your password?')}</Link>
       </form>
 
       {mutation.error instanceof ApiError && mutation.error.code === 'ACCOUNT_BANNED' && mutation.variables && (
         <BanAppealForm email={mutation.variables.email} password={mutation.variables.password} />
       )}
 
-      <p className="auth-page__footnote">
-        New to SoulM? <Link to={ROUTES.signup}>Create your profile</Link>
-      </p>
+      <p className="auth-page__footnote">{rich('New to SoulM? {link}', { link: <Link to={ROUTES.signup}>{t('Create your profile')}</Link> })}</p>
     </div>
   );
 }

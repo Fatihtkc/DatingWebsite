@@ -45,10 +45,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @MySqlIntegrationTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"file.upload-dir=target/chat-photo-report-it-uploads"})
+@TestPropertySource(properties = {"file.upload-dir=target/chat-photo-report-it-uploads-${it.fork:0}"})
 class ChatPhotoReportIT {
 
-    private static final Path FOLDER = Path.of("target/chat-photo-report-it-uploads").toAbsolutePath();
+    private static final Path FOLDER = Path.of("target/chat-photo-report-it-uploads-" + System.getProperty("it.fork", "0")).toAbsolutePath();
 
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;

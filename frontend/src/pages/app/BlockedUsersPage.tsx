@@ -7,11 +7,12 @@ import { EmptyState, ErrorState, ListSkeleton, LoadMore } from '@/components/com
 import { PersonCard } from '@/components/dating/PersonCard';
 import { listBlockedUsers, unblockUser } from '@/features/blocks/blocksApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 import { nextPageParam } from '@/utils/format';
 
 export function BlockedUsersPage() {
-  usePageTitle('Blocked people');
+  usePageTitle(t('Blocked people'));
   const queryClient = useQueryClient();
   const blocked = useInfiniteQuery({
     queryKey: ['blocks'],
@@ -31,18 +32,18 @@ export function BlockedUsersPage() {
   return (
     <div className="container page page--narrow">
       <div className="page__back">
-        <Link to={APP_ROUTES.settings} className="btn btn--ghost">&larr; Settings</Link>
+        <Link to={APP_ROUTES.settings} className="btn btn--ghost">{t('← Settings')}</Link>
       </div>
-      <h1 className="page__title">Blocked people</h1>
-      <p className="form-note">Blocked people can&rsquo;t see you, like you or message you. Unblocking does not bring back a match you had.</p>
-      {unblock.isError && <Alert tone="error">{toUserMessage(unblock.error, "We couldn't unblock that person.")}</Alert>}
+      <h1 className="page__title">{t('Blocked people')}</h1>
+      <p className="form-note">{t('Blocked people can’t see you, like you or message you. Unblocking does not bring back a match you had.')}</p>
+      {unblock.isError && <Alert tone="error">{toUserMessage(unblock.error, t("We couldn't unblock that person."))}</Alert>}
 
       {blocked.isPending ? (
-        <ListSkeleton label="Loading" />
+        <ListSkeleton label={t('Loading')} />
       ) : blocked.isError ? (
-        <ErrorState error={blocked.error} onRetry={() => void blocked.refetch()} fallback="We couldn't load your blocked list." />
+        <ErrorState error={blocked.error} onRetry={() => void blocked.refetch()} fallback={t("We couldn't load your blocked list.")} />
       ) : items.length === 0 ? (
-        <EmptyState title="You haven't blocked anyone" />
+        <EmptyState title={t("You haven't blocked anyone")} />
       ) : (
         <>
           <ul className="people">
@@ -53,7 +54,7 @@ export function BlockedUsersPage() {
                 linkToProfile={false}
                 actions={
                   <Button variant="secondary" loading={unblock.isPending && unblock.variables === profile.id} onClick={() => unblock.mutate(profile.id)}>
-                    Unblock
+                    {t('Unblock')}
                   </Button>
                 }
               />

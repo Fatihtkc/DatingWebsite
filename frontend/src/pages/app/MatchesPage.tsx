@@ -9,12 +9,13 @@ import { PersonCard } from '@/components/dating/PersonCard';
 import { deleteMatch } from '@/features/matches/matchesApi';
 import { useMatchesQuery } from '@/features/matches/useMatchesQuery';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { locale, t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 import type { Match } from '@/types/social';
 import { displayName } from '@/utils/format';
 
 export function MatchesPage() {
-  usePageTitle('Matches');
+  usePageTitle(t('Matches'));
   const queryClient = useQueryClient();
   const matches = useMatchesQuery();
   const [target, setTarget] = useState<Match | null>(null);
@@ -39,22 +40,22 @@ export function MatchesPage() {
 
   return (
     <div className="container page page--narrow">
-      <h1 className="page__title">Your matches</h1>
+      <h1 className="page__title">{t('Your matches')}</h1>
 
       {matches.isPending ? (
-        <ListSkeleton label="Loading your matches" />
+        <ListSkeleton label={t('Loading your matches')} />
       ) : matches.isError ? (
-        <ErrorState error={matches.error} onRetry={() => void matches.refetch()} fallback="We couldn't load your matches." />
+        <ErrorState error={matches.error} onRetry={() => void matches.refetch()} fallback={t("We couldn't load your matches.")} />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No matches yet"
+          title={t('No matches yet')}
           action={
             <Link to={APP_ROUTES.discover} className="btn btn--primary">
-              Go to Discover
+              {t('Go to Discover')}
             </Link>
           }
         >
-          When you like someone and they like you back, they will appear here.
+          {t('When you like someone and they like you back, they will appear here.')}
         </EmptyState>
       ) : (
         <>
@@ -63,14 +64,14 @@ export function MatchesPage() {
               <PersonCard
                 key={match.id}
                 profile={match.user}
-                detail={`Matched on ${new Date(match.matchedAt).toLocaleDateString()}`}
+                detail={t('Matched on {date}', { date: new Date(match.matchedAt).toLocaleDateString(locale()) })}
                 actions={
                   <>
                     <Link to={APP_ROUTES.conversation(match.user.id)} className="btn btn--primary">
-                      Message
+                      {t('Message')}
                     </Link>
                     <Button variant="ghost" onClick={() => setTarget(match)}>
-                      Unmatch
+                      {t('Unmatch')}
                     </Button>
                   </>
                 }
@@ -83,17 +84,17 @@ export function MatchesPage() {
 
       <ConfirmDialog
         open={target !== null}
-        title="Unmatch?"
-        confirmLabel="Unmatch"
+        title={t('Unmatch?')}
+        confirmLabel={t('Unmatch')}
         destructive
         busy={unmatch.isPending}
-        error={unmatch.isError ? toUserMessage(unmatch.error, "We couldn't unmatch. Please try again.") : null}
+        error={unmatch.isError ? toUserMessage(unmatch.error, t("We couldn't unmatch. Please try again.")) : null}
         onConfirm={() => target && unmatch.mutate(target)}
         onCancel={close}
       >
         {target && (
           <p>
-            You and {displayName(target.user)} will no longer be able to message each other. Your earlier messages are not deleted.
+            {t('You and {name} will no longer be able to message each other. Your earlier messages are not deleted.', { name: displayName(target.user) })}
           </p>
         )}
       </ConfirmDialog>

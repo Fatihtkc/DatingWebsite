@@ -11,6 +11,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useStaffArea } from '@/features/staff/useStaffArea';
 import { PHOTO_REASONS } from '@/features/moderation/reasons';
 import { ReasonPicker } from '@/components/staff/ReasonPicker';
+import { t } from '@/i18n';
 import type { PendingImage } from '@/types/account';
 import type { PhotoRejectionReason } from '@/types/enums';
 import { nextPageParam } from '@/utils/format';
@@ -19,17 +20,17 @@ type Decision = 'approve' | 'reject';
 
 const DECISIONS: Record<Decision, { title: string; label: string; fallback: string; explanation: string }> = {
   approve: {
-    title: 'Approve this photo?',
-    label: 'Approve',
-    fallback: "We couldn't approve the photo.",
-    explanation: 'The photo becomes visible on the person\u2019s profile.',
+    title: t('Approve this photo?'),
+    label: t('Approve'),
+    fallback: t("We couldn't approve the photo."),
+    explanation: t('The photo becomes visible on the person’s profile.'),
   },
   reject: {
-    title: 'Reject this photo?',
-    label: 'Reject',
-    fallback: "We couldn't reject the photo.",
+    title: t('Reject this photo?'),
+    label: t('Reject'),
+    fallback: t("We couldn't reject the photo."),
     explanation:
-      'The photo is removed for good: it stops being shown at once and its file is deleted. The person is told the reason. Copies a browser already cached while it was approved can show for up to an hour.',
+      t('The photo is removed for good: it stops being shown at once and its file is deleted. The person is told the reason. Copies a browser already cached while it was approved can show for up to an hour.'),
   },
 };
 
@@ -53,20 +54,20 @@ function PendingImageRow({ image }: { image: PendingImage }) {
   return (
     <li className="review-image">
       <div className="review-image__photo">
-        <ProfileImage src={image.imageUrl} alt={`Photo ${image.id} awaiting review`} initial="" />
+        <ProfileImage src={image.imageUrl} alt={t('Photo {id} awaiting review', { id: image.id })} initial="" />
       </div>
       <div className="review-image__body">
-        <p>{owner ? `Uploaded by ${owner}` : 'Uploader unknown'}</p>
+        <p>{owner ? t('Uploaded by {owner}', { owner }) : t('Uploader unknown')}</p>
         {userId !== null && (
           <Link to={routes.user(userId)} className="btn btn--ghost">
-            View profile
+            {t('View profile')}
           </Link>
         )}
         {isModerator && (
           <>
-            <Button onClick={() => setDecision('approve')}>Approve</Button>
+            <Button onClick={() => setDecision('approve')}>{t('Approve')}</Button>
             <Button variant="secondary" onClick={() => setDecision('reject')}>
-              Reject
+              {t('Reject')}
             </Button>
           </>
         )}
@@ -91,14 +92,14 @@ function PendingImageRow({ image }: { image: PendingImage }) {
         }}
       >
         <p>{copy?.explanation}</p>
-        {decision === 'reject' && <ReasonPicker legend="Why is it rejected?" choices={PHOTO_REASONS} value={reason} onChange={setReason} />}
+        {decision === 'reject' && <ReasonPicker legend={t('Why is it rejected?')} choices={PHOTO_REASONS} value={reason} onChange={setReason} />}
       </ConfirmDialog>
     </li>
   );
 }
 
 export function PendingImagesPage() {
-  usePageTitle('Photos awaiting review');
+  usePageTitle(t('Photos awaiting review'));
   const { routes, isModerator } = useStaffArea();
   const pending = useInfiniteQuery({
     queryKey: ['moderation', 'pending-images'],
@@ -110,21 +111,20 @@ export function PendingImagesPage() {
 
   return (
     <div className="container page">
-      <h1 className="page__title">Photos awaiting review</h1>
+      <h1 className="page__title">{t('Photos awaiting review')}</h1>
       <p className="form-note">
-        New profile photos wait here until a moderator looks at them. Approve shows the photo on the profile; reject removes it for good. Every decision is
-        recorded with who made it and when.
+        {t('New profile photos wait here until a moderator looks at them. Approve shows the photo on the profile; reject removes it for good. Every decision is recorded with who made it and when.')}
       </p>
-      {!isModerator && <p className="form-note">Approving and rejecting photos is done by a moderator.</p>}
+      {!isModerator &&  <p className="form-note">{t('Approving and rejecting photos is done by a moderator.')}</p>}
       <p>
-        <Link to={routes.photoReviews}>See the review history</Link>
+        <Link to={routes.photoReviews}>{t('See the review history')}</Link>
       </p>
       {pending.isPending ? (
-        <LoadingState label="Loading" />
+        <LoadingState label={t('Loading')} />
       ) : pending.isError ? (
-        <ErrorState error={pending.error} onRetry={() => void pending.refetch()} fallback="We couldn't load the photos." />
+        <ErrorState error={pending.error} onRetry={() => void pending.refetch()} fallback={t("We couldn't load the photos.")} />
       ) : items.length === 0 ? (
-        <EmptyState title="Nothing to review" />
+        <EmptyState title={t('Nothing to review')} />
       ) : (
         <>
           <ul className="review-images">

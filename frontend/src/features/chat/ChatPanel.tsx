@@ -19,6 +19,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { deleteMessage, editMessage, listMessages, markConversationRead, openConversation, sendPhotoMessage } from '@/features/messages/messagesApi';
 import { EmojiPicker } from './emoji/EmojiPicker';
 import { insertAtSelection } from './emoji/emojiData';
+import { rich, t } from '@/i18n';
 import { APP_ROUTES } from '@/routes';
 import type { ChatMessage } from '@/types/social';
 import { cx } from '@/utils/cx';
@@ -51,7 +52,7 @@ interface MessageBubbleProps {
 }
 
 function MessageBubble({ mine, time, children, status, position = 'single', delivery, edited, deleted, actions }: MessageBubbleProps) {
-  const meta = [status ?? (showsTime(position) ? time : undefined), edited ? 'Edited' : undefined].filter(Boolean).join(' \u00b7 ');
+  const meta = [status ?? (showsTime(position) ? time : undefined), edited ? t('Edited') : undefined].filter(Boolean).join(' \u00b7 ');
   return (
     <li className={cx('bubble', mine ? 'bubble--mine' : 'bubble--theirs', `bubble--${position}`, delivery && `bubble--${delivery}`, deleted && 'bubble--deleted')}>
       <div className="bubble__content">{children}</div>
@@ -153,8 +154,8 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
   useEffect(
     () =>
       onSendError((error) => {
-        if (error.clientMessageId) setPending((current) => failPending(current, error.clientMessageId ?? '', error.message));
-        else setNotice(error.message);
+        if (error.clientMessageId) setPending((current) => failPending(current, error.clientMessageId ?? '', t(error.message)));
+        else setNotice(t(error.message));
       }),
     [onSendError],
   );
@@ -212,7 +213,7 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
       stopEditing();
       void queryClient.invalidateQueries({ queryKey: ['conversations'] });
     },
-    onError: (error) => setNotice(toUserMessage(error, "We couldn't change that message.")),
+    onError: (error) => setNotice(toUserMessage(error, t("We couldn't change that message."))),
   });
 
   const remove = useMutation({
@@ -231,11 +232,11 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
     if (!file || conversationId === null || readOnly) return;
     photoUpload.reset();
     if (!PHOTO_TYPES.includes(file.type)) {
-      setNotice('Only JPG and PNG photos can be sent.');
+      setNotice(t('Only JPG and PNG photos can be sent.'));
       return;
     }
     if (file.size > PHOTO_MAX_BYTES) {
-      setNotice('That photo is larger than 5 MB.');
+      setNotice(t('That photo is larger than 5 MB.'));
       return;
     }
     setNotice(null);
@@ -274,14 +275,14 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
     const text = content.trim();
     if (text === '' || conversationId === null || readOnly) return false;
     if (chat.connection !== 'connected') {
-      setNotice("You're not connected right now. Your message was not sent.");
+      setNotice(t("You're not connected right now. Your message was not sent."));
       return false;
     }
     const tempId = newClientMessageId();
     try {
       chat.send({ conversationId, content: text, isImage: false, clientMessageId: tempId });
     } catch {
-      setNotice("We couldn't send your message. Please try again.");
+      setNotice(t("We couldn't send your message. Please try again."));
       return false;
     }
     setNotice(null);
@@ -353,24 +354,21 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
   const historyGone = history.error instanceof ApiError && history.error.status === 404;
   if (closed || historyGone) {
     return (
-      <EmptyState title="This conversation is no longer available">
-        The other person has left SoulM, so this conversation and its messages were deleted.{' '}
-        <Link to={APP_ROUTES.conversations}>Back to messages</Link>
-      </EmptyState>
+      <EmptyState title={t('This conversation is no longer available')}>{rich('The other person has left SoulM, so this conversation and its messages were deleted. {link}', { link: <Link to={APP_ROUTES.conversations}>{t('Back to messages')}</Link> })}</EmptyState>
     );
   }
-  if (conversation.isPending) return <LoadingState label="Opening conversation" />;
+  if (conversation.isPending) return <LoadingState label={t('Opening conversation')} />;
   if (conversation.isError || profile.isError) {
     const error = conversation.error ?? profile.error;
     const notAvailable = error instanceof ApiError && (error.status === 400 || error.status === 404);
     return (
-      <EmptyState title="You can't message this person">
-        {notAvailable ? 'You can only message people you are matched with.' : toUserMessage(error, "We couldn't open this conversation.")}
+      <EmptyState title={t("You can't message this person")}>
+        {notAvailable ? t('You can only message people you are matched with.') : toUserMessage(error, t("We couldn't open this conversation."))}
       </EmptyState>
     );
   }
 
-  const name = profile.data ? displayName(profile.data) : 'this person';
+  const name = profile.data ? displayName(profile.data) : t('this person');
   const photo = approvedImages(profile.data?.images)[0];
   const offline = chat.connection !== 'connected';
   const failedCount = pending.filter((item) => item.status === 'failed').length;
@@ -379,7 +377,7 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
   return (
     <div className="chat">
       <header className="chat__header">
-        <Link to={APP_ROUTES.conversations} className="chat__back btn btn--ghost btn--icon" aria-label="Back to messages">
+        <Link to={APP_ROUTES.conversations} className="chat__back btn btn--ghost btn--icon" aria-label={t('Back to messages')}>
           <Icon name="back" />
         </Link>
         <Link to={APP_ROUTES.user(otherUserId)} className="chat__who">
@@ -391,39 +389,39 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
         {/* Narrow screens show only the icons; the words stay as the buttons' names. */}
         <Button variant="ghost" className="chat__action" onClick={() => setReporting(true)}>
           <Icon name="flag" />
-          <span className="chat__action-label">Report</span>
+          <span className="chat__action-label">{t('Report')}</span>
         </Button>
         <Button variant="ghost" className="chat__action" onClick={() => setBlocking(true)}>
           <Icon name="block" />
-          <span className="chat__action-label">Block</span>
+          <span className="chat__action-label">{t('Block')}</span>
         </Button>
       </header>
 
       {offline && (
         <div className="chat__banner chat__banner--offline" role="status">
           {chat.connection === 'connecting' ? <span className="btn__spinner" aria-hidden="true" /> : <Icon name="alert" className="icon icon--small" />}
-          {chat.connection === 'connecting' ? 'Connecting\u2026' : 'Disconnected. Trying to reconnect\u2026'}
+          {chat.connection === 'connecting' ? t('Connecting…') : t('Disconnected. Trying to reconnect…')}
         </div>
       )}
 
-      <ul ref={listRef} className="chat__messages" role="log" aria-label={`Conversation with ${name}`} aria-live="polite" onScroll={onScroll}>
+      <ul ref={listRef} className="chat__messages" role="log" aria-label={t('Conversation with {name}', { name })} aria-live="polite" onScroll={onScroll}>
         {history.hasNextPage && (
           <li className="chat__earlier">
             <Button variant="ghost" loading={history.isFetchingNextPage} onClick={loadEarlier}>
-              Load earlier messages
+              {t('Load earlier messages')}
             </Button>
           </li>
         )}
-        {history.isPending && <li className="chat__earlier"><LoadingState label="Loading messages" /></li>}
+        {history.isPending && <li className="chat__earlier"><LoadingState label={t('Loading messages')} /></li>}
         {history.isError && (
           <li className="chat__earlier">
-            <Alert tone="error">{toUserMessage(history.error, "We couldn't load the messages.")}</Alert>
-            <Button variant="secondary" onClick={() => void history.refetch()}>Try again</Button>
+            <Alert tone="error">{toUserMessage(history.error, t("We couldn't load the messages."))}</Alert>
+            <Button variant="secondary" onClick={() => void history.refetch()}>{t('Try again')}</Button>
           </li>
         )}
         {history.isSuccess && messages.length === 0 && pending.length === 0 && (
           <li className="chat__earlier">
-            <p className="form-note">No messages yet. Say hello to {name}.</p>
+            <p className="form-note">{t('No messages yet. Say hello to {name}.', { name })}</p>
           </li>
         )}
         {messages.map((message, index) => {
@@ -437,7 +435,7 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
               position={positions[index]}
               mine={mine}
               time={formatMessageTime(message.sentAt)}
-              status={message.id === seenId ? `Seen · ${formatMessageTime(message.sentAt)}` : undefined}
+              status={message.id === seenId ? t('Seen · {date}', { date: formatMessageTime(message.sentAt) }) : undefined}
               edited={!message.deleted && Boolean(message.editedAt)}
               deleted={message.deleted}
               actions={
@@ -446,7 +444,7 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
                     <button
                       type="button"
                       className="bubble__more"
-                      aria-label="Message options"
+                      aria-label={t('Message options')}
                       aria-expanded={optionsOpen}
                       onClick={() => setOptionsFor(optionsOpen ? null : message.id)}
                     >
@@ -456,7 +454,7 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
                       <span className="bubble__actions">
                         {!message.isImage && !readOnly && (
                           <button type="button" className="link-button" onClick={() => startEditing(message)}>
-                            Edit
+                            {t('Edit')}
                           </button>
                         )}
                         <button
@@ -468,7 +466,7 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
                             setDeleting(message);
                           }}
                         >
-                          Delete
+                          {t('Delete')}
                         </button>
                       </span>
                     )}
@@ -477,14 +475,14 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
               }
             >
               {message.deleted ? (
-                <span className="bubble__deleted">This message was deleted</span>
+                <span className="bubble__deleted">{t('This message was deleted')}</span>
               ) : /* S6: only a photo this server stored is shown; any other "image" content is shown as text, never fetched. */
               message.isImage && isStoredUpload(message.content) ? (
                 <>
-                  <ProfileImage src={message.content} alt="Photo in the conversation" initial="" className="bubble__image" />
+                  <ProfileImage src={message.content} alt={t('Photo in the conversation')} initial="" className="bubble__image" />
                   {!mine && conversationId !== null && (
                     <button type="button" className="link-button bubble__report" onClick={() => setReportedPhoto(message.id)}>
-                      Report photo
+                      {t('Report photo')}
                     </button>
                   )}
                 </>
@@ -495,17 +493,17 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
           );
         })}
         {pending.map((item) => (
-          <MessageBubble key={item.tempId} mine delivery={item.status === 'sending' ? 'sending' : 'failed'} status={item.status === 'sending' ? 'Sending\u2026' : 'Not delivered'}>
+          <MessageBubble key={item.tempId} mine delivery={item.status === 'sending' ? 'sending' : 'failed'} status={item.status === 'sending' ? t('Sending…') : t('Not delivered')}>
             {item.content}
             {item.status === 'failed' && item.reason && <span className="bubble__reason">{item.reason}</span>}
             {item.status === 'failed' && (
               <>
                 {' '}
                 <button type="button" className="link-button" onClick={() => retry(item)}>
-                  Try again
+                  {t('Try again')}
                 </button>{' '}
                 <button type="button" className="link-button" onClick={() => setPending((c) => c.filter((x) => x.tempId !== item.tempId))}>
-                  Dismiss
+                  {t('Dismiss')}
                 </button>
               </>
             )}
@@ -516,37 +514,35 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
       {failedCount > 0 && (
         <p className="chat__hint" role="status">
           <Icon name="alert" className="icon icon--small" />
-          Some messages weren&rsquo;t delivered. You may no longer be matched, or the connection dropped.
+          {t('Some messages weren’t delivered. You may no longer be matched, or the connection dropped.')}
         </p>
       )}
       {notice && <Alert tone="error">{notice}</Alert>}
-      {photoUpload.isError && <Alert tone="error">{toUserMessage(photoUpload.error, "We couldn't send that photo.")}</Alert>}
+      {photoUpload.isError && <Alert tone="error">{toUserMessage(photoUpload.error, t("We couldn't send that photo."))}</Alert>}
 
       {readOnly ? (
         <p className="chat__banner chat__banner--muted" role="status">
-          You are no longer matched with {name}. You can read this conversation, but you can&rsquo;t send new messages.
+          {t('You are no longer matched with {name}. You can read this conversation, but you can’t send new messages.', { name })}
         </p>
       ) : (
         <>
         {editing && (
           <div className="chat__editing" role="status">
             <Icon name="check" className="icon icon--small" />
-            <span>Editing your message</span>
+            <span>{t('Editing your message')}</span>
             <button type="button" className="link-button" onClick={stopEditing}>
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         )}
         <form className="chat__composer" onSubmit={onSubmit}>
-          <label className="visually-hidden" htmlFor="chat-draft">
-            Message to {name}
-          </label>
+          <label className="visually-hidden" htmlFor="chat-draft">{t('Message to {name}', { name })}</label>
           <textarea
             ref={draftRef}
             id="chat-draft"
             rows={2}
             maxLength={MAX_LENGTH}
-            placeholder="Write a message"
+            placeholder={t('Write a message')}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
@@ -561,19 +557,19 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
           />
           <EmojiPicker onPick={addEmoji} disabled={conversationId === null} />
           {!editing && (
-            <Button type="button" variant="icon" loading={photoUpload.isPending} disabled={conversationId === null} aria-label="Attach a photo" onClick={() => photoInput.current?.click()}>
+            <Button type="button" variant="icon" loading={photoUpload.isPending} disabled={conversationId === null} aria-label={t('Attach a photo')} onClick={() => photoInput.current?.click()}>
               {!photoUpload.isPending && <Icon name="photo" />}
             </Button>
           )}
           {editing ? (
             <Button type="submit" className="chat__send" loading={edit.isPending} disabled={draft.trim() === ''}>
               <Icon name="check" />
-              <span className="chat__action-label">Save</span>
+              <span className="chat__action-label">{t('Save')}</span>
             </Button>
           ) : (
             <Button type="submit" className="chat__send" disabled={draft.trim() === '' || offline}>
               <Icon name="send" />
-              <span className="chat__action-label">Send</span>
+              <span className="chat__action-label">{t('Send')}</span>
             </Button>
           )}
         </form>
@@ -582,15 +578,15 @@ export function ChatPanel({ otherUserId }: { otherUserId: number }) {
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Delete this message?"
-        confirmLabel="Delete"
+        title={t('Delete this message?')}
+        confirmLabel={t('Delete')}
         destructive
         busy={remove.isPending}
-        error={remove.isError ? toUserMessage(remove.error, "We couldn't delete that message.") : null}
+        error={remove.isError ? toUserMessage(remove.error, t("We couldn't delete that message.")) : null}
         onConfirm={() => deleting && remove.mutate(deleting)}
         onCancel={() => setDeleting(null)}
       >
-        It will be removed for you and {name}. This can&rsquo;t be undone.
+        {t('It will be removed for you and {name}. This can’t be undone.', { name })}
       </ConfirmDialog>
 
       <ReportDialog open={reporting} userId={otherUserId} name={name} onClose={() => setReporting(false)} />

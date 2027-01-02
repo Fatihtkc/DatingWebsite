@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { EmptyState, ErrorState, ListSkeleton, LoadMore } from '@/components/common/StateViews';
+import { plural, rich, t } from '@/i18n';
 import { adminName } from '@/utils/format';
 import { listComplaints } from '@/features/moderation/moderationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -13,18 +14,18 @@ import { formatDate, nextPageParam, truncate } from '@/utils/format';
 type Filter = ComplaintStatus | 'ALL';
 
 const FILTERS: ReadonlyArray<{ value: Filter; label: string }> = [
-  { value: ComplaintStatus.OPEN, label: 'Open' },
-  { value: ComplaintStatus.RESOLVED, label: 'Resolved' },
-  { value: 'ALL', label: 'All' },
+  { value: ComplaintStatus.OPEN, label: t('Open') },
+  { value: ComplaintStatus.RESOLVED, label: t('Resolved') },
+  { value: 'ALL', label: t('All') },
 ];
 
 type Kind = ComplaintCategory | 'ALL';
 
 /** V14: member reports (the report form) and reported chat photos are reviewed under their own headings. */
 const KINDS: ReadonlyArray<{ value: Kind; label: string; title: string }> = [
-  { value: 'ALL', label: 'All reports', title: 'All reports' },
-  { value: ComplaintCategory.PROFILE, label: 'Member reports', title: 'Member reports' },
-  { value: ComplaintCategory.CHAT_PHOTO, label: 'Chat photos', title: 'Reported chat photos' },
+  { value: 'ALL', label: t('All reports'), title: t('All reports') },
+  { value: ComplaintCategory.PROFILE, label: t('Member reports'), title: t('Member reports') },
+  { value: ComplaintCategory.CHAT_PHOTO, label: t('Chat photos'), title: t('Reported chat photos') },
 ];
 
 function isChatPhoto(complaint: Complaint): boolean {
@@ -33,12 +34,12 @@ function isChatPhoto(complaint: Complaint): boolean {
 
 /** A party whose member row no longer exists (complaints from before account tombstones). */
 function partyName(user: UserAdmin | null): string {
-  return user ? adminName(user) : 'A removed account';
+  return user ? adminName(user) : t('A removed account');
 }
 
 export function ComplaintsPage() {
   const { routes } = useStaffArea();
-  usePageTitle('Complaints');
+  usePageTitle(t('Complaints'));
   const [filter, setFilter] = useState<Filter>(ComplaintStatus.OPEN);
   const [kind, setKind] = useState<Kind>('ALL');
   const complaints = useInfiniteQuery({
@@ -55,8 +56,8 @@ export function ComplaintsPage() {
 
   return (
     <div className="container page">
-      <h1 className="page__title">Complaints</h1>
-      <div className="segmented" role="group" aria-label="Kind of report">
+      <h1 className="page__title">{t('Complaints')}</h1>
+      <div className="segmented" role="group" aria-label={t('Kind of report')}>
         {KINDS.map((option) => (
           <button
             key={option.value}
@@ -72,10 +73,10 @@ export function ComplaintsPage() {
       <h2 className="profile__heading">{KINDS.find((option) => option.value === kind)?.title}</h2>
       {kind === ComplaintCategory.CHAT_PHOTO && (
         <p className="form-note">
-          Photos members received in a chat and reported. Chat photos are not reviewed before they are sent; open a report to see the photo and act on the sender.
+          {t('Photos members received in a chat and reported. Chat photos are not reviewed before they are sent; open a report to see the photo and act on the sender.')}
         </p>
       )}
-      <div className="segmented" role="group" aria-label="Show complaints">
+      <div className="segmented" role="group" aria-label={t('Show complaints')}>
         {FILTERS.map((option) => (
           <button
             key={option.value}
@@ -88,13 +89,13 @@ export function ComplaintsPage() {
           </button>
         ))}
       </div>
-      <p className="form-note">Newest first.</p>
+      <p className="form-note">{t('Newest first.')}</p>
       {complaints.isPending ? (
-        <ListSkeleton label="Loading" />
+        <ListSkeleton label={t('Loading')} />
       ) : complaints.isError ? (
-        <ErrorState error={complaints.error} onRetry={() => void complaints.refetch()} fallback="We couldn't load the complaints." />
+        <ErrorState error={complaints.error} onRetry={() => void complaints.refetch()} fallback={t("We couldn't load the complaints.")} />
       ) : items.length === 0 ? (
-        <EmptyState title={filter === ComplaintStatus.OPEN ? 'No open complaints' : 'No complaints'} />
+        <EmptyState title={filter === ComplaintStatus.OPEN ? t('No open complaints') : t('No complaints')} />
       ) : (
         <>
           <ul className="complaints">
@@ -102,24 +103,25 @@ export function ComplaintsPage() {
               <li key={complaint.id} className="complaint-row">
                 <div>
                   <p className="complaint-row__parties">
-                    <strong>{partyName(complaint.complainant)}</strong> reported{' '}
-                    {isChatPhoto(complaint) ? 'a chat photo from ' : ''}
-                    <strong>{partyName(complaint.complained)}</strong>{' '}
-                    {isChatPhoto(complaint) && <span className="badge">Chat photo</span>}{' '}
+                    {rich(isChatPhoto(complaint) ? '{reporter} reported a chat photo from {person}' : '{reporter} reported {person}', {
+                      reporter: <strong>{partyName(complaint.complainant)}</strong>,
+                      person: <strong>{partyName(complaint.complained)}</strong>,
+                    })}{' '}
+                    {isChatPhoto(complaint) &&  <span className="badge">{t('Chat photo')}</span>}{' '}
                     <span className={complaint.status === ComplaintStatus.RESOLVED ? 'badge badge--ok' : 'badge badge--wait'}>
-                      {complaint.status === ComplaintStatus.RESOLVED ? 'Resolved' : 'Open'}
+                      {complaint.status === ComplaintStatus.RESOLVED ? t('Resolved') : t('Open')}
                     </span>
                   </p>
-                  <p className="complaint-row__reason">{complaint.reason ? truncate(complaint.reason, 160) : 'No reason given.'}</p>
+                  <p className="complaint-row__reason">{complaint.reason ? truncate(complaint.reason, 160) : t('No reason given.')}</p>
                   <p className="person__meta">
                     {formatDate(complaint.complaintDate)}
                     {!isChatPhoto(complaint) &&
                       (complaint.images?.length ?? 0) > 0 &&
-                      ` · ${complaint.images?.length} screenshot${complaint.images?.length === 1 ? '' : 's'}`}
+                      ` · ${plural(complaint.images?.length ?? 0, '1 screenshot', '{count} screenshots')}`}
                   </p>
                 </div>
                 <Link to={routes.complaint(complaint.id)} className="btn btn--secondary">
-                  Open
+                  {t('View')}
                 </Link>
               </li>
             ))}

@@ -83,7 +83,7 @@ class VerificationRequestsWebTest {
         EmailServiceImpl email = new EmailServiceImpl(sender);
         ReflectionTestUtils.setField(email, "frontendUrl", "https://soulm.example");
 
-        email.sendTokenEmail("ann@example.test", "4f1c-token", Token.TokenType.PASSWORD_RESET);
+        email.sendTokenEmail("ann@example.test", "4f1c-token", Token.TokenType.PASSWORD_RESET, "en");
 
         ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(sender).send(sent.capture());

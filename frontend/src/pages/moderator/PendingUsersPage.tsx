@@ -2,13 +2,14 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { EmptyState, ErrorState, ListSkeleton, LoadMore } from '@/components/common/StateViews';
 import { ModerationActions } from '@/components/staff/ModerationActions';
 import { UserReviewCard } from '@/components/staff/UserReviewCard';
+import { t } from '@/i18n';
 import { adminName } from '@/utils/format';
 import { listPendingUsers } from '@/features/moderation/moderationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { nextPageParam } from '@/utils/format';
 
 export function PendingUsersPage() {
-  usePageTitle('People awaiting approval');
+  usePageTitle(t('People awaiting approval'));
   const pending = useInfiniteQuery({
     queryKey: ['moderation', 'pending-users'],
     queryFn: ({ pageParam, signal }) => listPendingUsers({ page: pageParam, size: 20 }, signal),
@@ -19,14 +20,14 @@ export function PendingUsersPage() {
 
   return (
     <div className="container page">
-      <h1 className="page__title">People awaiting approval</h1>
-      <p className="form-note">Includes accounts that were banned before they were ever approved.</p>
+      <h1 className="page__title">{t('People awaiting approval')}</h1>
+      <p className="form-note">{t('Includes accounts that were banned before they were ever approved.')}</p>
       {pending.isPending ? (
-        <ListSkeleton label="Loading" />
+        <ListSkeleton label={t('Loading')} />
       ) : pending.isError ? (
-        <ErrorState error={pending.error} onRetry={() => void pending.refetch()} fallback="We couldn't load the list." />
+        <ErrorState error={pending.error} onRetry={() => void pending.refetch()} fallback={t("We couldn't load the list.")} />
       ) : items.length === 0 ? (
-        <EmptyState title="No one is waiting">New sign-ups appear here until a moderator approves them.</EmptyState>
+        <EmptyState title={t('No one is waiting')}>{t('New sign-ups appear here until a moderator approves them.')}</EmptyState>
       ) : (
         <>
           <ul className="people">

@@ -4,6 +4,7 @@ import { ApiError, toUserMessage } from '@/api/errors';
 import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { LoadingState } from '@/components/common/StateViews';
+import { t } from '@/i18n';
 import { beginLoginSetup, verifyLogin, type LoginChallenge } from './authApi';
 import { CodeForm, RecoveryCodes, SetupKey } from './TwoFactorParts';
 import type { AuthResult } from './types';
@@ -59,33 +60,33 @@ export function LoginSteps({ challenge: first, onSignedIn, onRestart }: LoginSte
     <div className="auth-card">
       {challenge.step === 'TOTP_SETUP' && (
         <>
-          <p>Your account can see other people&rsquo;s data, so it needs two-step verification: your password and a code from your phone.</p>
+          <p>{t('Your account can see other people’s data, so it needs two-step verification: your password and a code from your phone.')}</p>
           {setup.isPending ? (
-            <LoadingState label="Preparing your key" />
+            <LoadingState label={t('Preparing your key')} />
           ) : setup.isError ? (
-            <Alert tone="error">{toUserMessage(setup.error, "We couldn't prepare the set-up. Please start again.")}</Alert>
+            <Alert tone="error">{toUserMessage(setup.error, t("We couldn't prepare the set-up. Please start again."))}</Alert>
           ) : (
             <SetupKey setup={setup.data} />
           )}
         </>
       )}
       {challenge.step === 'EMAIL_CODE' && (
-        <p>There were many failed logins for your account, so we sent a code to your email address. It works for 10 minutes.</p>
+        <p>{t('There were many failed logins for your account, so we sent a code to your email address. It works for 10 minutes.')}</p>
       )}
       {(challenge.step !== 'TOTP_SETUP' || setup.isSuccess) && (
         <CodeForm
           key={challenge.challenge}
-          label={challenge.step === 'EMAIL_CODE' ? 'Code from the email' : 'Code from your app'}
-          {...(challenge.step === 'TOTP' ? { hint: 'Lost your phone? Enter one of your recovery codes instead.' } : {})}
+          label={challenge.step === 'EMAIL_CODE' ? t('Code from the email') : t('Code from your app')}
+          {...(challenge.step === 'TOTP' ? { hint: t('Lost your phone? Enter one of your recovery codes instead.') } : {})}
           digitsOnly={challenge.step !== 'TOTP'}
-          submitLabel="Continue"
+          submitLabel={t('Continue')}
           busy={verify.isPending}
           error={isExpired(verify.error) ? null : verify.error}
           onSubmit={(code) => verify.mutate(code)}
         />
       )}
       <Button variant="ghost" onClick={() => onRestart(false)}>
-        Start again
+        {t('Start again')}
       </Button>
     </div>
   );

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { t } from '@/i18n';
 
 export type ApiErrorKind = 'http' | 'network' | 'timeout' | 'canceled' | 'unknown';
 
@@ -37,9 +38,9 @@ export class ApiError extends Error {
   }
 }
 
-const DEFAULT_MESSAGE = 'Something went wrong. Please try again.';
-const NETWORK_MESSAGE = "We couldn't reach SoulM. Check your connection and try again.";
-const TIMEOUT_MESSAGE = 'That took too long. Please try again.';
+const DEFAULT_MESSAGE = t('Something went wrong. Please try again.');
+const NETWORK_MESSAGE = t("We couldn't reach SoulM. Check your connection and try again.");
+const TIMEOUT_MESSAGE = t('That took too long. Please try again.');
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -49,7 +50,7 @@ function readFieldErrors(value: unknown): Record<string, string> {
   const result: Record<string, string> = {};
   if (!isRecord(value)) return result;
   for (const [key, message] of Object.entries(value)) {
-    if (typeof message === 'string') result[key] = message;
+    if (typeof message === 'string') result[key] = t(message); // shown next to the form field
   }
   return result;
 }
@@ -140,7 +141,7 @@ export function toUserMessage(error: unknown, fallback: string = DEFAULT_MESSAGE
 
   const status = apiError.status ?? 0;
   if (status >= 500) return fallback;
-  if (status === 401) return 'Please log in to continue.';
-  if (status === 403) return "You don't have permission to do that.";
-  return apiError.message || fallback;
+  if (status === 401) return t('Please log in to continue.');
+  if (status === 403) return t("You don't have permission to do that.");
+  return apiError.message ? t(apiError.message) : fallback;
 }

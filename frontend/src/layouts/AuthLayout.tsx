@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router';
 import { StockPhoto, STOCK_PHOTO_NOTE } from '@/components/public/StockPhoto';
+import { t } from '@/i18n';
 import { ROUTES } from '@/routes';
 
 /**
@@ -18,7 +19,7 @@ export function AuthLayout() {
       <figure className="auth-shell__visual">
         <StockPhoto name={photo} decorative sizes="(min-width: 56rem) 45vw, 1px" className="auth-shell__photo" />
         <div className="auth-shell__quote">
-          <p className="auth-shell__line">Meet people near you. Talk once you both say yes.</p>
+          <p className="auth-shell__line">{t('Meet people near you. Talk once you both say yes.')}</p>
           <figcaption className="photo-credit photo-credit--on-dark">{STOCK_PHOTO_NOTE}</figcaption>
         </div>
       </figure>

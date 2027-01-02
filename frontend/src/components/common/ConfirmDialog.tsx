@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '@/i18n';
 import { Alert } from './Alert';
 import { Button } from './Button';
 import { Modal } from './Modal';
@@ -26,7 +27,7 @@ export function ConfirmDialog({ open, title, confirmLabel, destructive = false, 
       {error && <Alert tone="error">{error}</Alert>}
       <div className="modal__actions">
         <Button variant="secondary" onClick={onCancel} disabled={busy}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button className={destructive ? 'btn--danger' : undefined} loading={busy} disabled={confirmDisabled} onClick={onConfirm}>
           {confirmLabel}

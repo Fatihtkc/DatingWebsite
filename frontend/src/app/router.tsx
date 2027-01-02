@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { PublicOnly, RequireAuth } from '@/features/auth/guards';
+import { t } from '@/i18n';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { StaffLayout } from '@/layouts/StaffLayout';
@@ -42,30 +43,30 @@ import { APP_ROUTES, MANAGER_ROUTES, MODERATOR_ROUTES, ROUTES } from '@/routes';
 import { Role } from '@/types/enums';
 
 const MODERATOR_NAV = [
-  { to: MODERATOR_ROUTES.home, label: 'Overview', end: true },
-  { to: MODERATOR_ROUTES.pendingUsers, label: 'Awaiting approval' },
-  { to: MODERATOR_ROUTES.pendingImages, label: 'Photos' },
-  { to: MODERATOR_ROUTES.photoReviews, label: 'Photo history' },
-  { to: MODERATOR_ROUTES.verifications, label: 'Verifications' },
-  { to: MODERATOR_ROUTES.complaints, label: 'Complaints' },
-  { to: MODERATOR_ROUTES.appeals, label: 'Ban appeals' },
-  { to: MODERATOR_ROUTES.users, label: 'People' },
-  { to: MODERATOR_ROUTES.profile, label: 'Profile' },
+  { to: MODERATOR_ROUTES.home, label: t('Overview'), end: true },
+  { to: MODERATOR_ROUTES.pendingUsers, label: t('Awaiting approval') },
+  { to: MODERATOR_ROUTES.pendingImages, label: t('Photos') },
+  { to: MODERATOR_ROUTES.photoReviews, label: t('Photo history') },
+  { to: MODERATOR_ROUTES.verifications, label: t('Verifications') },
+  { to: MODERATOR_ROUTES.complaints, label: t('Complaints') },
+  { to: MODERATOR_ROUTES.appeals, label: t('Ban appeals') },
+  { to: MODERATOR_ROUTES.users, label: t('People') },
+  { to: MODERATOR_ROUTES.profile, label: t('Profile') },
 ] as const;
 
 const MANAGER_NAV = [
-  { to: MANAGER_ROUTES.home, label: 'Overview', end: true },
-  { to: MANAGER_ROUTES.reports, label: 'Reports' },
-  { to: MANAGER_ROUTES.moderators, label: 'Moderators' },
-  { to: MANAGER_ROUTES.managers, label: 'Managers' },
-  { to: MANAGER_ROUTES.staffActions, label: 'Staff history' },
-  { to: MANAGER_ROUTES.users, label: 'People' },
-  { to: MANAGER_ROUTES.pendingImages, label: 'Photos' },
-  { to: MANAGER_ROUTES.photoReviews, label: 'Photo history' },
-  { to: MANAGER_ROUTES.verifications, label: 'Verifications' },
-  { to: MANAGER_ROUTES.complaints, label: 'Complaints' },
-  { to: MANAGER_ROUTES.appeals, label: 'Ban appeals' },
-  { to: MANAGER_ROUTES.profile, label: 'Profile' },
+  { to: MANAGER_ROUTES.home, label: t('Overview'), end: true },
+  { to: MANAGER_ROUTES.reports, label: t('Reports') },
+  { to: MANAGER_ROUTES.moderators, label: t('Moderators') },
+  { to: MANAGER_ROUTES.managers, label: t('Managers') },
+  { to: MANAGER_ROUTES.staffActions, label: t('Staff history') },
+  { to: MANAGER_ROUTES.users, label: t('People') },
+  { to: MANAGER_ROUTES.pendingImages, label: t('Photos') },
+  { to: MANAGER_ROUTES.photoReviews, label: t('Photo history') },
+  { to: MANAGER_ROUTES.verifications, label: t('Verifications') },
+  { to: MANAGER_ROUTES.complaints, label: t('Complaints') },
+  { to: MANAGER_ROUTES.appeals, label: t('Ban appeals') },
+  { to: MANAGER_ROUTES.profile, label: t('Profile') },
 ] as const;
 
 export const router = createBrowserRouter([
@@ -97,7 +98,7 @@ export const router = createBrowserRouter([
     element: <RequireAuth allow={[Role.MODERATOR]} />,
     children: [
       {
-        element: <StaffLayout label="Moderator" homeTo={MODERATOR_ROUTES.home} items={MODERATOR_NAV} />,
+        element: <StaffLayout label={t('Moderator')} homeTo={MODERATOR_ROUTES.home} items={MODERATOR_NAV} />,
         children: [
           { path: MODERATOR_ROUTES.home, element: <ModeratorDashboardPage /> },
           { path: MODERATOR_ROUTES.pendingUsers, element: <PendingUsersPage /> },
@@ -116,7 +117,7 @@ export const router = createBrowserRouter([
                 load={getModerator}
                 queryKey="moderator"
                 passwordTo={MODERATOR_ROUTES.password}
-                editNote="Your details are managed by a manager: moderators can't edit their own profile."
+                editNote={t("Your details are managed by a manager: moderators can't edit their own profile.")}
               />
             ),
           },
@@ -131,7 +132,7 @@ export const router = createBrowserRouter([
     element: <RequireAuth allow={[Role.MANAGER]} />,
     children: [
       {
-        element: <StaffLayout label="Manager" homeTo={MANAGER_ROUTES.home} items={MANAGER_NAV} />,
+        element: <StaffLayout label={t('Manager')} homeTo={MANAGER_ROUTES.home} items={MANAGER_NAV} />,
         children: [
           { path: MANAGER_ROUTES.home, element: <ManagerDashboardPage /> },
           { path: MANAGER_ROUTES.reports, element: <ReportsPage /> },
@@ -153,7 +154,7 @@ export const router = createBrowserRouter([
                 load={(id, signal) => getStaff('manager', id, signal)}
                 queryKey="manager"
                 passwordTo={MANAGER_ROUTES.password}
-                editNote="You can edit your details, including your photo, under Managers."
+                editNote={t('You can edit your details, including your photo, under Managers.')}
               />
             ),
           },

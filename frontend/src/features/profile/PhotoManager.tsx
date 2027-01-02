@@ -10,6 +10,7 @@ import { ProfileImage } from '@/components/common/ProfileImage';
 import { ErrorState, LoadingState } from '@/components/common/StateViews';
 import { ownPhotoStatus } from '@/features/media/images';
 import { PHOTO_REASONS, reasonLabel } from '@/features/moderation/reasons';
+import { plural, t } from '@/i18n';
 import { ModerationStatus } from '@/types/enums';
 import type { OwnImage } from '@/types/social';
 import { moved } from './photoOrder';
@@ -61,55 +62,55 @@ export function PhotoManager({ userId }: { userId: number }) {
   return (
     <section className="edit-section" aria-labelledby="photos-heading">
       <h2 id="photos-heading" className="profile__heading">
-        Photos
+        {t('Photos')}
       </h2>
       <p className="form-note">
-        Up to {MAX_PHOTOS} photos, JPG or PNG, 5 MB each. The first one is your main photo. Only you can see a new photo until a moderator has approved it.
+        {t('Up to {maxPhotos} photos, JPG or PNG, 5 MB each. The first one is your main photo. Only you can see a new photo until a moderator has approved it.', { maxPhotos: MAX_PHOTOS })}
       </p>
       {own.isPending ? (
-        <LoadingState label="Loading your photos" />
+        <LoadingState label={t('Loading your photos')} />
       ) : own.isError ? (
-        <ErrorState error={own.error} onRetry={() => void own.refetch()} fallback="We couldn't load your photos." />
+        <ErrorState error={own.error} onRetry={() => void own.refetch()} fallback={t("We couldn't load your photos.")} />
       ) : photos.length === 0 ? (
-        <p className="form-note">You have no photos yet.</p>
+        <p className="form-note">{t('You have no photos yet.')}</p>
       ) : (
         <ol className="own-photos">
           {photos.map((photo, index) => {
             const status = ownPhotoStatus(photo.moderationStatus);
             const reason = reasonLabel(PHOTO_REASONS, photo.rejectionReason);
-            const label = `photo ${index + 1}`;
+            const position = index + 1;
             return (
               <li key={photo.id} className="own-photo">
                 <div className="photo-grid__item">
                   {photo.imageUrl ? (
-                    <ProfileImage src={photo.imageUrl} alt={`Your photo ${index + 1} of ${photos.length}`} initial="" />
+                    <ProfileImage src={photo.imageUrl} alt={t('Your photo {index} of {count}', { index: index + 1, count: photos.length })} initial="" />
                   ) : (
-                    <span className="form-note">Removed by a moderator</span>
+                    <span className="form-note">{t('Removed by a moderator')}</span>
                   )}
-                  {index === 0 && !status && <span className="badge badge--ok">Main photo</span>}
-                  {status && <span className={status === 'Under review' ? 'badge badge--wait' : 'badge badge--bad'}>{status}</span>}
+                  {index === 0 && !status &&  <span className="badge badge--ok">{t('Main photo')}</span>}
+                  {status && <span className={photo.moderationStatus === 'PENDING' ? 'badge badge--wait' : 'badge badge--bad'}>{status}</span>}
                 </div>
                 {reason && <p className="form-note">{reason}</p>}
                 <div className="own-photo__actions">
-                  <button type="button" className="btn btn--ghost" aria-label={`Move ${label} earlier`} disabled={index === 0 || order.isPending} onClick={() => move(index, index - 1)}>
+                  <button type="button" className="btn btn--ghost" aria-label={t('Move photo {position} earlier', { position })} disabled={index === 0 || order.isPending} onClick={() => move(index, index - 1)}>
                     &larr;
                   </button>
                   <button
                     type="button"
                     className="btn btn--ghost"
-                    aria-label={`Move ${label} later`}
+                    aria-label={t('Move photo {position} later', { position })}
                     disabled={index === photos.length - 1 || order.isPending}
                     onClick={() => move(index, index + 1)}
                   >
                     &rarr;
                   </button>
                   {index > 0 && !reason && photo.imageUrl && (
-                    <Button variant="ghost" disabled={order.isPending} aria-label={`Make ${label} the main photo`} onClick={() => move(index, 0)}>
-                      Make main
+                    <Button variant="ghost" disabled={order.isPending} aria-label={t('Make photo {position} the main photo', { position })} onClick={() => move(index, 0)}>
+                      {t('Make main')}
                     </Button>
                   )}
-                  <Button variant="ghost" aria-label={`Delete ${label}`} onClick={() => setDeleting(photo)}>
-                    Delete
+                  <Button variant="ghost" aria-label={t('Delete photo {position}', { position })} onClick={() => setDeleting(photo)}>
+                    {t('Delete')}
                   </Button>
                 </div>
               </li>
@@ -117,17 +118,17 @@ export function PhotoManager({ userId }: { userId: number }) {
           })}
         </ol>
       )}
-      {order.isError && <Alert tone="error">{toUserMessage(order.error, "We couldn't change the order.")}</Alert>}
+      {order.isError && <Alert tone="error">{toUserMessage(order.error, t("We couldn't change the order."))}</Alert>}
 
       {upload.isSuccess && (
         <Alert tone="success">
-          {upload.data.accepted === 1 ? '1 photo was added.' : `${upload.data.accepted} photos were added.`}
-          {upload.data.rejected > 0 && ` ${upload.data.rejected} could not be used (content rules or file type).`}
+          {plural(upload.data.accepted, '1 photo was added.', '{count} photos were added.')}{' '}
+          {upload.data.rejected > 0 && t('{count} could not be used (content rules or file type).', { count: upload.data.rejected })}
         </Alert>
       )}
-      {upload.isError && <Alert tone="error">{toUserMessage(upload.error, "We couldn't upload your photos.")}</Alert>}
+      {upload.isError && <Alert tone="error">{toUserMessage(upload.error, t("We couldn't upload your photos."))}</Alert>}
       {own.isSuccess && room <= 0 && files.length === 0 ? (
-        <p className="form-note">You have {MAX_PHOTOS} photos. Delete one to add another.</p>
+        <p className="form-note">{t('You have {maxPhotos} photos. Delete one to add another.', { maxPhotos: MAX_PHOTOS })}</p>
       ) : (
         <PhotoPicker
           files={files}
@@ -136,24 +137,24 @@ export function PhotoManager({ userId }: { userId: number }) {
             upload.reset();
             setFiles(next);
           }}
-          label="Choose photos to add"
+          label={t('Choose photos to add')}
         />
       )}
       {files.length > 0 && (
         <div>
           <Button loading={upload.isPending} disabled={problems.length > 0 || !own.isSuccess} onClick={() => upload.mutate()}>
-            {files.length === 1 ? 'Add photo' : `Add ${files.length} photos`}
+            {plural(files.length, 'Add photo', 'Add {count} photos')}
           </Button>
         </div>
       )}
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Delete this photo?"
-        confirmLabel="Delete photo"
+        title={t('Delete this photo?')}
+        confirmLabel={t('Delete photo')}
         destructive
         busy={remove.isPending}
-        error={remove.isError ? toUserMessage(remove.error, "We couldn't delete the photo.") : null}
+        error={remove.isError ? toUserMessage(remove.error, t("We couldn't delete the photo.")) : null}
         onConfirm={() => {
           if (deleting) remove.mutate(deleting.id);
         }}
@@ -164,7 +165,7 @@ export function PhotoManager({ userId }: { userId: number }) {
           }
         }}
       >
-        <p>It is removed from your profile for good. Your other photos stay.</p>
+        <p>{t('It is removed from your profile for good. Your other photos stay.')}</p>
       </ConfirmDialog>
     </section>
   );

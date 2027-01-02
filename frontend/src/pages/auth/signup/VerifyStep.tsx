@@ -8,6 +8,7 @@ import { Button } from '@/components/common/Button';
 import { FormField } from '@/components/common/FormField';
 import { codeSchema } from '@/features/auth/schemas';
 import { useCountdown } from '@/hooks/useCountdown';
+import { rich, t } from '@/i18n';
 
 /** OtpSendRateLimiter: at least 60 s between codes for the same address. */
 export const RESEND_COOLDOWN_MS = 60_000;
@@ -26,9 +27,9 @@ interface VerifyStepProps {
 function verifyMessage(error: unknown): string {
   const apiError = normalizeApiError(error);
   if (apiError.status === 401 && apiError.code === 'INVALID_OTP') {
-    return 'That code is incorrect or has expired. Check the code in your email, or send a new one.';
+    return t('That code is incorrect or has expired. Check the code in your email, or send a new one.');
   }
-  return toUserMessage(apiError, "We couldn't check that code. Please try again.");
+  return toUserMessage(apiError, t("We couldn't check that code. Please try again."));
 }
 
 export function VerifyStep({ email, notice, codeSentAt, onCodeSent, onVerified, onBack }: VerifyStepProps) {
@@ -56,14 +57,14 @@ export function VerifyStep({ email, notice, codeSentAt, onCodeSent, onVerified, 
     <form className="auth-card" noValidate onSubmit={handleSubmit((values) => verify.mutate(values.code))}>
       {notice && <Alert tone="info">{notice}</Alert>}
       <p>
-        We sent a 6-digit code to <strong>{email}</strong>. It works for 10 minutes, and you get 5 tries before you need a new one.
+        {rich('We sent a 6-digit code to {strong}. It works for 10 minutes, and you get 5 tries before you need a new one.', { strong: <strong>{email}</strong> })}
       </p>
       {verify.isError && <Alert tone="error">{verifyMessage(verify.error)}</Alert>}
-      {resend.isError && <Alert tone="error">{toUserMessage(resend.error, "We couldn't send a new code. Please try again.")}</Alert>}
-      {resend.isSuccess && !verify.isError && <Alert tone="success">A new code is on its way.</Alert>}
+      {resend.isError && <Alert tone="error">{toUserMessage(resend.error, t("We couldn't send a new code. Please try again."))}</Alert>}
+      {resend.isSuccess && !verify.isError &&  <Alert tone="success">{t('A new code is on its way.')}</Alert>}
 
       <FormField
-        label="Verification code"
+        label={t('Verification code')}
         inputMode="numeric"
         autoComplete="one-time-code"
         maxLength={6}
@@ -73,13 +74,13 @@ export function VerifyStep({ email, notice, codeSentAt, onCodeSent, onVerified, 
 
       <div className="auth-page__actions">
         <Button type="submit" loading={verify.isPending}>
-          Verify email
+          {t('Verify email')}
         </Button>
         <Button variant="secondary" loading={resend.isPending} disabled={secondsLeft > 0} onClick={() => resend.mutate()}>
-          {secondsLeft > 0 ? `Send a new code in ${secondsLeft}s` : 'Send a new code'}
+          {secondsLeft > 0 ? t('Send a new code in {secondsLeft}s', { secondsLeft }) : t('Send a new code')}
         </Button>
         <Button variant="ghost" onClick={onBack}>
-          Change email
+          {t('Change email')}
         </Button>
       </div>
     </form>

@@ -6,6 +6,7 @@ import { Alert } from '@/components/common/Alert';
 import { Button } from '@/components/common/Button';
 import { FormField } from '@/components/common/FormField';
 import { accountSchema, PASSWORD_HINT, type AccountValues } from '@/features/auth/schemas';
+import { rich, t } from '@/i18n';
 import { ROUTES } from '@/routes';
 import { latestAdultBirthDate } from '@/utils/date';
 
@@ -47,37 +48,37 @@ export function AccountStep({ defaultValues, serverErrors, submitError, submitti
 
   const duplicate = duplicateField(submitError);
   const emailError =
-    errors.email?.message ?? serverErrors.email ?? (duplicate === 'email' ? 'An account with this email address already exists.' : undefined);
+    errors.email?.message ?? serverErrors.email ?? (duplicate === 'email' ? t('An account with this email address already exists.') : undefined);
   const usernameError =
-    errors.username?.message ?? serverErrors.username ?? (duplicate === 'username' ? 'That username is taken. Try another one.' : undefined);
+    errors.username?.message ?? serverErrors.username ?? (duplicate === 'username' ? t('That username is taken. Try another one.') : undefined);
 
   return (
     <form className="auth-card" noValidate onSubmit={handleSubmit(onSubmit)}>
       {submitError !== null && submitError !== undefined && duplicate === null && (
-        <Alert tone="error">{toUserMessage(submitError, "We couldn't continue. Please try again.")}</Alert>
+        <Alert tone="error">{toUserMessage(submitError, t("We couldn't continue. Please try again."))}</Alert>
       )}
       {duplicate === 'email' && (
         <Alert tone="info">
-          Already registered? <Link to={ROUTES.login}>Log in instead</Link>.
+          {rich('Already registered? {link}.', { link: <Link to={ROUTES.login}>{t('Log in instead')}</Link> })}
         </Alert>
       )}
 
       <div className="form-grid">
-        <FormField label="First name" autoComplete="given-name" error={errors.firstName?.message ?? serverErrors.firstName} {...register('firstName')} />
-        <FormField label="Last name" autoComplete="family-name" error={errors.lastName?.message ?? serverErrors.lastName} {...register('lastName')} />
+        <FormField label={t('First name')} autoComplete="given-name" error={errors.firstName?.message ?? serverErrors.firstName} {...register('firstName')} />
+        <FormField label={t('Last name')} autoComplete="family-name" error={errors.lastName?.message ?? serverErrors.lastName} {...register('lastName')} />
       </div>
       <FormField
-        label="Username"
+        label={t('Username')}
         autoComplete="username"
         autoCapitalize="none"
         spellCheck={false}
-        hint="3 to 30 characters. This is what other people see."
+        hint={t('3 to 30 characters. This is what other people see.')}
         error={usernameError}
         {...register('username')}
       />
-      <FormField label="Email address" type="email" autoComplete="email" inputMode="email" error={emailError} {...register('email')} />
+      <FormField label={t('Email address')} type="email" autoComplete="email" inputMode="email" error={emailError} {...register('email')} />
       <FormField
-        label="Confirm email address"
+        label={t('Confirm email address')}
         type="email"
         autoComplete="off"
         inputMode="email"
@@ -85,17 +86,17 @@ export function AccountStep({ defaultValues, serverErrors, submitError, submitti
         {...register('confirmEmail')}
       />
       <FormField
-        label="Date of birth"
+        label={t('Date of birth')}
         type="date"
         autoComplete="bday"
         min="1900-01-01"
         max={latestAdultBirthDate()}
-        hint="You must be 18 or older. Other people see your age, not your birth date."
+        hint={t('You must be 18 or older. Other people see your age, not your birth date.')}
         error={errors.birthDate?.message ?? serverErrors.birthDate}
         {...register('birthDate')}
       />
       <FormField
-        label="Password"
+        label={t('Password')}
         type="password"
         autoComplete="new-password"
         hint={PASSWORD_HINT}
@@ -103,14 +104,14 @@ export function AccountStep({ defaultValues, serverErrors, submitError, submitti
         {...register('password')}
       />
       <FormField
-        label="Confirm password"
+        label={t('Confirm password')}
         type="password"
         autoComplete="new-password"
         error={errors.confirmPassword?.message}
         {...register('confirmPassword')}
       />
       <Button type="submit" loading={submitting}>
-        Continue
+        {t('Continue')}
       </Button>
     </form>
   );

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { t } from '@/i18n';
 import { cx } from '@/utils/cx';
 
 interface StepperProps {
@@ -11,11 +12,11 @@ interface StepperProps {
 export function Stepper({ steps, current }: StepperProps) {
   const progress = { '--progress': `${((current + 1) / Math.max(steps.length, 1)) * 100}%` } as CSSProperties;
   return (
-    <nav aria-label="Sign-up progress" className="stepper-nav">
+    <nav aria-label={t('Sign-up progress')} className="stepper-nav">
       {/* Narrow screens: one line and a bar instead of the full list (CSS shows one or the other). */}
       <div className="stepper-summary">
         <p className="stepper-summary__text">
-          Step {current + 1} of {steps.length}
+          {t('Step {current} of {count}', { current: current + 1, count: steps.length })}
           {steps[current] && <span className="stepper-summary__label"> · {steps[current]}</span>}
         </p>
         <span className="stepper-summary__bar" style={progress} aria-hidden="true" />
@@ -32,7 +33,7 @@ export function Stepper({ steps, current }: StepperProps) {
             </span>
             <span className="stepper__label">
               {label}
-              {index < current && <span className="visually-hidden"> (completed)</span>}
+              {index < current && <span className="visually-hidden"> {t('(completed)')}</span>}
             </span>
           </li>
         ))}

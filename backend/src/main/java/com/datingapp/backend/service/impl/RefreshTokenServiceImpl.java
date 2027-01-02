@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.service.Translations;
 import org.springframework.context.ApplicationEventPublisher;
 import com.datingapp.backend.records.MemberActiveEvent;
 import com.datingapp.backend.enums.Role;
@@ -147,7 +148,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         repository.save(rt);
 
         if(account.getRole() == Role.USER){
-            events.publishEvent(new MemberActiveEvent(account.getId()));
+            events.publishEvent(new MemberActiveEvent(account.getId(), Translations.requested()));
         }
 
         return raw;

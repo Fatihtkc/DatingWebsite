@@ -8,17 +8,18 @@ import { disablePushOnSignOut } from '@/features/push/webPush';
 import { usePushSession } from '@/features/push/usePushSession';
 import { useUnreadMessageCount } from '@/features/messages/useConversations';
 import { useAuth } from '@/features/auth/useAuth';
+import { t } from '@/i18n';
 import { APP_ROUTES, ROUTES } from '@/routes';
 import { cx } from '@/utils/cx';
 
 const NAV: ReadonlyArray<{ to: string; label: string; icon: IconName; secondary?: boolean }> = [
-  { to: APP_ROUTES.discover, label: 'Discover', icon: 'discover' },
-  { to: APP_ROUTES.likes, label: 'Likes', icon: 'likes' },
-  { to: APP_ROUTES.matches, label: 'Matches', icon: 'matches' },
-  { to: APP_ROUTES.conversations, label: 'Messages', icon: 'messages' },
-  { to: APP_ROUTES.profile, label: 'Profile', icon: 'profile' },
+  { to: APP_ROUTES.discover, label: t('Discover'), icon: 'discover' },
+  { to: APP_ROUTES.likes, label: t('Likes'), icon: 'likes' },
+  { to: APP_ROUTES.matches, label: t('Matches'), icon: 'matches' },
+  { to: APP_ROUTES.conversations, label: t('Messages'), icon: 'messages' },
+  { to: APP_ROUTES.profile, label: t('Profile'), icon: 'profile' },
   // On phones Settings moves to the header (gear), so the tab bar keeps five items.
-  { to: APP_ROUTES.settings, label: 'Settings', icon: 'settings', secondary: true },
+  { to: APP_ROUTES.settings, label: t('Settings'), icon: 'settings', secondary: true },
 ];
 
 /** Chrome for the signed-in member area. */
@@ -31,14 +32,14 @@ export function UserLayout() {
   return (
     <ChatProvider>
       <a href="#main" className="skip-link">
-        Skip to content
+        {t('Skip to content')}
       </a>
       <header className="app-header app-header--member">
         <div className="container app-header__inner">
-          <Link to={APP_ROUTES.home} aria-label="SoulM home" className="site-header__home">
+          <Link to={APP_ROUTES.home} aria-label={t('SoulM home')} className="site-header__home">
             <Logo />
           </Link>
-          <nav className="app-nav" aria-label="Main">
+          <nav className="app-nav" aria-label={t('Main')}>
             {NAV.map((item) => (
               <NavLink
                 key={item.to}
@@ -58,7 +59,7 @@ export function UserLayout() {
           <div className="app-header__actions">
             <NotificationBell />
             {/* Below 64rem Settings leaves the tab bar (five items) and sits here as a gear. */}
-            <NavLink to={APP_ROUTES.settings} className="btn btn--ghost btn--icon app-header__settings" aria-label="Settings">
+            <NavLink to={APP_ROUTES.settings} className="btn btn--ghost btn--icon app-header__settings" aria-label={t('Settings')}>
               <Icon name="settings" />
             </NavLink>
             <Button
@@ -69,7 +70,7 @@ export function UserLayout() {
                 void disablePushOnSignOut().finally(() => void signOut());
               }}
             >
-              Log out
+              {t('Log out')}
             </Button>
           </div>
         </div>
@@ -84,9 +85,9 @@ export function UserLayout() {
             {push.notice.body && <span>{push.notice.body}</span>}
           </div>
           <Link to={APP_ROUTES.notifications} className="btn btn--secondary" onClick={push.dismiss}>
-            View
+            {t('View')}
           </Link>
-          <button type="button" className="btn btn--ghost btn--icon push-toast__close" aria-label="Dismiss notification" onClick={push.dismiss}>
+          <button type="button" className="btn btn--ghost btn--icon push-toast__close" aria-label={t('Dismiss notification')} onClick={push.dismiss}>
             &times;
           </button>
         </div>

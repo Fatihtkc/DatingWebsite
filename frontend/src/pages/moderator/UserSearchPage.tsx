@@ -4,6 +4,7 @@ import { Button } from '@/components/common/Button';
 import { EmptyState, ErrorState, ListSkeleton, LoadMore } from '@/components/common/StateViews';
 import { ModerationActions } from '@/components/staff/ModerationActions';
 import { UserReviewCard } from '@/components/staff/UserReviewCard';
+import { t } from '@/i18n';
 import { adminName } from '@/utils/format';
 import { searchUsers } from '@/features/moderation/moderationApi';
 import type { MemberStatus } from '@/types/enums';
@@ -12,14 +13,14 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { nextPageParam } from '@/utils/format';
 
 const STATUSES: readonly { value: MemberStatus | null; label: string }[] = [
-  { value: null, label: 'Everyone' },
-  { value: 'PENDING', label: 'Awaiting approval' },
-  { value: 'APPROVED', label: 'Approved' },
-  { value: 'BANNED', label: 'Banned' },
+  { value: null, label: t('Everyone') },
+  { value: 'PENDING', label: t('Awaiting approval') },
+  { value: 'APPROVED', label: t('Approved') },
+  { value: 'BANNED', label: t('Banned') },
 ];
 
 export function UserSearchPage() {
-  usePageTitle('Find people');
+  usePageTitle(t('Find people'));
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<MemberStatus | null>(null);
@@ -39,16 +40,16 @@ export function UserSearchPage() {
 
   return (
     <div className="container page">
-      <h1 className="page__title">Find people</h1>
+      <h1 className="page__title">{t('Find people')}</h1>
       <form className="search-bar" role="search" onSubmit={onSubmit}>
         <label className="visually-hidden" htmlFor="user-search">
-          Search by first or last name
+          {t('Search by first or last name')}
         </label>
-        <input id="user-search" type="search" placeholder="First or last name" value={text} onChange={(event) => setText(event.target.value)} />
-        <Button type="submit">Search</Button>
+        <input id="user-search" type="search" placeholder={t('First or last name')} value={text} onChange={(event) => setText(event.target.value)} />
+        <Button type="submit">{t('Search')}</Button>
       </form>
 
-      <div className="segmented" role="group" aria-label="Show people">
+      <div className="segmented" role="group" aria-label={t('Show people')}>
         {STATUSES.map((option) => (
           <button
             key={option.label}
@@ -63,11 +64,11 @@ export function UserSearchPage() {
       </div>
 
       {results.isPending ? (
-        <ListSkeleton label="Searching" />
+        <ListSkeleton label={t('Searching')} />
       ) : results.isError ? (
-        <ErrorState error={results.error} onRetry={() => void results.refetch()} fallback="We couldn't search right now." />
+        <ErrorState error={results.error} onRetry={() => void results.refetch()} fallback={t("We couldn't search right now.")} />
       ) : items.length === 0 ? (
-        <EmptyState title="No one found">{query ? `Nobody here matches "${query}".` : 'There is nobody in this list.'}</EmptyState>
+        <EmptyState title={t('No one found')}>{query ? t('Nobody here matches "{query}".', { query }) : t('There is nobody in this list.')}</EmptyState>
       ) : (
         <>
           <ul className="people">

@@ -6,38 +6,46 @@ import { listPhotoReviews } from '@/features/moderation/moderationApi';
 import { PHOTO_REASONS, reasonLabel } from '@/features/moderation/reasons';
 import { useStaffArea } from '@/features/staff/useStaffArea';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { t } from '@/i18n';
 import type { PhotoReview, PhotoStatus } from '@/types/account';
 import { formatDateTime, nextPageParam } from '@/utils/format';
 
 const STATUS: Record<PhotoStatus, { label: string; badge: string }> = {
-  APPROVED: { label: 'Approved', badge: 'badge badge--ok' },
-  REJECTED: { label: 'Rejected', badge: 'badge badge--bad' },
-  PENDING: { label: 'Awaiting review', badge: 'badge badge--wait' },
+  APPROVED: { label: t('Approved'), badge: 'badge badge--ok' },
+  REJECTED: { label: t('Rejected'), badge: 'badge badge--bad' },
+  PENDING: { label: t('Awaiting review'), badge: 'badge badge--wait' },
 };
 
 function reviewerName(review: PhotoReview): string {
-  const role = review.reviewer.type === 'MANAGER' ? 'manager' : 'moderator';
-  return review.reviewer.name ? `${review.reviewer.name} (${role} #${review.reviewer.id})` : `A ${role} (#${review.reviewer.id})`;
+  const role = `${review.reviewer.type === 'MANAGER' ? t('manager') : t('moderator')} #${review.reviewer.id}`;
+  return review.reviewer.name ? `${review.reviewer.name} (${role})` : role;
 }
 
 function ReviewRow({ review }: { review: PhotoReview }) {
   const { routes } = useStaffArea();
-  const owner = review.user?.firstName || review.user?.username || 'Unknown member';
+  const owner = review.user?.firstName || review.user?.username || t('Unknown member');
   const ownerId = review.user?.id ?? null;
   const status = STATUS[review.decision];
   return (
     <li className="person">
       <span className="person__photo">
         {/* Served while the photo exists and is not rejected; otherwise the placeholder shows. */}
-        <ProfileImage src={review.imageUrl} alt={`Photo ${review.imageId}`} initial="" />
+        <ProfileImage src={review.imageUrl} alt={t('Photo {index}', { index: review.imageId })} initial="" />
       </span>
       <div className="person__body">
         <h2 className="person__name">
-          <span className={status.badge}>{status.label}</span> Photo #{review.imageId} of{' '}
+          <span className={status.badge}>{status.label}</span> {t('Photo #{id}', { id: review.imageId })} ·{' '}
           {ownerId !== null ? <Link to={routes.user(ownerId)}>{owner}</Link> : owner}
         </h2>
         <p className="person__meta">
-          {reasonLabel(PHOTO_REASONS, review.reason) && `${reasonLabel(PHOTO_REASONS, review.reason)} · `}By {reviewerName(review)} · {formatDateTime(review.reviewedAt)} · was {STATUS[review.previousStatus].label.toLowerCase()}
+          {[
+            reasonLabel(PHOTO_REASONS, review.reason),
+            t('By {name}', { name: reviewerName(review) }),
+            formatDateTime(review.reviewedAt),
+            t('before: {status}', { status: STATUS[review.previousStatus].label }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </div>
     </li>
@@ -46,7 +54,7 @@ function ReviewRow({ review }: { review: PhotoReview }) {
 
 /** V14: every moderator decision on a member photo, newest first (moderators and managers). */
 export function PhotoReviewsPage() {
-  usePageTitle('Photo review history');
+  usePageTitle(t('Photo review history'));
   const { routes } = useStaffArea();
   const reviews = useInfiniteQuery({
     queryKey: ['moderation', 'photo-reviews'],
@@ -58,20 +66,19 @@ export function PhotoReviewsPage() {
 
   return (
     <div className="container page">
-      <h1 className="page__title">Photo review history</h1>
+      <h1 className="page__title">{t('Photo review history')}</h1>
       <p className="form-note">
-        Every approval and rejection of a member photo, newest first, with who decided and when. Entries stay when a member deletes the photo and are removed
-        with the member&rsquo;s account.
+        {t('Every approval and rejection of a member photo, newest first, with who decided and when. Entries stay when a member deletes the photo and are removed with the member’s account.')}
       </p>
       <p>
-        <Link to={routes.pendingImages}>Back to photos awaiting review</Link>
+        <Link to={routes.pendingImages}>{t('Back to photos awaiting review')}</Link>
       </p>
       {reviews.isPending ? (
-        <ListSkeleton label="Loading" />
+        <ListSkeleton label={t('Loading')} />
       ) : reviews.isError ? (
-        <ErrorState error={reviews.error} onRetry={() => void reviews.refetch()} fallback="We couldn't load the history." />
+        <ErrorState error={reviews.error} onRetry={() => void reviews.refetch()} fallback={t("We couldn't load the history.")} />
       ) : items.length === 0 ? (
-        <EmptyState title="No decisions yet" />
+        <EmptyState title={t('No decisions yet')} />
       ) : (
         <>
           <ul className="people">

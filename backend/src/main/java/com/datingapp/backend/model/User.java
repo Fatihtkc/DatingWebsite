@@ -122,6 +122,10 @@ public class User {
     /** V19: when a moderator confirmed that the photos show this person; null without the badge. */
     private java.time.LocalDateTime verifiedAt;
 
+    /** V22: of e-mails and push messages; follows the browser at every login and session renewal. */
+    @Column(nullable = false, length = 2)
+    private String language = "en";
+
     /** V18: when the member last signed in or renewed a session. Staff and members never see it. */
     private java.time.LocalDateTime lastActiveAt;
 

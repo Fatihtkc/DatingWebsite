@@ -7,6 +7,7 @@ import {
   RELATIONSHIP_OPTIONS,
   SMOKING_OPTIONS,
 } from '@/features/profile/options';
+import { t } from '@/i18n';
 import type { PublicProfile } from '@/types/user';
 
 type Fact = readonly [label: string, value: string | null];
@@ -38,34 +39,34 @@ export function ProfileDetails({ profile }: { profile: PublicProfile }) {
       {profile.shorterBio && (
         <section className="profile__section" aria-labelledby="section-about">
           <h2 id="section-about" className="profile__heading">
-            About
+            {t('About')}
           </h2>
           <p>{profile.shorterBio}</p>
         </section>
       )}
       <FactList
-        title="Basics"
+        title={t('Basics')}
         facts={[
-          ['Gender', optionLabel(GENDER_OPTIONS, profile.gender)],
-          ['Height', profile.height ? `${profile.height} cm` : null],
-          ['Body type', optionLabel(BODY_TYPE_OPTIONS, profile.bodyType)],
-          ['Looking for', optionLabel(RELATIONSHIP_OPTIONS, profile.relationshipType)],
+          [t('Gender'), optionLabel(GENDER_OPTIONS, profile.gender)],
+          [t('Height'), profile.height ? `${profile.height} cm` : null],
+          [t('Body type'), optionLabel(BODY_TYPE_OPTIONS, profile.bodyType)],
+          [t('Looking for'), optionLabel(RELATIONSHIP_OPTIONS, profile.relationshipType)],
         ]}
       />
       <FactList
-        title="Lifestyle"
+        title={t('Lifestyle')}
         facts={[
-          ['Smoking', optionLabel(SMOKING_OPTIONS, profile.smoke)],
-          ['Alcohol', optionLabel(ALCOHOL_OPTIONS, profile.alcohol)],
-          ['Diet', optionLabel(DIET_OPTIONS, profile.diet)],
+          [t('Smoking'), optionLabel(SMOKING_OPTIONS, profile.smoke)],
+          [t('Alcohol'), optionLabel(ALCOHOL_OPTIONS, profile.alcohol)],
+          [t('Diet'), optionLabel(DIET_OPTIONS, profile.diet)],
         ]}
       />
       <FactList
-        title="Interests"
+        title={t('Interests')}
         facts={[
-          ['Hobbies', profile.hobbies],
-          ['Favourite music', profile.favoriteMusic],
-          ['Typical weekend', profile.weekendPlans],
+          [t('Hobbies'), profile.hobbies],
+          [t('Favourite music'), profile.favoriteMusic],
+          [t('Typical weekend'), profile.weekendPlans],
         ]}
       />
     </>
