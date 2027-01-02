@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ProfileImage } from '@/components/common/ProfileImage';
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { APP_ROUTES } from '@/routes';
 import { approvedImages } from '@/features/media/images';
 import type { PublicProfile } from '@/types/user';
@@ -37,6 +38,11 @@ export function PersonCard({ profile, detail, actions, linkToProfile = true }: P
         <h2 className="person__name">
           {linkToProfile ? <Link to={APP_ROUTES.user(profile.id)}>{title}</Link> : title}
         </h2>
+        {profile.verified && (
+          <p className="badges">
+            <VerifiedBadge />
+          </p>
+        )}
         {profile.location && <p className="person__meta">{profile.location}</p>}
         {detail && <p className="person__meta">{detail}</p>}
       </div>

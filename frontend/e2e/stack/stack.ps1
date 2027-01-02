@@ -279,7 +279,8 @@ Push-Location $hashLibs
 $entries = jar tf $jar | Where-Object { $_ -match '^BOOT-INF/lib/(spring-security-crypto|spring-jcl|commons-logging|spring-core)-[^/]+\.jar$' }
 jar xf $jar @entries
 Pop-Location
-$cp = Join-Path $hashLibs 'BOOT-INF/lib/*'
+# Every JAR by name: PowerShell on Linux would expand a wildcard into separate arguments.
+$cp = (Get-ChildItem (Join-Path $hashLibs 'BOOT-INF/lib') -Filter *.jar).FullName -join [IO.Path]::PathSeparator
 # Only the hash lines: a logging library may print a notice first.
 $hashes = @(java -cp $cp (Join-Path $PSScriptRoot 'BcryptHash.java') 'E2e-Manager-Pass1' 'E2e-Moderator-Pass1' 'E2e-Member-Pass1' | Where-Object { $_ -like '$2?$*' })
 if ($hashes.Count -ne 3) { throw 'Hashing the seed passwords failed.' }

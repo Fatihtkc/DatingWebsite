@@ -28,6 +28,7 @@ export interface UserAdmin {
   banned: boolean;
   /** V17: why, while banned. */
   banReason?: BanReason | null;
+  verified?: boolean;
   images: ImageDto[] | null;
 }
 

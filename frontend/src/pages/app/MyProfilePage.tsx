@@ -5,6 +5,7 @@ import { ImageGallery } from '@/components/common/ImageGallery';
 import { ErrorState, LoadingState } from '@/components/common/StateViews';
 import { ProfileDetails } from '@/components/dating/ProfileDetails';
 import { approvedImages } from '@/features/media/images';
+import { VerificationCard } from '@/features/verification/VerificationCard';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { APP_ROUTES } from '@/routes';
 import { displayName } from '@/utils/format';
@@ -65,6 +66,7 @@ export function MyProfilePage() {
               See how others see it
             </Link>
           </div>
+          <VerificationCard />
           <ProfileDetails profile={me} />
         </div>
       </div>

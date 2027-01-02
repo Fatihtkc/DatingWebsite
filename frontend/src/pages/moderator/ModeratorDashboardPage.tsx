@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MemberStats } from '@/components/staff/MemberStats';
 import { QueueRow } from '@/components/staff/QueueRow';
 import { listComplaints, listPendingImages, listPendingUsers } from '@/features/moderation/moderationApi';
+import { listVerifications } from '@/features/verification/verificationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { MODERATOR_ROUTES } from '@/routes';
 
@@ -10,6 +11,7 @@ export function ModeratorDashboardPage() {
   usePageTitle('Moderation');
   const users = useQuery({ queryKey: ['moderation', 'count', 'users'], queryFn: async ({ signal }) => (await listPendingUsers({ page: 0, size: 1 }, signal)).totalElements });
   const images = useQuery({ queryKey: ['moderation', 'count', 'images'], queryFn: async ({ signal }) => (await listPendingImages({ page: 0, size: 1 }, signal)).totalElements });
+  const verifications = useQuery({ queryKey: ['moderation', 'count', 'verifications'], queryFn: async ({ signal }) => (await listVerifications({ page: 0, size: 1 }, signal)).totalElements });
   const complaints = useQuery({ queryKey: ['moderation', 'count', 'complaints'], queryFn: async ({ signal }) => (await listComplaints({ page: 0, size: 1, status: 'OPEN' }, signal)).totalElements });
 
   return (
@@ -19,6 +21,7 @@ export function ModeratorDashboardPage() {
       <ul className="queue-rows">
         <QueueRow title="People awaiting approval" to={MODERATOR_ROUTES.pendingUsers} count={users.data} error={users.error} />
         <QueueRow title="Photos awaiting review" to={MODERATOR_ROUTES.pendingImages} count={images.data} error={images.error} />
+        <QueueRow title="Profile verifications" to={MODERATOR_ROUTES.verifications} count={verifications.data} error={verifications.error} />
         <QueueRow title="Open complaints" to={MODERATOR_ROUTES.complaints} count={complaints.data} error={complaints.error} />
       </ul>
       <MemberStats />

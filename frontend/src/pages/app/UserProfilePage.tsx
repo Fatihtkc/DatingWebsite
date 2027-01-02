@@ -6,6 +6,7 @@ import { getUserProfile } from '@/api/userApi';
 import { Button } from '@/components/common/Button';
 import { ImageGallery } from '@/components/common/ImageGallery';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { BlockDialog } from '@/components/dating/BlockDialog';
 import { MatchNotice, type LikeNotice } from '@/components/dating/MatchNotice';
 import { ProfileDetails } from '@/components/dating/ProfileDetails';
@@ -56,6 +57,11 @@ function ProfileView({ profile, isSelf }: { profile: PublicProfile; isSelf: bool
       <ImageGallery images={images} name={name} />
       <div className="profile__main">
         <h1 className="page__title">{age === null ? name : `${name}, ${age}`}</h1>
+        {profile.verified && (
+          <p className="badges">
+            <VerifiedBadge />
+          </p>
+        )}
         {profile.location && <p className="profile__location">{profile.location}</p>}
 
         {isSelf ? (

@@ -82,3 +82,13 @@
 
 /* Account decisions on a member's review page. */
 .decisions { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+/* Profile verifications: the selfie beside the photos it is compared with */
+.verification-rows { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.verification-row { display: grid; gap: var(--space-3); padding-bottom: var(--space-6); border-bottom: 1px solid var(--border); }
+.verification-row p, .verification-row__name { margin: 0; }
+.verification-row__compare { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-3); }
+.verification-row__compare figure { display: grid; gap: var(--space-1); margin: 0; }
+.verification-row__compare img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius-sm); }
+.verification-row__compare figcaption { font-size: var(--text-sm); color: var(--text-muted); }
+.verification-row__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }

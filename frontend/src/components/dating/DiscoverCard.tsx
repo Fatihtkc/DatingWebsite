@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/common/Icon';
 import { ImageGallery } from '@/components/common/ImageGallery';
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { ALCOHOL_OPTIONS, BODY_TYPE_OPTIONS, DIET_OPTIONS, optionLabel, RELATIONSHIP_OPTIONS, SMOKING_OPTIONS } from '@/features/profile/options';
 import { APP_ROUTES } from '@/routes';
 import type { ImageDto, NearbyUser } from '@/types/social';
@@ -38,6 +39,7 @@ export function DiscoverCard({ user, images, busy, onLike, onPass }: DiscoverCar
           <h2 id={`discover-${user.id}`} className="discover-card__name" tabIndex={-1}>
             {age === null ? name : `${name}, ${age}`}
           </h2>
+          {user.verified && <VerifiedBadge />}
           {(distance || user.location) && (
             <p className="discover-card__meta">
               <Icon name="pin" className="icon icon--small" />

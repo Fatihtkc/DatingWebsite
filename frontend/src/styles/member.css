@@ -374,3 +374,11 @@
 }
 .emoji__item:hover, .emoji__item:focus-visible { background: var(--action-tint); transform: scale(1.12); }
 .emoji__note { padding-block: var(--space-4); color: var(--text-muted); text-align: center; font-size: var(--text-sm); }
+
+/* Profile verification */
+.verification { display: grid; gap: var(--space-4); justify-items: start; }
+.verification p { margin: 0; }
+.selfie { display: grid; gap: var(--space-3); justify-items: start; }
+.selfie__view { width: min(100%, 22rem); aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); background: var(--surface-sunken, var(--surface)); }
+.selfie__view--live { transform: scaleX(-1); }
+.selfie__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }

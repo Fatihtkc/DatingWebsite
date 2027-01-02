@@ -169,6 +169,7 @@
 .chip { background: var(--surface); border-color: var(--border-strong); }
 .badge { font-weight: var(--weight-semibold); font-size: var(--text-xs); letter-spacing: 0.02em; padding-block: 0.2rem; }
 .badge--ok { background: var(--success-soft); border-color: transparent; color: var(--success); }
+.badge--verified { display: inline-flex; align-items: center; gap: var(--space-1); }
 .badge--wait { background: var(--warning-soft); border-color: transparent; color: var(--warning); }
 .badge--bad { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
 

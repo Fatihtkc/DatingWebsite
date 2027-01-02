@@ -28,6 +28,7 @@ export const MODERATOR_ROUTES = {
   pendingUsers: '/moderator/pending-users',
   pendingImages: '/moderator/pending-images',
   photoReviews: '/moderator/photo-reviews',
+  verifications: '/moderator/verifications',
   complaints: '/moderator/complaints',
   complaint: (id: number) => `/moderator/complaints/${id}`,
   users: '/moderator/users',
@@ -45,6 +46,7 @@ export const MANAGER_ROUTES = {
   user: (id: number) => `/manager/users/${id}`,
   pendingImages: '/manager/photos',
   photoReviews: '/manager/photo-reviews',
+  verifications: '/manager/verifications',
   complaints: '/manager/complaints',
   complaint: (id: number) => `/manager/complaints/${id}`,
   profile: '/manager/profile',
@@ -58,6 +60,7 @@ export interface StaffRoutes {
   user: (id: number) => string;
   pendingImages: string;
   photoReviews: string;
+  verifications: string;
   complaints: string;
   complaint: (id: number) => string;
   profile: string;

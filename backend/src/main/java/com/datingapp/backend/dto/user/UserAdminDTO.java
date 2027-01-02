@@ -26,6 +26,8 @@ public class UserAdminDTO {
     /** V17: why, while banned. */
     private com.datingapp.backend.enums.BanReason banReason;
 
+    private boolean verified;
+
     private List<ImageDTO> images;
 
 }

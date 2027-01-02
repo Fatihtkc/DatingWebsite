@@ -47,6 +47,7 @@ class MediaAccessServiceImplTest {
 
     @Mock private UserImageRepository userImageRepository;
     @Mock private ComplaintImageRepository complaintImageRepository;
+    @Mock private com.datingapp.backend.repository.ProfileVerificationRepository verificationRepository;
     @Mock private ModeratorRepository moderatorRepository;
     @Mock private ManagerRepository managerRepository;
     @Mock private MessageRepository messageRepository;

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ProfileImage } from '@/components/common/ProfileImage';
+import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { approvedImages } from '@/features/media/images';
 import { BAN_REASONS, reasonLabel } from '@/features/moderation/reasons';
 import { useStaffArea } from '@/features/staff/useStaffArea';
@@ -30,6 +31,7 @@ export function UserReviewCard({ user, actions }: { user: UserAdmin; actions: Re
         </p>
         <p className="badges">
           <span className={user.approved ? 'badge badge--ok' : 'badge badge--wait'}>{user.approved ? 'Approved' : 'Awaiting approval'}</span>
+          {user.verified && <VerifiedBadge />}
           {user.banned && <span className="badge badge--bad">Banned{reasonLabel(BAN_REASONS, user.banReason) && `: ${reasonLabel(BAN_REASONS, user.banReason)}`}</span>}
           {(user.images?.length ?? 0) > 0 && <span className="badge">{user.images?.length} photo(s)</span>}
         </p>

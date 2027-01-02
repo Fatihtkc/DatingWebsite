@@ -264,7 +264,7 @@ public class NotificationServiceImpl implements NotificationService {
             case NEW_MATCH -> settings.isMatchNotificationsEnabled();
             case NEW_MESSAGE -> settings.isMessageNotificationsEnabled();
             case NEW_LIKE -> settings.isLikeNotificationsEnabled();
-            case PHOTO_REJECTED -> true; // about the member's own account: not something to switch off
+            case PHOTO_REJECTED, VERIFICATION_APPROVED, VERIFICATION_REJECTED -> true; // about the member's own account: not something to switch off
         };
     }
 }

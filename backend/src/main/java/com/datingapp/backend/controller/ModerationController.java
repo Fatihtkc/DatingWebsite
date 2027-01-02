@@ -1,5 +1,8 @@
 package com.datingapp.backend.controller;
 
+import com.datingapp.backend.dto.VerificationRejectionDTO;
+import com.datingapp.backend.dto.PendingVerificationDTO;
+import com.datingapp.backend.service.ProfileVerificationService;
 import jakarta.validation.Valid;
 import com.datingapp.backend.dto.PhotoRejectionDTO;
 import com.datingapp.backend.dto.user.MemberReviewDTO;
@@ -28,6 +31,7 @@ public class ModerationController {
 
     private final ModerationService moderationService;
     private final UserImageService userImageService;
+    private final ProfileVerificationService verificationService;
 
     @GetMapping("/pending-users")
     @PreAuthorize("hasRole('MODERATOR')")
@@ -82,6 +86,32 @@ public class ModerationController {
     public ResponseEntity<Void> rejectImage(@PathVariable Long imageId, @RequestBody @Valid PhotoRejectionDTO request, @AuthenticationPrincipal CustomUserDetails principal){
 
         userImageService.rejectImage(imageId, request.reason(), principal);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Selfies waiting to be compared with the profile photos, oldest first. */
+    @GetMapping("/verifications")
+    @PreAuthorize("hasRole('MODERATOR') or hasRole('MANAGER')")
+    public ResponseEntity<Page<PendingVerificationDTO>> getVerifications(@PageableDefault(page = 0, size = 20) Pageable pageable){
+
+        return ResponseEntity.ok(verificationService.queue(pageable));
+    }
+
+    @PutMapping("/verifications/{verificationId}/approve")
+    @PreAuthorize("hasRole('MODERATOR')")
+    public ResponseEntity<Void> approveVerification(@PathVariable Long verificationId, @AuthenticationPrincipal CustomUserDetails principal){
+
+        verificationService.approve(verificationId, principal);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/verifications/{verificationId}/reject")
+    @PreAuthorize("hasRole('MODERATOR')")
+    public ResponseEntity<Void> rejectVerification(@PathVariable Long verificationId, @RequestBody @Valid VerificationRejectionDTO request, @AuthenticationPrincipal CustomUserDetails principal){
+
+        verificationService.reject(verificationId, request.reason(), principal);
 
         return ResponseEntity.noContent().build();
     }

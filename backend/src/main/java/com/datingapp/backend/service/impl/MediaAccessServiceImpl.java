@@ -1,5 +1,7 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.enums.VerificationStatus;
+import com.datingapp.backend.repository.ProfileVerificationRepository;
 import com.datingapp.backend.model.Message;
 import com.datingapp.backend.repository.ConversationRepository;
 import com.datingapp.backend.repository.MessageRepository;
@@ -27,6 +29,7 @@ public class MediaAccessServiceImpl implements MediaAccessService {
 
     private final UserImageRepository userImageRepository;
     private final ComplaintImageRepository complaintImageRepository;
+    private final ProfileVerificationRepository verificationRepository;
     private final ModeratorRepository moderatorRepository;
     private final ManagerRepository managerRepository;
     private final MessageRepository messageRepository;
@@ -59,6 +62,11 @@ public class MediaAccessServiceImpl implements MediaAccessService {
         }
 
         if (complaintImageRepository.existsByImageUrl(url)){
+            return isStaff(viewer) ? Access.PRIVATE : Access.DENIED;
+        }
+
+        // V19: a verification selfie, for staff only and only until the decision; not even its owner needs it again.
+        if (verificationRepository.existsBySelfieUrlAndStatus(url, VerificationStatus.PENDING)){
             return isStaff(viewer) ? Access.PRIVATE : Access.DENIED;
         }
 

@@ -51,6 +51,8 @@ export interface PublicProfile {
   hobbies: string | null;
   favoriteMusic: string | null;
   weekendPlans: string | null;
+  /** A moderator compared a live selfie with the photos (V19). */
+  verified?: boolean;
   images: ImageDto[] | null;
 }
 

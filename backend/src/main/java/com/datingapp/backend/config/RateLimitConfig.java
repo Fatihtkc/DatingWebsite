@@ -213,6 +213,14 @@ public class RateLimitConfig {
             ),
 
             new RateLimitRule(
+                "verification",
+                request -> request.getMethod().equals("POST") && request.getRequestURI().startsWith("/api/users/me/verification"),
+                10,
+                Duration.ofHours(1),
+                RateLimitRule.KeyStrategy.USER
+            ),
+
+            new RateLimitRule(
                 "discover",
                 request -> request.getMethod().equals("GET") && request.getRequestURI().equals("/api/discover"),
                 30,

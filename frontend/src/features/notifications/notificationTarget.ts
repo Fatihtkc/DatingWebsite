@@ -16,5 +16,8 @@ export function notificationTarget(type: NotificationType): { to: string; label:
       return { to: APP_ROUTES.discover, label: 'Go to Discover' };
     case NotificationType.PHOTO_REJECTED:
       return { to: APP_ROUTES.editProfile, label: 'Open my photos' };
+    case NotificationType.VERIFICATION_APPROVED:
+    case NotificationType.VERIFICATION_REJECTED:
+      return { to: APP_ROUTES.profile, label: 'Open my profile' };
   }
 }

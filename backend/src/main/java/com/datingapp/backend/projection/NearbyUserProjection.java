@@ -25,6 +25,8 @@ public interface NearbyUserProjection {
     String getFavoriteMusic();
     String getWeekendPlans();
 
+    java.time.LocalDateTime getVerifiedAt();
+
     /** For the order only, never shown. */
     java.time.LocalDateTime getLastActiveAt();
     java.time.LocalDateTime getApprovedAt();

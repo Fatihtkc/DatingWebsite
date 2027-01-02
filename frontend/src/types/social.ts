@@ -37,6 +37,8 @@ export interface NearbyUser {
   hobbies: string | null;
   favoriteMusic: string | null;
   weekendPlans: string | null;
+  /** A moderator compared a live selfie with the photos (V19). */
+  verified?: boolean;
   /** May be null or empty: the mapper that fills this DTO did not populate images in the version supplied. */
   images: ImageDto[] | null;
 }

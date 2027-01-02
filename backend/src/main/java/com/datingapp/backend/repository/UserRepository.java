@@ -119,6 +119,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 u.hobbies AS hobbies,
                 u.favorite_music AS favoriteMusic,
                 u.weekend_plans AS weekendPlans,
+                u.verified_at AS verifiedAt,
                 u.last_active_at AS lastActiveAt,
                 u.approved_at AS approvedAt,
 

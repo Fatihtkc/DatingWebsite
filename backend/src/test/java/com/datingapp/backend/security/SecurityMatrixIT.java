@@ -105,6 +105,9 @@ class SecurityMatrixIT {
             .only(Actor.MEMBER_A));
         rows.add(row("DELETE", "/api/users/{id}", "/api/users/{A}").json("{\"password\":\"WrongPassword1\"}").only(Actor.MEMBER_A));
         rows.add(row("GET", "/api/users/me/images").members());
+        rows.add(row("GET", "/api/users/me/verification").members());
+        rows.add(row("POST", "/api/users/me/verification").members());
+        rows.add(row("POST", "/api/users/me/verification/selfie").files("image", "not-an-image.jpg").members());
         rows.add(row("POST", "/api/users/me/images").files("images", "not-an-image.jpg").members());
         rows.add(row("DELETE", "/api/users/me/images/{imageId}", "/api/users/me/images/{NONE}").members());
         rows.add(row("PUT", "/api/users/me/images/order").json("{\"imageIds\":[{NONE}]}").members());
@@ -174,6 +177,10 @@ class SecurityMatrixIT {
         rows.add(row("PUT", "/api/moderation/images/{imageId}/approve", "/api/moderation/images/{NONE}/approve")
             .allow(Actor.MODERATOR));
         rows.add(row("PUT", "/api/moderation/images/{imageId}/reject", "/api/moderation/images/{NONE}/reject").json("{\"reason\":\"NUDITY\"}")
+            .allow(Actor.MODERATOR));
+        rows.add(row("GET", "/api/moderation/verifications").allow(Actor.MODERATOR, Actor.MANAGER));
+        rows.add(row("PUT", "/api/moderation/verifications/{verificationId}/approve", "/api/moderation/verifications/{NONE}/approve").allow(Actor.MODERATOR));
+        rows.add(row("PUT", "/api/moderation/verifications/{verificationId}/reject", "/api/moderation/verifications/{NONE}/reject").json("{\"reason\":\"WRONG_POSE\"}")
             .allow(Actor.MODERATOR));
         rows.add(row("GET", "/api/moderation/image-reviews").allow(Actor.MODERATOR, Actor.MANAGER));
         rows.add(row("DELETE", "/api/admin/two-factor/{accountType}/{id}", "/api/admin/two-factor/USER/{NONE}").allow(Actor.MANAGER));

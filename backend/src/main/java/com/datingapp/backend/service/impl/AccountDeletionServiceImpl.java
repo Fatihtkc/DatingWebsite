@@ -1,5 +1,6 @@
 package com.datingapp.backend.service.impl;
 
+import com.datingapp.backend.repository.ProfileVerificationRepository;
 import com.datingapp.backend.service.TwoFactorService;
 import com.datingapp.backend.repository.MessageRepository;
 
@@ -49,6 +50,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         "DELETE FROM user_images WHERE user_id = :id",
         "DELETE FROM photo_reviews WHERE user_id = :id", // V14: the review history goes with the account (owner's decision)
         "DELETE FROM account_decisions WHERE user_id = :id", // V17
+        "DELETE FROM profile_verifications WHERE user_id = :id", // V19
         "DELETE FROM user_likes WHERE liker_id = :id OR liked_id = :id",
         "DELETE FROM user_passes WHERE passer_id = :id OR passed_id = :id", // V18
         "DELETE FROM matches WHERE user1_id = :id OR user2_id = :id",
@@ -64,6 +66,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
     private final UserRepository userRepository;
     private final UserImageRepository userImageRepository;
     private final MessageRepository messageRepository;
+    private final ProfileVerificationRepository verificationRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final AccountEmailService accountEmailService;
@@ -101,6 +104,8 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         // F8: chat photos of those conversations (both people's) go with them, through the outbox.
         List<String> chatPhotos = conversationIds.isEmpty() ? List.of() : messageRepository.findImageUrlsByConversationIds(conversationIds);
 
+        List<String> selfies = verificationRepository.findSelfieUrlsByUserId(userId);
+
         for (String statement : OWNED_ROWS){
             entityManager.createNativeQuery(statement).setParameter("id", userId).executeUpdate();
         }
@@ -115,6 +120,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         // After commit: photo files through the outbox, and a notice on every removed conversation's topic.
         fileDeletionService.schedule(photoFiles);
         fileDeletionService.schedule(chatPhotos);
+        fileDeletionService.schedule(selfies);
         if (!conversationIds.isEmpty()){
             events.publishEvent(new ConversationsDeletedEvent(conversationIds));
         }
@@ -151,6 +157,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         user.setBanReason(null);
         user.setApprovedAt(null);
         user.setLastActiveAt(null);
+        user.setVerifiedAt(null);
         user.incrementTokenVersion();
         user.setDeletedAt(LocalDateTime.now(clock));
     }

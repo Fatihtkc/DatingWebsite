@@ -116,6 +116,9 @@ public class User {
     /** V18: when a moderator last approved the account; new members are shown more for a while. */
     private java.time.LocalDateTime approvedAt;
 
+    /** V19: when a moderator confirmed that the photos show this person; null without the badge. */
+    private java.time.LocalDateTime verifiedAt;
+
     /** V18: when the member last signed in or renewed a session. Staff and members never see it. */
     private java.time.LocalDateTime lastActiveAt;
 

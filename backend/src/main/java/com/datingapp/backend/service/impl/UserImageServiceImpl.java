@@ -101,6 +101,7 @@ public class UserImageServiceImpl implements UserImageService {
         // MediaController stops serving it at once (REJECTED), although copies a browser or proxy cached
         // while it was APPROVED can live until their max-age (1 hour) runs out.
         fileDeletionService.schedule(List.of(image.getImageUrl()));
+        keepOrDropBadge(image, reason == PhotoRejectionReason.SOMEONE_ELSE);
 
         notificationService.notify(image.getUser(), NotificationType.PHOTO_REJECTED, imageId, "One of your photos was removed", reason.getText(), true);
     }
@@ -241,6 +242,20 @@ public class UserImageServiceImpl implements UserImageService {
             fileDeletionService.schedule(List.of(image.getImageUrl()));
         }
         userImageRepository.delete(image);
+        keepOrDropBadge(image, false);
+    }
+
+    /**
+     * V19: the verified badge says that the photos show this person. It goes when one of them turns out to show someone
+     * else, and when no approved photo is left, because the next ones were never compared with a selfie.
+     */
+    private void keepOrDropBadge(UserImage gone, boolean someoneElse){
+        User owner = gone.getUser();
+        if (owner.getVerifiedAt() != null && (someoneElse || userImageRepository.findByUserIdAndModerationStatus(owner.getId(), ModerationStatus.APPROVED)
+                .stream().allMatch(image -> image.getId().equals(gone.getId())))){
+            owner.setVerifiedAt(null);
+            userRepository.save(owner);
+        }
     }
 
     @Override

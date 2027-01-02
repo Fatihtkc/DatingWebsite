@@ -58,6 +58,7 @@ public class UserMapper {
         dto.setHobbies(user.getHobbies());
         dto.setFavoriteMusic(user.getFavoriteMusic());
         dto.setWeekendPlans(user.getWeekendPlans());
+        dto.setVerified(user.getVerifiedAt() != null);
         dto.setImages(images);
         return dto;
     }
@@ -147,6 +148,7 @@ public class UserMapper {
         dto.setHobbies(projection.getHobbies());
         dto.setFavoriteMusic(projection.getFavoriteMusic());
         dto.setWeekendPlans(projection.getWeekendPlans());
+        dto.setVerified(projection.getVerifiedAt() != null);
         dto.setDistance(projection.getDistance() != null ? Math.toIntExact(projection.getDistance()) : null);
 
         return dto;
@@ -167,6 +169,7 @@ public class UserMapper {
         dto.setApproved(user.isApproved());
         dto.setBanned(user.isBanned());
         dto.setBanReason(user.getBanReason());
+        dto.setVerified(user.getVerifiedAt() != null);
         dto.setImages(user.getImages() != null ? user.getImages().stream().map(userImageMapper::toDTO).toList() : null);
 
         return dto;
@@ -186,6 +189,7 @@ public class UserMapper {
         dto.setApproved(user.isApproved());
         dto.setBanned(user.isBanned());
         dto.setBanReason(user.getBanReason());
+        dto.setVerified(user.getVerifiedAt() != null);
 
         dto.setImages(images.stream().map(userImageMapper::toDTO).toList());
 

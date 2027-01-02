@@ -3,6 +3,7 @@ import { listComplaints, listPendingImages } from '@/features/moderation/moderat
 import { listStaff } from '@/features/staff/staffApi';
 import { MemberStats } from '@/components/staff/MemberStats';
 import { QueueRow } from '@/components/staff/QueueRow';
+import { listVerifications } from '@/features/verification/verificationApi';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { MANAGER_ROUTES } from '@/routes';
 
@@ -18,6 +19,7 @@ export function ManagerDashboardPage() {
   const moderators = useQuery({ queryKey: ['staff', 'count', 'moderator'], queryFn: total((signal) => listStaff('moderator', { page: 0, size: 1 }, signal)) });
   const managers = useQuery({ queryKey: ['staff', 'count', 'manager'], queryFn: total((signal) => listStaff('manager', { page: 0, size: 1 }, signal)) });
   const images = useQuery({ queryKey: ['moderation', 'count', 'images'], queryFn: total((signal) => listPendingImages({ page: 0, size: 1 }, signal)) });
+  const verifications = useQuery({ queryKey: ['moderation', 'count', 'verifications'], queryFn: total((signal) => listVerifications({ page: 0, size: 1 }, signal)) });
   const complaints = useQuery({ queryKey: ['moderation', 'count', 'complaints'], queryFn: total((signal) => listComplaints({ page: 0, size: 1, status: 'OPEN' }, signal)) });
 
   return (
@@ -28,6 +30,7 @@ export function ManagerDashboardPage() {
         <QueueRow title="Moderators" to={MANAGER_ROUTES.moderators} count={moderators.data} error={moderators.error} />
         <QueueRow title="Managers" to={MANAGER_ROUTES.managers} count={managers.data} error={managers.error} />
         <QueueRow title="Photos awaiting review" to={MANAGER_ROUTES.pendingImages} count={images.data} error={images.error} />
+        <QueueRow title="Profile verifications" to={MANAGER_ROUTES.verifications} count={verifications.data} error={verifications.error} />
         <QueueRow title="Open complaints" to={MANAGER_ROUTES.complaints} count={complaints.data} error={complaints.error} />
       </ul>
       <MemberStats />

@@ -27,6 +27,7 @@ import { ComplaintsPage } from '@/pages/moderator/ComplaintsPage';
 import { ModeratorDashboardPage } from '@/pages/moderator/ModeratorDashboardPage';
 import { ModeratorUserPage } from '@/pages/moderator/ModeratorUserPage';
 import { PendingImagesPage } from '@/pages/moderator/PendingImagesPage';
+import { VerificationsPage } from '@/pages/moderator/VerificationsPage';
 import { PendingUsersPage } from '@/pages/moderator/PendingUsersPage';
 import { PhotoReviewsPage } from '@/pages/moderator/PhotoReviewsPage';
 import { StaffPasswordPage } from '@/pages/moderator/StaffPasswordPage';
@@ -42,6 +43,7 @@ const MODERATOR_NAV = [
   { to: MODERATOR_ROUTES.pendingUsers, label: 'Awaiting approval' },
   { to: MODERATOR_ROUTES.pendingImages, label: 'Photos' },
   { to: MODERATOR_ROUTES.photoReviews, label: 'Photo history' },
+  { to: MODERATOR_ROUTES.verifications, label: 'Verifications' },
   { to: MODERATOR_ROUTES.complaints, label: 'Complaints' },
   { to: MODERATOR_ROUTES.users, label: 'People' },
   { to: MODERATOR_ROUTES.profile, label: 'Profile' },
@@ -54,6 +56,7 @@ const MANAGER_NAV = [
   { to: MANAGER_ROUTES.users, label: 'People' },
   { to: MANAGER_ROUTES.pendingImages, label: 'Photos' },
   { to: MANAGER_ROUTES.photoReviews, label: 'Photo history' },
+  { to: MANAGER_ROUTES.verifications, label: 'Verifications' },
   { to: MANAGER_ROUTES.complaints, label: 'Complaints' },
   { to: MANAGER_ROUTES.profile, label: 'Profile' },
 ] as const;
@@ -92,6 +95,7 @@ export const router = createBrowserRouter([
           { path: MODERATOR_ROUTES.home, element: <ModeratorDashboardPage /> },
           { path: MODERATOR_ROUTES.pendingUsers, element: <PendingUsersPage /> },
           { path: MODERATOR_ROUTES.pendingImages, element: <PendingImagesPage /> },
+          { path: MODERATOR_ROUTES.verifications, element: <VerificationsPage /> },
           { path: MODERATOR_ROUTES.photoReviews, element: <PhotoReviewsPage /> },
           { path: MODERATOR_ROUTES.complaints, element: <ComplaintsPage /> },
           { path: '/moderator/complaints/:complaintId', element: <ComplaintDetailPage /> },
@@ -127,6 +131,7 @@ export const router = createBrowserRouter([
           { path: MANAGER_ROUTES.users, element: <UserSearchPage /> },
           { path: '/manager/users/:userId', element: <ModeratorUserPage /> },
           { path: MANAGER_ROUTES.pendingImages, element: <PendingImagesPage /> },
+          { path: MANAGER_ROUTES.verifications, element: <VerificationsPage /> },
           { path: MANAGER_ROUTES.photoReviews, element: <PhotoReviewsPage /> },
           { path: MANAGER_ROUTES.complaints, element: <ComplaintsPage /> },
           { path: '/manager/complaints/:complaintId', element: <ComplaintDetailPage /> },

@@ -46,5 +46,8 @@ public class NearbyUserDTO {
     private String favoriteMusic;
     private String weekendPlans;
 
+    /** A moderator compared a live selfie with the photos (V19). */
+    private boolean verified;
+
     private List<ImageDTO> images;
 }
